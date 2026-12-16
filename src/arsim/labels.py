@@ -6,8 +6,9 @@ watching each recording. No public dataset used here has that mark:
   * SisFall gives one label per trial. We place an automatic EVENT MARKER at the
     peak acceleration magnitude (impact for falls, the stumble's largest jolt for
     near-falls). This is a PROXY, called "impact marker" everywhere, never "onset".
-  * UR Fall has a per-frame camera label; its first "transition" frame (label 0) is the
-    closest available stand-in for a visible-onset mark.
+  * UR Fall has a per-frame camera label, but its "transition" label (label 0) is a
+    fixed 30-frame (1.0 s) window ending at the impact in every fall, so it is also a
+    proxy (impact - 1 s), not an independent visible-onset mark.
 
 Window label rules (window end time te, 4 s windows, 1 s hop):
   ordinary   every window of an everyday-activity trial (except D18)

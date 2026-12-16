@@ -126,10 +126,19 @@ def prep_urfall(raw, out, run):
     for k, s in enumerate(seqs):
         fs = 1.0 / np.median(np.diff(s["t_acc"]))
         t0 = max(s["t_acc"][0], s["cam_t"][0])
-        onset = None
+        onset = impact = lying = None
+        n_trans = int(np.sum(s["cam_label"] == 0))
         if s["kind"] == "fall":
             z = np.nonzero(s["cam_label"] == 0)[0]
             onset = float(s["cam_t"][z[0]] - t0) if len(z) else None
+            ly = np.nonzero(s["cam_label"] == 1)[0]
+            lying = float(s["cam_t"][ly[0]] - t0) if len(ly) else None
+            if onset is not None:  # impact: acceleration peak after the camera onset mark
+                after = s["t_acc"] - t0 >= onset
+                if after.any():
+                    svm = np.linalg.norm(s["acc"], axis=1)
+                    i = np.nonzero(after)[0][np.argmax(svm[after])]
+                    impact = float(s["t_acc"][i] - t0)
         t_end = min(s["t_acc"][-1], s["cam_t"][-1])
         g_ref = s["acc"][: max(2, int(fs))].mean(0)
         g_ref /= np.linalg.norm(g_ref) + 1e-9
@@ -150,7 +159,8 @@ def prep_urfall(raw, out, run):
                 rows.append((k, rel, lab, f))
             te += hop
         meta.append(dict(seq=k, name=s["name"], kind=s["kind"], acc_rate_hz=round(fs, 1),
-                         duration_s=round(t_end - t0, 3), onset_s=onset))
+                         duration_s=round(t_end - t0, 3), onset_s=onset, impact_s=impact, lying_s=lying,
+                         transition_frames=n_trans))
     names = list(rows[0][3].keys())
     np.savez_compressed(os.path.join(out, "urfall_windows.npz"), X=np.array([[r[3][n] for n in names] for r in rows], np.float32),
                         names=np.array(names), y=np.array([r[2] for r in rows]), te=np.array([r[1] for r in rows], np.float32),

@@ -30,6 +30,12 @@ from arsim import risk as R  # noqa: E402
 from arsim.manifest import Run, dump  # noqa: E402
 
 EVENT = ("fall", "near_fall")
+# fall direction from the dataset's activity codes (SisFall does not say left vs right)
+SISFALL_DIRECTION = {**{c: "forward" for c in ("F01", "F04", "F05", "F08", "F10", "F13")},
+                     **{c: "backward" for c in ("F02", "F11", "F14")},
+                     **{c: "lateral" for c in ("F03", "F09", "F12", "F15")}}  # F06/F07 vertical: excluded
+UMAFALL_DIRECTION = {"forwardFall": "forward", "backwardFall": "backward", "lateralFall": "lateral"}
+DIRS = ["forward", "backward", "lateral"]
 
 
 # ------------------------------------------------------------------ helpers
@@ -205,15 +211,66 @@ def sisfall(cfg, data, out, run, rate="200"):
     importance = sorted(({"feature": n, "mean": float(m), "std": float(s)}
                          for n, m, s in zip(names, imp.importances_mean, imp.importances_std)),
                         key=lambda d: -d["mean"])
+    split_of_trial = {t["trial"]: next(k for k, v in split.items() if t["subject"] in v)
+                      for t in trials if t["subject"] in present}
+    direction = direction_eval(cfg, X, te, tid, trials, split_of_trial, markers, run, external=True)
     return dict(split=split, thresholds=thresholds, curves=curves, rows=rows, roc=roc, importance=importance,
+                direction={k: v for k, v in direction.items() if not k.startswith("_")},
+                direction_model=direction.get("_model_1s"),
                 best_round=best, instability_gyro_dps=inst_thr, feature_names=names,
                 errors=dict(wrong=wrong, series=series_wrong), model=model, scores=scores)
+
+
+# ------------------------------------------------------------------ fall direction
+def direction_windows(X, te, tid, direction, markers, offset):
+    """One window per fall trial: the window ending `offset` s after the impact marker
+    (offset -1.0 = data up to 1 s BEFORE impact, offset 0 = up to the impact)."""
+    rows, labs, trials = [], [], []
+    for k, d in direction.items():
+        m = np.nonzero(tid == k)[0]
+        if not len(m) or markers.get(k) is None:
+            continue
+        j = m[np.argmin(np.abs(te[m] - (markers[k] + offset)))]
+        rows.append(j)
+        labs.append(DIRS.index(d))
+        trials.append(k)
+    return np.array(rows, int), np.array(labs, int), trials
+
+
+def direction_eval(cfg, X, te, tid, trials_meta, split_of_trial, markers, run, external=None):
+    """Fall-direction predictor (forward / backward / lateral), trained on training
+    participants' fall trials, scored once on held-out test participants."""
+    direction = {t["trial"]: SISFALL_DIRECTION[t["code"]] for t in trials_meta
+                 if t["kind"] == "fall" and t["code"] in SISFALL_DIRECTION}
+    out = {}
+    for name, off in (("1s_before_impact_marker", -1.0), ("at_impact_marker", 0.0)):
+        idx, y, ks = direction_windows(X, te, tid, direction, markers, off)
+        sp = np.array([split_of_trial[k] for k in ks])
+        small = dict(cfg)
+        small["gbm"] = dict(cfg["gbm"], max_iter=200, min_samples_leaf=10)
+        clf = gbm(small, cfg["seed"])
+        clf.set_params(class_weight="balanced")
+        tr, ts = sp != "test", sp == "test"
+        clf.fit(X[idx[tr]], y[tr])
+        pred = clf.predict(X[idx[ts]])
+        cm = np.zeros((3, 3), int)
+        for a, b in zip(y[ts], pred):
+            cm[a, b] += 1
+        out[name] = dict(accuracy=float(np.mean(pred == y[ts])), n_test=int(ts.sum()), n_train=int(tr.sum()),
+                         confusion=cm.tolist(), classes=DIRS,
+                         chance_majority=float(np.max(np.bincount(y[ts], minlength=3)) / max(1, ts.sum())))
+        if external is not None and name == "1s_before_impact_marker":
+            out["_model_1s"] = clf
+    run.log(event="direction", **{k: v["accuracy"] for k, v in out.items() if not k.startswith("_")})
+    return out
 
 
 # ------------------------------------------------------------------ UR Fall card
 def urfall(cfg, data, run):
     """Sequence-level 5-fold CV (participant IDs are not published, so a participant
-    split is impossible and the same people may appear in train and test folds)."""
+    split is impossible and the same people may appear in train and test folds).
+    Timing is scored against the first 'transition' frame; that label turns out to be a
+    fixed 30-frame window ending at the impact, so timing here is a PROXY (impact - 1 s)."""
     npz = np.load(os.path.join(data, "urfall_windows.npz"))
     seqs = json.load(open(os.path.join(data, "urfall_seqs.json")))
     X, names, y, te, sq = npz["X"], list(npz["names"]), npz["y"], npz["te"], npz["seq"]
@@ -269,7 +326,7 @@ def urfall(cfg, data, run):
         for k in falls:
             if d[k]["alerted"] and onset[k] is not None:
                 cls, lead = R.classify_timing(d[k]["cue"], onset[k])
-                timing.append(dict(seq=k, name=seqs[k]["name"], cue_s=d[k]["cue"], onset_s=onset[k], timing=cls,
+                timing.append(dict(seq=k, name=seqs[k]["name"], cue_s=d[k]["cue"], transition_start_s=onset[k], timing=cls,
                                    lead_s=round(lead, 3)))
         rows[m] = dict(
             sensitivity_fall=float(np.mean([d[k]["alerted"] for k in falls])),
@@ -277,11 +334,28 @@ def urfall(cfg, data, run):
             false_prompts=int(sum(d[k]["episodes"] for k in ords)),
             ordinary_minutes=round(sum(d[k]["ticks"] for k in ords) / 60.0, 2),
             auroc_window_oof=float(roc_auc_score(target[lab], oof[m][lab])),
+            timing_reference="first 'transition' frame = impact - 1.0 s (fixed label window; a proxy, not a visible-onset mark)",
             timing_counts={c: sum(1 for x in timing if x["timing"] == c) for c in ("before", "at", "after")},
             lead_s_median_before=float(np.median([x["lead_s"] for x in timing if x["timing"] == "before"]))
             if any(x["timing"] == "before" for x in timing) else None,
             timing=timing)
-    return dict(rows=rows, n_sequences=len(seqs), n_fall=sum(1 for s in seqs if s["kind"] == "fall"),
+    o2i = [dict(name=s["name"], onset_s=s["onset_s"], impact_s=s.get("impact_s"), lying_s=s.get("lying_s"),
+                transition_frames=s.get("transition_frames"),
+                transition_to_impact_s=round(s["impact_s"] - s["onset_s"], 3))
+           for s in seqs if s["kind"] == "fall" and s.get("impact_s") is not None and s["onset_s"] is not None]
+    vals = np.array([x["transition_to_impact_s"] for x in o2i]) if o2i else np.array([])
+    frames = sorted({x["transition_frames"] for x in o2i})
+    onset_to_impact = dict(
+        measurable=False,
+        finding=(f"In all {len(o2i)} falls the dataset's 'transition' label spans {frames} camera frames and ends "
+                 "one frame before the acceleration peak. It is a fixed window placed back from the impact, not an "
+                 "independent onset mark, so UR Fall cannot measure the onset-to-impact interval. TBD: needs "
+                 "human-marked onsets (UP-Fall team labels)."),
+        transition_frames_values=frames, n=len(o2i),
+        transition_to_impact_median_s=float(np.median(vals)) if len(vals) else None,
+        transition_to_impact_min_s=float(vals.min()) if len(vals) else None,
+        transition_to_impact_max_s=float(vals.max()) if len(vals) else None, per_fall=o2i)
+    return dict(rows=rows, onset_to_impact=onset_to_impact, n_sequences=len(seqs), n_fall=sum(1 for s in seqs if s["kind"] == "fall"),
                 n_ordinary=sum(1 for s in seqs if s["kind"] == "ordinary"),
                 camera_features=[names[i] for i in cam_cols])
 
@@ -310,8 +384,21 @@ def umafall(cfg, data, run, sis20):
         rows[mid] = summarize(dec, kinds, markers)
         lab = y != "excluded"
         rows[mid]["auroc_window"] = float(roc_auc_score(np.isin(y[lab], EVENT).astype(int), sc[lab]))
+    dmodel = sis20.get("direction_model")
+    direction = None
+    if dmodel is not None:
+        dirs = {i: UMAFALL_DIRECTION[t["activity"]] for i, t in enumerate(trials)
+                if t.get("ok") and t["kind"] == "fall" and t.get("activity") in UMAFALL_DIRECTION}
+        idx, yd, _ = direction_windows(X, te, tid, dirs, markers, -1.0)
+        if len(idx):
+            pred = dmodel.predict(X[idx])
+            cm = np.zeros((3, 3), int)
+            for a, b in zip(yd, pred):
+                cm[a, b] += 1
+            direction = dict(accuracy=float(np.mean(pred == yd)), n=int(len(idx)), confusion=cm.tolist(), classes=DIRS,
+                             setting="SisFall 20 Hz direction model, window ending 1 s before the impact marker")
     run.log(event="umafall_done", trials=len(ok))
-    return dict(rows=rows, n_trials=len(ok), n_subjects=len({t["subject"] for t in ok}),
+    return dict(rows=rows, direction=direction, n_trials=len(ok), n_subjects=len({t["subject"] for t in ok}),
                 rate_hz=float(np.median([t["rate_hz"] for t in ok])))
 
 
@@ -354,7 +441,10 @@ def main():
                                     "hour stay at or below the target",
                        test_participants=sis["split"]["test"], ablation=table, best_round=sis["best_round"],
                        urfall=ur, umafall=uma,
-                       sisfall_20hz=dict(rows=sis20["rows"], best_round=sis20["best_round"]))
+                       sisfall_20hz=dict(rows=sis20["rows"], best_round=sis20["best_round"]),
+                       direction=dict(sisfall_200hz=sis["direction"], sisfall_20hz=sis20["direction"],
+                                      note="classes from the datasets' activity codes: forward / backward / lateral. "
+                                           "Left vs right is not labelled in SisFall or UMAFall (TBD: team labels)."))
         for name, obj in (("split.json", sis["split"]),
                           ("thresholds.json", dict(models=sis["thresholds"], curves=sis["curves"],
                                                    instability_gyro_dps=sis["instability_gyro_dps"],
