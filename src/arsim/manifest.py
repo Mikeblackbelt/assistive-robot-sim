@@ -100,7 +100,6 @@ class Run:
                 slurm_job_id=os.environ.get("SLURM_JOB_ID"),
                 slurm_job_name=os.environ.get("SLURM_JOB_NAME"),
                 partition=os.environ.get("SLURM_JOB_PARTITION"),
-                node=os.environ.get("SLURMD_NODENAME"),
                 cpus=os.environ.get("SLURM_CPUS_PER_TASK"),
                 gpu_count=len([g for g in os.environ.get("CUDA_VISIBLE_DEVICES", "").split(",") if g.strip()]),
                 gpu_type=os.environ.get("ARSIM_GPU_TYPE", "none (CPU job: gradient boosting needs no GPU)"),

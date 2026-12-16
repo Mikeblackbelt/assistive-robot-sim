@@ -95,19 +95,25 @@ def motion_export(sims):
         fwd, _ = M.trunk_angles(np.where(np.isfinite(cam["kp"]), cam["kp"], 0.0))
         sts = M.sit_to_stand(cam["t"], cam["kp"][:, 8, 2], fwd)
         ev, gait = M.gait_events(cam["t"], cam["kp"]) if name == "ordinary" else ([], {})
-        # pitch-rate traces on the common 200 Hz IMU grid, before and after alignment
+        # rotation-rate traces on the common 200 Hz IMU grid, before and after alignment, on the
+        # axis the alignment actually used (pitch: gyro y vs forward-lean rate; roll: gyro x vs
+        # minus the sideways-lean rate)
+        _, lat = M.trunk_angles(np.where(np.isfinite(cam["kp"]), cam["kp"], 0.0))
         good = np.isfinite(cam["kp"][:, 8, 2])
-        fwd_i = np.interp(cam["t"], cam["t"][good], fwd[good])
-        cam_rate = np.gradient(M.lowpass(cam["t"], fwd_i, 4.0), cam["t"])
+        cam_angle, gaxis = (fwd, 1) if axis == "pitch" else (-lat, 0)
+        ang_i = np.interp(cam["t"], cam["t"][good], cam_angle[good])
+        cam_rate = np.gradient(M.lowpass(cam["t"], ang_i, 4.0), cam["t"])
         grid = np.arange(4.0, 12.0, 1 / 200.0)
-        g = M.lowpass(imu["t"], imu["gyro"][:, 1], 4.0)
+        g = M.lowpass(imu["t"], imu["gyro"][:, gaxis], 4.0)
+        fwd_out = np.where(cam["conf"][:, 8] > 0.5, fwd, np.nan)  # blank while the hips are hidden
         out["scenarios"][name] = dict(
             lag_true_s=S.IMU_LATENCY_S, lag_est_s=float(lag), align_axis=axis, xcorr=r(xc[::5] / max(1e-9, np.max(xc)), 3),
             xcorr_lag_step_s=5 / 1000.0, grid_t0=4.0, grid_rate_hz=200.0,
-            imu_pitch_rate_before=r(np.interp(grid, imu["t"], g), 2),
-            imu_pitch_rate_after=r(np.interp(grid, imu["t"] - lag, g), 2),
-            cam_pitch_rate=r(np.interp(grid, cam["t"], cam_rate), 2),
-            hip_z=r(cam["kp"][:, 8, 2], 3), trunk_fwd_deg=r(fwd, 2), cam_t0=0.0, cam_rate_hz=30.0,
+            trace_axis=axis,
+            imu_rate_before=r(np.interp(grid, imu["t"], g), 2),
+            imu_rate_after=r(np.interp(grid, imu["t"] - lag, g), 2),
+            cam_rate=r(np.interp(grid, cam["t"], cam_rate), 2),
+            hip_z=r(cam["kp"][:, 8, 2], 3), trunk_fwd_deg=r(fwd_out, 2), cam_t0=0.0, cam_rate_hz=30.0,
             sts=sts, sts_truth=dict(start=sim["truth"]["rise_start"], end=sim["truth"]["rise_end"]),
             gait_events=[dict(t=e[0], foot=e[1], type=e[2]) for e in ev], gait=gait,
             ankle_z={"L": r(cam["kp"][:, 14, 2], 3), "R": r(cam["kp"][:, 11, 2], 3)},

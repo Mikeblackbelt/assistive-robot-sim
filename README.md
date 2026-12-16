@@ -43,7 +43,7 @@ Each run writes `metrics.jsonl` (JSON lines) and `manifest.json` (seed, config h
 dataset version, git commit, hardware, duration). Copy a run's outputs into
 `viewer/data/real/` (see `docs/REPORT.md`).
 
-View: `cd viewer && python -m http.server 8000`, then open http://localhost:8000.
+View: from the repository root run `python -m http.server 8000`, then open http://localhost:8000/viewer/ (serving from the root lets the viewer reach `video/out/`).
 
 Video: see `video/README.md` (three.js scene rendered frame by frame in headless Chrome,
 piped into ffmpeg).

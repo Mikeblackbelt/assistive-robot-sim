@@ -46,12 +46,12 @@ export async function render(host) {
     body.append(el('h3', { text: 'IMU ↔ camera alignment', style: { fontSize: '15px' } }), g);
     const dt = 1 / s.grid_rate_hz;
     let ip = 0;
-    s.cam_pitch_rate.forEach((v, i) => { if (isNum(v) && Math.abs(v) > Math.abs(s.cam_pitch_rate[ip] || 0)) ip = i; });
+    s.cam_rate.forEach((v, i) => { if (isNum(v) && Math.abs(v) > Math.abs(s.cam_rate[ip] || 0)) ip = i; });
     const tp = s.grid_t0 + ip * dt;
     const zoom = { xMin: tp - 0.6, xMax: tp + 0.6 };
-    for (const [key, ttl] of [['imu_pitch_rate_before', 'Before: IMU as stamped'], ['imu_pitch_rate_after', 'After: IMU shifted by the estimate']]) {
-      const p = new Plot(g, Object.assign({ label: 'SIMULATED', title: ttl, sub: 'pitch rate, zoomed', height: 200, xLabel: 'time (s)', yLabel: 'deg/s' }, zoom));
-      p.line({ t0: s.grid_t0, dt, y: s.cam_pitch_rate, color: C.violet, name: 'camera', width: 1.6 });
+    for (const [key, ttl] of [['imu_rate_before', 'Before: IMU as stamped'], ['imu_rate_after', 'After: IMU shifted by the estimate']]) {
+      const p = new Plot(g, Object.assign({ label: 'SIMULATED', title: ttl, sub: `${s.trace_axis} rate, zoomed`, height: 200, xLabel: 'time (s)', yLabel: 'deg/s' }, zoom));
+      p.line({ t0: s.grid_t0, dt, y: s.cam_rate, color: C.violet, name: 'camera', width: 1.6 });
       p.line({ t0: s.grid_t0, dt, y: s[key], color: C.cyan, name: 'IMU gyro', width: 1.6 });
       p.draw();
     }
@@ -62,7 +62,7 @@ export async function render(host) {
     px.vline({ x: s.lag_est_s, color: C.cyan, label: `estimate ${fmt(s.lag_est_s, 3)} s`, labelOffset: 16 });
     px.draw();
     const note = [];
-    if (s.align_axis !== 'pitch') note.push(`The ${scenario} rise moves mostly sideways, so the estimate comes from the ${s.align_axis} axis; the two trace panels still show pitch rate, which moves little here.`);
+    if (s.align_axis !== 'pitch') note.push(`The ${scenario} rise moves mostly sideways, so the estimate and the trace panels use the ${s.align_axis} axis (IMU roll gyro vs the camera's sideways-lean rate).`);
     body.append(el('div.stat-row',
       stat('estimated latency', fmt(s.lag_est_s * 1000, 1) + ' ms', `true ${fmt(s.lag_true_s * 1000, 1)} ms (simulator); error ${fmt(Math.abs(s.lag_est_s - s.lag_true_s) * 1000, 1)} ms`, 'SIMULATED'),
       stat('axis used', s.align_axis, 'the axis with the stronger correlation peak', 'SIMULATED')),

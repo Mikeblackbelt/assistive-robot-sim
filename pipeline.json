@@ -1,69 +1,355 @@
 {
-  "title": "Assistive robot: from raw signals to a quiet offer of help",
-  "version": 1,
-  "stages": [
-    {"id": "question", "n": 1, "title": "Question and context",
-     "inputs": [], "outputs": [], "data": ["sources.json"],
-     "code": [], "rubric": ["Objective and relevance"], "label": "SOURCED"},
-    {"id": "raw", "n": 2, "title": "Raw sensor data",
-     "inputs": ["chair-rise simulator", "SisFall recordings"], "outputs": ["sim_ordinary.json", "sim_unsteady.json", "real/sisfall_examples.json"],
-     "data": ["sim_ordinary.json", "sim_unsteady.json", "real/sisfall_examples.json"],
-     "code": ["src/arsim/simulate.py:simulate", "src/arsim/simulate.py:imu", "src/arsim/simulate.py:eeg", "src/arsim/simulate.py:keypoints", "src/arsim/datasets.py:read_sisfall_file", "scripts/prep_real.py:sisfall_examples"],
-     "rubric": ["SI solution", "Research and accuracy"], "label": "SIMULATED + RECORDED"},
-    {"id": "eeg", "n": 3, "title": "EEG preprocessing",
-     "inputs": ["AF7/AF8 at 500 Hz (simulated)", "AF7/AF8 at 160 Hz (EEGMMIDB)"], "outputs": ["sim_eeg.json", "real/eeg_recorded.json"],
-     "data": ["sim_eeg.json", "real/eeg_recorded.json"],
-     "code": ["src/arsim/eeg.py:bandpass", "src/arsim/eeg.py:notch", "src/arsim/eeg.py:derive_eog", "src/arsim/eeg.py:regress_eog", "src/arsim/eeg.py:preprocess", "src/arsim/eeg.py:window_features", "scripts/prep_real.py:prep_eeg"],
-     "rubric": ["SI solution", "Research and accuracy"], "label": "SIMULATED + RECORDED"},
-    {"id": "motion", "n": 4, "title": "Motion preprocessing",
-     "inputs": ["IMU 200 Hz", "keypoints 30 fps", "insoles 100 Hz (assumed)"], "outputs": ["sim_motion.json"],
-     "data": ["sim_motion.json"],
-     "code": ["src/arsim/motion.py:align_imu_to_camera", "src/arsim/motion.py:estimate_lag", "src/arsim/motion.py:resample", "src/arsim/motion.py:sit_to_stand", "src/arsim/motion.py:gait_events"],
-     "rubric": ["SI solution"], "label": "SIMULATED"},
-    {"id": "features", "n": 5, "title": "Feature extraction",
-     "inputs": ["aligned streams"], "outputs": ["sim_features.json", "SisFall window features (cluster)"],
-     "data": ["sim_features.json"],
-     "code": ["src/arsim/features.py:fuse_windows", "src/arsim/motion.py:imu_window_features", "src/arsim/motion.py:camera_window_features", "src/arsim/motion.py:insole_window_features", "src/arsim/eeg.py:window_features"],
-     "rubric": ["SI solution", "Use and validation of SI concepts"], "label": "SIMULATED"},
-    {"id": "dataset", "n": 6, "title": "Labels and dataset",
-     "inputs": ["SisFall window features"], "outputs": ["real/sisfall_counts.json", "real/split.json"],
-     "data": ["real/sisfall_counts.json", "real/split.json", "real/prep_manifest.json"],
-     "code": ["src/arsim/labels.py:event_marker", "src/arsim/labels.py:window_label", "src/arsim/labels.py:split_participants", "scripts/prep_real.py:trial_windows"],
-     "rubric": ["Research and accuracy", "Use and validation of SI concepts"], "label": "RECORDED"},
-    {"id": "training", "n": 7, "title": "Training on the cluster",
-     "inputs": ["features + labels"], "outputs": ["metrics.jsonl", "manifest.json"],
-     "data": ["real/metrics.jsonl", "real/manifest.json", "real/smoke_manifest.json"],
-     "code": ["scripts/train.py:fit_logged", "scripts/train.py:gbm", "jobs/train.sbatch", "src/arsim/manifest.py:Run"],
-     "rubric": ["SI solution", "Research and accuracy", "Process and learning"], "label": "RECORDED"},
-    {"id": "thresholds", "n": 8, "title": "Hyperparameters and validation",
-     "inputs": ["validation participants"], "outputs": ["thresholds.json"],
-     "data": ["real/thresholds.json"],
-     "code": ["scripts/train.py:tune_thresholds", "src/arsim/risk.py:levels", "config/train.json"],
-     "rubric": ["Use and validation of SI concepts"], "label": "RECORDED"},
-    {"id": "results", "n": 9, "title": "Results",
-     "inputs": ["test participants (scored once)"], "outputs": ["results.json", "curves.json"],
-     "data": ["real/results.json", "real/curves.json", "real/importance.json"],
-     "code": ["scripts/train.py:sisfall", "scripts/train.py:summarize", "scripts/train.py:urfall", "scripts/train.py:umafall", "scripts/train.py:roc_pr"],
-     "rubric": ["Use and validation of SI concepts", "Research and accuracy"], "label": "RECORDED / TBD"},
-    {"id": "robot", "n": 10, "title": "Robot behaviour",
-     "inputs": ["risk score", "assist mode"], "outputs": ["3D scene"],
-     "data": ["sim_ordinary.json", "sim_unsteady.json"],
-     "code": ["src/arsim/risk.py:illustrative_risk", "src/arsim/risk.py:levels", "viewer/js/scene3d.js"],
-     "rubric": ["SI solution", "Safety", "Originality and creativity"], "label": "SIMULATED"},
-    {"id": "timeline", "n": 11, "title": "Early-warning timeline",
-     "inputs": ["sensor trace", "onset mark", "cue"], "outputs": [],
-     "data": ["sim_ordinary.json", "sim_unsteady.json", "real/results.json"],
-     "code": ["src/arsim/risk.py:classify_timing", "src/arsim/risk.py:first_cue"],
-     "rubric": ["Use and validation of SI concepts", "Originality and creativity"], "label": "SIMULATED + RECORDED"},
-    {"id": "errors", "n": 12, "title": "Errors and design decisions",
-     "inputs": ["our own runs"], "outputs": ["errors_log.json"],
-     "data": ["errors_log.json", "real/errors.json"],
-     "code": [], "rubric": ["Process and learning"], "label": "RECORDED (our runs)"},
-    {"id": "safety", "n": 13, "title": "Safety and ethics",
-     "inputs": [], "outputs": [], "data": ["sim_unsteady.json"],
-     "code": ["src/arsim/risk.py:levels"], "rubric": ["Safety"], "label": "DESIGN"},
-    {"id": "finished", "n": 14, "title": "Finished project",
-     "inputs": [], "outputs": [], "data": ["deliverables.json"],
-     "code": [], "rubric": ["Process and learning"], "label": "STATUS"}
-  ]
+ "title": "Assistive robot: from raw signals to a quiet offer of help",
+ "version": 1,
+ "stages": [
+  {
+   "id": "question",
+   "n": 1,
+   "title": "Question and context",
+   "inputs": [],
+   "outputs": [],
+   "data": [
+    "sources.json"
+   ],
+   "code": [],
+   "rubric": [
+    "Objective and relevance"
+   ],
+   "label": "SOURCED"
+  },
+  {
+   "id": "raw",
+   "n": 2,
+   "title": "Raw sensor data",
+   "inputs": [
+    "chair-rise simulator",
+    "SisFall recordings"
+   ],
+   "outputs": [
+    "sim_ordinary.json",
+    "sim_unsteady.json",
+    "real/sisfall_examples.json"
+   ],
+   "data": [
+    "sim_ordinary.json",
+    "sim_unsteady.json",
+    "real/sisfall_examples.json"
+   ],
+   "code": [
+    "src/arsim/simulate.py:simulate",
+    "src/arsim/simulate.py:imu",
+    "src/arsim/simulate.py:eeg",
+    "src/arsim/simulate.py:keypoints",
+    "src/arsim/datasets.py:read_sisfall_file",
+    "scripts/prep_real.py:sisfall_examples"
+   ],
+   "rubric": [
+    "SI solution",
+    "Research and accuracy"
+   ],
+   "label": "SIMULATED + RECORDED"
+  },
+  {
+   "id": "eeg",
+   "n": 3,
+   "title": "EEG preprocessing",
+   "inputs": [
+    "AF7/AF8 at 500 Hz (simulated)",
+    "AF7/AF8 at 160 Hz (EEGMMIDB)"
+   ],
+   "outputs": [
+    "sim_eeg.json",
+    "real/eeg_recorded.json"
+   ],
+   "data": [
+    "sim_eeg.json",
+    "real/eeg_recorded.json"
+   ],
+   "code": [
+    "src/arsim/eeg.py:bandpass",
+    "src/arsim/eeg.py:notch",
+    "src/arsim/eeg.py:derive_eog",
+    "src/arsim/eeg.py:regress_eog",
+    "src/arsim/eeg.py:preprocess",
+    "src/arsim/eeg.py:window_features",
+    "scripts/prep_real.py:prep_eeg"
+   ],
+   "rubric": [
+    "SI solution",
+    "Research and accuracy"
+   ],
+   "label": "SIMULATED + RECORDED"
+  },
+  {
+   "id": "motion",
+   "n": 4,
+   "title": "Motion preprocessing",
+   "inputs": [
+    "IMU 200 Hz",
+    "keypoints 30 fps",
+    "insoles 100 Hz (assumed)"
+   ],
+   "outputs": [
+    "sim_motion.json"
+   ],
+   "data": [
+    "sim_motion.json"
+   ],
+   "code": [
+    "src/arsim/motion.py:align_imu_to_camera",
+    "src/arsim/motion.py:estimate_lag",
+    "src/arsim/motion.py:resample",
+    "src/arsim/motion.py:sit_to_stand",
+    "src/arsim/motion.py:gait_events"
+   ],
+   "rubric": [
+    "SI solution"
+   ],
+   "label": "SIMULATED"
+  },
+  {
+   "id": "features",
+   "n": 5,
+   "title": "Feature extraction",
+   "inputs": [
+    "aligned streams"
+   ],
+   "outputs": [
+    "sim_features.json",
+    "SisFall window features (cluster)"
+   ],
+   "data": [
+    "sim_features.json"
+   ],
+   "code": [
+    "src/arsim/features.py:fuse_windows",
+    "src/arsim/motion.py:imu_window_features",
+    "src/arsim/motion.py:camera_window_features",
+    "src/arsim/motion.py:insole_window_features",
+    "src/arsim/eeg.py:window_features"
+   ],
+   "rubric": [
+    "SI solution",
+    "Use and validation of SI concepts"
+   ],
+   "label": "SIMULATED"
+  },
+  {
+   "id": "dataset",
+   "n": 6,
+   "title": "Labels and dataset",
+   "inputs": [
+    "SisFall window features"
+   ],
+   "outputs": [
+    "real/sisfall_counts.json",
+    "real/split.json"
+   ],
+   "data": [
+    "real/sisfall_counts.json",
+    "real/split.json",
+    "real/prep_manifest.json"
+   ],
+   "code": [
+    "src/arsim/labels.py:event_marker",
+    "src/arsim/labels.py:window_label",
+    "src/arsim/labels.py:split_participants",
+    "scripts/prep_real.py:trial_windows"
+   ],
+   "rubric": [
+    "Research and accuracy",
+    "Use and validation of SI concepts"
+   ],
+   "label": "RECORDED"
+  },
+  {
+   "id": "training",
+   "n": 7,
+   "title": "Training on the cluster",
+   "inputs": [
+    "features + labels"
+   ],
+   "outputs": [
+    "metrics.jsonl",
+    "manifest.json"
+   ],
+   "data": [
+    "real/metrics.jsonl",
+    "real/manifest.json",
+    "real/smoke_manifest.json"
+   ],
+   "code": [
+    "scripts/train.py:fit_logged",
+    "scripts/train.py:gbm",
+    "jobs/train.sbatch",
+    "src/arsim/manifest.py:Run",
+    "scripts/prep_real.py:main"
+   ],
+   "rubric": [
+    "SI solution",
+    "Research and accuracy",
+    "Process and learning"
+   ],
+   "label": "RECORDED"
+  },
+  {
+   "id": "thresholds",
+   "n": 8,
+   "title": "Hyperparameters and validation",
+   "inputs": [
+    "validation participants"
+   ],
+   "outputs": [
+    "thresholds.json"
+   ],
+   "data": [
+    "real/thresholds.json"
+   ],
+   "code": [
+    "scripts/train.py:tune_thresholds",
+    "src/arsim/risk.py:levels",
+    "config/train.json"
+   ],
+   "rubric": [
+    "Use and validation of SI concepts"
+   ],
+   "label": "RECORDED"
+  },
+  {
+   "id": "results",
+   "n": 9,
+   "title": "Results",
+   "inputs": [
+    "test participants (scored once)"
+   ],
+   "outputs": [
+    "results.json",
+    "curves.json"
+   ],
+   "data": [
+    "real/results.json",
+    "real/curves.json",
+    "real/importance.json"
+   ],
+   "code": [
+    "scripts/train.py:sisfall",
+    "scripts/train.py:summarize",
+    "scripts/train.py:urfall",
+    "scripts/train.py:umafall",
+    "scripts/train.py:roc_pr",
+    "scripts/train.py:direction_eval",
+    "scripts/train.py:direction_windows"
+   ],
+   "rubric": [
+    "Use and validation of SI concepts",
+    "Research and accuracy"
+   ],
+   "label": "RECORDED / TBD"
+  },
+  {
+   "id": "robot",
+   "n": 10,
+   "title": "Robot behaviour",
+   "inputs": [
+    "risk score",
+    "assist mode"
+   ],
+   "outputs": [
+    "3D scene"
+   ],
+   "data": [
+    "sim_ordinary.json",
+    "sim_unsteady.json"
+   ],
+   "code": [
+    "src/arsim/risk.py:illustrative_risk",
+    "src/arsim/risk.py:levels",
+    "viewer/js/scene3d.js"
+   ],
+   "rubric": [
+    "SI solution",
+    "Safety",
+    "Originality and creativity"
+   ],
+   "label": "SIMULATED"
+  },
+  {
+   "id": "timeline",
+   "n": 11,
+   "title": "Early-warning timeline",
+   "inputs": [
+    "sensor trace",
+    "onset mark",
+    "cue"
+   ],
+   "outputs": [],
+   "data": [
+    "sim_ordinary.json",
+    "sim_unsteady.json",
+    "real/results.json"
+   ],
+   "code": [
+    "src/arsim/risk.py:classify_timing",
+    "src/arsim/risk.py:first_cue",
+    "scripts/prep_real.py:prep_urfall"
+   ],
+   "rubric": [
+    "Use and validation of SI concepts",
+    "Originality and creativity"
+   ],
+   "label": "SIMULATED + RECORDED"
+  },
+  {
+   "id": "errors",
+   "n": 12,
+   "title": "Errors and design decisions",
+   "inputs": [
+    "our own runs"
+   ],
+   "outputs": [
+    "errors_log.json"
+   ],
+   "data": [
+    "errors_log.json",
+    "real/errors.json"
+   ],
+   "code": [],
+   "rubric": [
+    "Process and learning"
+   ],
+   "label": "RECORDED (our runs)"
+  },
+  {
+   "id": "safety",
+   "n": 13,
+   "title": "Safety and ethics",
+   "inputs": [],
+   "outputs": [],
+   "data": [
+    "sim_unsteady.json"
+   ],
+   "code": [
+    "src/arsim/risk.py:levels"
+   ],
+   "rubric": [
+    "Safety"
+   ],
+   "label": "DESIGN"
+  },
+  {
+   "id": "finished",
+   "n": 14,
+   "title": "Finished project",
+   "inputs": [],
+   "outputs": [],
+   "data": [
+    "deliverables.json"
+   ],
+   "code": [],
+   "rubric": [
+    "Process and learning"
+   ],
+   "label": "STATUS"
+  }
+ ]
 }
