@@ -328,8 +328,14 @@ def urfall(cfg, data, run):
                 cls, lead = R.classify_timing(d[k]["cue"], onset[k])
                 timing.append(dict(seq=k, name=seqs[k]["name"], cue_s=d[k]["cue"], transition_start_s=onset[k], timing=cls,
                                    lead_s=round(lead, 3)))
+        all_falls = [x["seq"] for x in seqs if x["kind"] == "fall"]
+        all_ords = [x["seq"] for x in seqs if x["kind"] == "ordinary"]
         rows[m] = dict(
-            sensitivity_fall=float(np.mean([d[k]["alerted"] for k in falls])),
+            # unscored sequences (too short for one 2 s window with both sensors) count as MISSED falls
+            sensitivity_fall=float(sum(d[k]["alerted"] for k in falls) / len(all_falls)),
+            sensitivity_fall_scored_only=float(np.mean([d[k]["alerted"] for k in falls])),
+            n_fall_total=len(all_falls), n_fall_scored=len(falls),
+            n_ordinary_total=len(all_ords), n_ordinary_scored=len(ords),
             specificity_trial=float(1 - np.mean([d[k]["alerted"] for k in ords])),
             false_prompts=int(sum(d[k]["episodes"] for k in ords)),
             ordinary_minutes=round(sum(d[k]["ticks"] for k in ords) / 60.0, 2),

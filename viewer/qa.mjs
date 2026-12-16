@@ -46,8 +46,10 @@ const ALLOWED_404 = /\/data\/real\/|\/js\/scene3d\.js|\/vendor\/|\/video\//;
 const failures = [];
 const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!ok) failures.push(msg); };
 
-const srv = await serve(ROOT);
-const base = `http://127.0.0.1:${srv.address().port}/`;
+// serve the repository root (as the README says) so the page can reach ../video/out/
+const REPO = path.dirname(ROOT);
+const srv = await serve(REPO);
+const base = `http://127.0.0.1:${srv.address().port}/viewer/index.html`;
 const browser = await puppeteer.launch({ executablePath: chromePath(), headless: 'new', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const sizes = (args.sizes ? String(args.sizes) : '1920x1080,1366x768').split(',').map((s) => s.split('x').map(Number));
 try {
@@ -74,6 +76,11 @@ try {
     await page.goto(base, { waitUntil: 'networkidle0', timeout: 90000 });
     await page.waitForFunction(() => document.body.dataset.ready === '1', { timeout: 60000 });
     const tag = `${w}x${h}`;
+    const vids = ['hero_2m30.mp4', 'cut_60s.mp4'].filter((f) => fs.existsSync(path.join(REPO, 'video', 'out', f)));
+    if (vids.length) {
+      const cards = await page.$$eval('#stage-finished video', (v) => v.map((x) => x.getAttribute('src')));
+      check(cards.length === vids.length, `[${tag}] stage 14 embeds the rendered videos (${cards.join(', ') || 'none'})`);
+    }
     const pipe = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'pipeline.json'), 'utf8'));
     const ids = pipe.stages.map((s) => s.id);
     const present = await page.$$eval('section.stage', (s) => s.map((x) => [x.dataset.stage, x.dataset.ready]));
@@ -122,6 +129,16 @@ try {
       });
       const mode = await page.$eval('#stage-robot .robot-overlay .tr .hud', (n) => n.textContent);
       check(drawn && /2D fallback/.test(mode), `[${tag}] 3D module withheld: 2D fallback canvas is drawn (${mode})`);
+    } else {
+      // the 3D scene must actually be in use: a silent fallback is a failure
+      await page.$eval('#stage-robot', (n) => n.scrollIntoView());
+      await new Promise((r) => setTimeout(r, 1500));
+      const mode = await page.$eval('#stage-robot .robot-overlay .tr .hud', (n) => n.textContent).catch(() => '');
+      const webgl = await page.evaluate(() => {
+        const c = document.querySelector('#stage-robot .robot-stage canvas');
+        return !!(c && (c.getContext('webgl2') || c.getContext('webgl')));
+      });
+      check(!/fallback/i.test(mode) && webgl, `[${tag}] stage 10 runs the 3D scene, not the 2D fallback (mode: "${mode.trim()}")`);
     }
     // no NaN / undefined text
     const txt = await page.$eval('#stages', (n) => n.innerText);

@@ -102,13 +102,14 @@ export async function render(host) {
   const uc = panel('UR Fall: waist + depth camera', ur ? 'RECORDED' : 'TBD');
   cards.append(uc);
   if (ur) {
-    uc.append(el('p.note', { text: `${ur.n_fall} falls and ${ur.n_ordinary} everyday sequences. Sequence-level cross-validation (5 folds, set in train.py): participant IDs are not published, so the same people may appear in training and test folds (participant overlap possible).` }));
+    uc.append(el('p.note', { text: `${ur.n_fall} falls and ${ur.n_ordinary} everyday sequences. Sequence-level cross-validation (5 folds, set in train.py): participant IDs are not published, so the same people may appear in training and test folds (participant overlap possible). A sequence is scored only if it holds at least one 2 s window with both sensors; unscored falls count as missed.` }));
     const ref = Object.values(ur.rows).map((r) => r.timing_reference).find(Boolean);
     uc.append(el('p.note', el('span.proxy', 'proxy'), ' ', `Timing reference: ${ref || 'the dataset’s first “transition” frame'}. It is not an onset mark (see stage 11).`));
     uc.append(table(null, [
       { key: 0, label: 'model', cls: 'txt' },
-      { key: (r) => sens(r[1].sensitivity_fall), label: 'sens. (falls)', num: true },
-      { key: (r) => pct(r[1].specificity_trial, 1), label: 'spec. (seqs)', num: true },
+      { key: (r) => sens(r[1].sensitivity_fall) + (r[1].n_fall_scored != null ? ` (${r[1].n_fall_total - r[1].n_fall_scored} unscored = missed)` : ''), label: 'sens. (all falls)', num: true },
+      { key: (r) => r[1].n_fall_scored != null ? `${r[1].n_fall_scored} / ${r[1].n_fall_total}` : 'TBD', label: 'falls scored', num: true },
+      { key: (r) => pct(r[1].specificity_trial, 1), label: 'spec. (scored seqs)', num: true },
       { key: (r) => `${r[1].false_prompts} in ${fmt(r[1].ordinary_minutes, 1)} min`, label: 'false prompts', num: true },
       { key: (r) => fmt(r[1].auroc_window_oof, 3), label: 'AUROC (oof)', num: true },
       { key: (r) => r[1].timing_counts ? `${r[1].timing_counts.before} / ${r[1].timing_counts.at} / ${r[1].timing_counts.after}` : 'TBD', label: 'vs transition label: before / at / after', num: true },

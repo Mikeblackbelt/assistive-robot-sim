@@ -25,6 +25,10 @@ export async function render(host) {
       el('span.chip.cyan', { text: `false-alarm target: ${fmt(target, 2)} Alert prompts per hour` }),
       dec.fa_target_is_placeholder ? el('span.proxy', 'PLACEHOLDER') : null,
       dec.fa_target_note ? el('span.note', { text: dec.fa_target_note }) : null));
+    if (dec.choices_not_in_proposal) {
+      host.append(el('div', { 'data-labeled': '1' }, el('p.note', el('span.proxy', 'PLACEHOLDER'), ' Design choices made by this build, not given by the proposal (config/train.json):'),
+        el('ul', ...Object.entries(dec.choices_not_in_proposal).map(([k, v]) => el('li', el('code', { text: k }), ' — ', v)))));
+    }
     const meas = res && Array.isArray(res.ablation) ? res.ablation.filter((r) => r.status !== 'TBD' && isNum(r.false_prompts_per_hour)) : [];
     if (meas.length && isNum(target)) host.append(el('p.note', 'Afterwards, on the unseen test participants, the same thresholds gave ',
       ...meas.map((r, i) => el('span', i ? '; ' : '', `${r.id} `, el('b', { text: `${fmt(r.false_prompts_per_hour, 2)} / h`, style: { color: r.false_prompts_per_hour > target ? C.amber : C.ok } }))),

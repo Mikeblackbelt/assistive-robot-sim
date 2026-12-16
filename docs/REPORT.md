@@ -66,7 +66,9 @@ already copied into this repository under `viewer/data/real/`.
 - Lead time before the first visible loss of balance, for every row. No dataset has hand-marked onsets. SisFall
   uses an automatic impact marker. UR Fall's "transition" label turned out to be a fixed 30-frame window ending at
   impact (`results.json` → `urfall.onset_to_impact`), so it is a proxy too.
-- The false-alarm target (1 per hour) is a placeholder. The proposal does not give one.
+- The false-alarm target (1 per hour) is a placeholder. The proposal does not give one. Also our own choices, marked as placeholders in `config/train.json` → `decision.choices_not_in_proposal` and on stage 8:
+  Monitor at 10x the target rate, Act at 0.25x, "sustained" = 2 consecutive updates, "motion instability" = gyro speed above
+  the 99th percentile of training everyday windows.
 - Insole sampling rate (100 Hz) is assumed.
 - Team names and roles are placeholders (`deliverables.json`).
 - Robot prototype, volunteer recordings and the IRB/consent process: TBD.
@@ -93,7 +95,7 @@ sent", and no clip is drawn anywhere.
 
 (d) **Arrow reachability.** Arrow was reachable, so no stage is simulated for lack of compute. The simulated
 stages are simulated because no recording with those sensors exists. Arrow did not download anything itself
-(outbound connection tests from the CSI servers are not allowed). Datasets were fetched on the laptop,
+(outbound connection tests from the cluster are not allowed). Datasets were fetched on the laptop,
 uploaded in 8 MB checksummed parts, and deleted locally.
 
 (e) **Revision 2 (cushion launch).** A sister session reported that the user moved the proposal to revision 2:
