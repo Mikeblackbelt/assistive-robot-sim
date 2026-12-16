@@ -42,6 +42,30 @@ def _commit():
     return "unknown"
 
 
+def clean(obj):
+    """Recursively replace NaN/inf with None and numpy scalars with Python ones, so every
+    file is strict JSON (browsers reject NaN)."""
+    import math
+    if isinstance(obj, dict):
+        return {str(k): clean(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [clean(v) for v in obj]
+    if hasattr(obj, "item") and not isinstance(obj, (str, bytes)):
+        try:
+            obj = obj.item()
+        except (ValueError, AttributeError):
+            obj = obj.tolist()
+            return clean(obj)
+    if isinstance(obj, float) and not math.isfinite(obj):
+        return None
+    return obj
+
+
+def dump(obj, path, **kw):
+    with open(path, "w") as fh:
+        json.dump(clean(obj), fh, allow_nan=False, **kw)
+
+
 class Run:
     def __init__(self, out_dir, config, dataset_file=None, seed=None):
         self.out = out_dir
@@ -54,7 +78,7 @@ class Run:
 
     def log(self, **kw):
         kw = {"t": round(time.time() - self.t0, 3), **kw}
-        self._fh.write(json.dumps(kw) + "\n")
+        self._fh.write(json.dumps(clean(kw), allow_nan=False) + "\n")
         self._fh.flush()
 
     def __enter__(self):
@@ -87,6 +111,5 @@ class Run:
             duration_s=round(time.time() - self.t0, 1),
             status=status,
         )
-        with open(os.path.join(self.out, "manifest.json"), "w") as fh:
-            json.dump(manifest, fh, indent=1)
+        dump(manifest, os.path.join(self.out, "manifest.json"), indent=1)
         return False

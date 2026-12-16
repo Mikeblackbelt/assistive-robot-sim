@@ -92,7 +92,7 @@ def read_umafall_zip(path, sensor_position="WAIST"):
     z = zipfile.ZipFile(path)
     for name in sorted(n for n in z.namelist() if n.endswith(".csv")):
         txt = z.read(name).decode("latin1")
-        m = re.search(r"Subject_(\d+)_(ADL|Fall)_([A-Za-z]+)_(\d+)", name)
+        m = re.search(r"Subject_(\d+)_(ADL|Fall)_(.+?)_(\d+)_\d{4}-\d{2}-\d{2}", name)
         if not m:
             continue
         subj, kind, act, trial = int(m.group(1)), m.group(2), m.group(3), int(m.group(4))

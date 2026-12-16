@@ -4,7 +4,7 @@
               "archive_sha256": "f31de28ceacaa13f6e6854e87cea891d555cd5d1120fa59f64905c411e309efe"},
   "urfall": {"source": "UR Fall Detection Dataset (Kwolek and Kepski 2014), fenix.ur.edu.pl/~mkepski/ds/uf.html: acc, sync and cam0 feature CSVs"},
   "eegmmidb": {"source": "PhysioNet EEG Motor Movement/Imagery Dataset v1.0.0, S001-S010 runs R01-R02"},
-  "urfall_eeg_archive_sha256": "e3a6efe7021cf894f35fab55ebaeacd70a0cc54928799ee8d645cc332f9e73ed",
+  "urfall_eeg_archive_sha256": "76d89c5891915ffb05e11e05c7f7e4fdd67004f87096914479290f24b1c23a3d",
   "umafall": {"source": "UMAFall (Casilari, Santoyo-Ramon, Cano-Garcia 2017), figshare 4214283, UMAFall_Dataset_corrected_version.zip",
               "archive_sha256": "927be970946c7ab2cd203ca0ab466dc3f513d7000ae774bad8116904c570bcbc"},
   "label": "RECORDED"

@@ -28,7 +28,7 @@ from arsim import datasets as D  # noqa: E402
 from arsim import eeg as E  # noqa: E402
 from arsim import labels as L  # noqa: E402
 from arsim import motion as M  # noqa: E402
-from arsim.manifest import Run  # noqa: E402
+from arsim.manifest import Run, dump  # noqa: E402
 
 GYRO_FEATS = {"gyro_max", "gyro_mean"}
 
@@ -86,8 +86,7 @@ def prep_sisfall(raw, out, run, smoke):
         trials.append(dict(trial=k, subject=row["subject"], code=row["code"], rep=row["trial"], kind=row["kind"],
                            group=row["group"], duration_s=round(dur, 3),
                            marker_s=None if np.isnan(marker) else round(marker, 3)))
-    with open(os.path.join(out, "sisfall_trials.json"), "w") as fh:
-        json.dump(trials, fh)
+    dump(trials, os.path.join(out, "sisfall_trials.json"))
     # class counts (viewer stage 6)
     y = np.load(os.path.join(out, "sisfall_windows_200hz.npz"))["y"]
     tid = np.load(os.path.join(out, "sisfall_windows_200hz.npz"))["trial"]
@@ -117,8 +116,7 @@ def sisfall_examples(raw, viewer):
         ex.append(dict(file=os.path.basename(p), description=desc, rate_hz=fs, n=len(acc),
                        t0=0.0, acc=np.round(acc, 4).tolist(), gyro=np.round(gyro, 2).tolist(), marker_s=mk,
                        label="RECORDED", source="SisFall"))
-    with open(os.path.join(viewer, "sisfall_examples.json"), "w") as fh:
-        json.dump(ex, fh)
+    dump(ex, os.path.join(viewer, "sisfall_examples.json"))
 
 
 def prep_urfall(raw, out, run):
@@ -157,8 +155,7 @@ def prep_urfall(raw, out, run):
     np.savez_compressed(os.path.join(out, "urfall_windows.npz"), X=np.array([[r[3][n] for n in names] for r in rows], np.float32),
                         names=np.array(names), y=np.array([r[2] for r in rows]), te=np.array([r[1] for r in rows], np.float32),
                         seq=np.array([r[0] for r in rows], np.int32))
-    with open(os.path.join(out, "urfall_seqs.json"), "w") as fh:
-        json.dump(meta, fh)
+    dump(meta, os.path.join(out, "urfall_seqs.json"))
     run.log(stage="urfall", event="done", sequences=len(meta), windows=len(rows))
 
 
@@ -188,8 +185,7 @@ def prep_umafall(raw, out, run):
     np.savez_compressed(os.path.join(out, "umafall_windows.npz"), X=np.array([[r[3][n] for n in names] for r in rows], np.float32),
                         names=np.array(names), y=np.array([r[2] for r in rows]), te=np.array([r[1] for r in rows], np.float32),
                         trial=np.array([r[0] for r in rows], np.int32))
-    with open(os.path.join(out, "umafall_trials.json"), "w") as fh:
-        json.dump(meta, fh)
+    dump(meta, os.path.join(out, "umafall_trials.json"))
     run.log(stage="umafall", event="done", trials=sum(m["ok"] for m in meta), skipped=sum(not m["ok"] for m in meta),
             windows=len(rows))
 
@@ -243,8 +239,7 @@ def prep_eeg(raw, viewer, run):
                subjects=per, check=dict(name="alpha power higher with eyes closed than open",
                                         n_subjects=len(both), n_true=int(berger)),
                example=example)
-    with open(os.path.join(viewer, "eeg_recorded.json"), "w") as fh:
-        json.dump(out, fh)
+    dump(out, os.path.join(viewer, "eeg_recorded.json"))
     run.log(stage="eeg", event="done", subjects=len(per), alpha_check=f"{berger}/{len(both)}")
 
 
@@ -260,8 +255,7 @@ def main():
                label_pre_s=L.PRE_S, label_post_s=L.POST_S)
     with Run(a.out, cfg, dataset_file=os.path.join(a.raw, "DATASET_VERSION.json")) as run:
         trials, counts, names = prep_sisfall(a.raw, a.out, run, a.smoke)
-        with open(os.path.join(viewer, "sisfall_counts.json"), "w") as fh:
-            json.dump(dict(per_subject=counts, feature_names=names, label="RECORDED"), fh)
+        dump(dict(per_subject=counts, feature_names=names, label="RECORDED"), os.path.join(viewer, "sisfall_counts.json"))
         sisfall_examples(a.raw, viewer)
         prep_urfall(a.raw, a.out, run)
         prep_umafall(a.raw, a.out, run)

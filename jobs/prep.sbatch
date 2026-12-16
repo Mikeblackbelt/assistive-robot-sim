@@ -21,6 +21,7 @@ if [ ! -d "$RAW/urfall" ]; then tar -xmzf "$RAW/urfall_eeg.tgz" -C "$RAW"; fi
 cp code/config/dataset_version.json "$RAW/DATASET_VERSION.json"
 OUT="$ROOT/runs/prep${SMOKE:+-smoke}-${SLURM_JOB_ID}"
 mkdir -p "$OUT"
+cp "$RAW/DATASET_VERSION.json" "$OUT/DATASET_VERSION.json"
 echo "job $SLURM_JOB_ID on $(hostname -s) commit $(cat code/COMMIT)"
 "$ROOT/venv/bin/python" code/scripts/prep_real.py --raw "$RAW" --out "$OUT" ${SMOKE:+--smoke} > "$OUT/run.log" 2>&1
 ln -sfn "$OUT" "$ROOT/data/proc${SMOKE:+-smoke}"

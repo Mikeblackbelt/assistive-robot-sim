@@ -27,7 +27,7 @@ from sklearn.model_selection import GroupKFold
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 from arsim import labels as L  # noqa: E402
 from arsim import risk as R  # noqa: E402
-from arsim.manifest import Run  # noqa: E402
+from arsim.manifest import Run, dump  # noqa: E402
 
 EVENT = ("fall", "near_fall")
 
@@ -328,7 +328,7 @@ def main():
         cfg["urfall_rounds"] = 20
         cfg["importance_repeats"] = 1
     os.makedirs(a.out, exist_ok=True)
-    with Run(a.out, cfg, dataset_file=os.path.join(a.data, "..", "raw", "DATASET_VERSION.json")) as run:
+    with Run(a.out, cfg, dataset_file=os.path.join(a.data, "DATASET_VERSION.json")) as run:
         sis = sisfall(cfg, a.data, a.out, run, "200")
         sis20 = sisfall(cfg, a.data, a.out, run, "20")
         ur = urfall(cfg, a.data, run)
@@ -361,8 +361,7 @@ def main():
                                                    decision=dcfg)),
                           ("results.json", results), ("curves.json", sis["roc"]),
                           ("importance.json", sis["importance"]), ("errors.json", sis["errors"])):
-            with open(os.path.join(a.out, name), "w") as fh:
-                json.dump(obj, fh, indent=None, default=lambda o: o.item() if hasattr(o, "item") else str(o))
+            dump(obj, os.path.join(a.out, name))
         run.log(event="written", files=["split.json", "thresholds.json", "results.json", "curves.json",
                                         "importance.json", "errors.json"])
 
