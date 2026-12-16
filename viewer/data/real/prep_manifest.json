@@ -1,0 +1,52 @@
+{
+ "seed": null,
+ "config": {
+  "kind": "prep",
+  "smoke": false,
+  "sisfall_window_s": 4.0,
+  "hop_s": 1.0,
+  "urfall_window_s": 2.0,
+  "label_pre_s": 1.0,
+  "label_post_s": 2.0
+ },
+ "config_hash": "feda97fda209e06c",
+ "dataset_version": {
+  "sisfall": {
+   "source": "SisFall v1.0 (Sucerquia, Lopez, Vargas-Bonilla 2017), GitHub mirror Fall-Prevention-Team/sisfallData",
+   "commit": "8352a0fe6c8c73e3d0af3619dc772cf8200b3e53",
+   "archive_sha256": "f31de28ceacaa13f6e6854e87cea891d555cd5d1120fa59f64905c411e309efe"
+  },
+  "urfall": {
+   "source": "UR Fall Detection Dataset (Kwolek and Kepski 2014), fenix.ur.edu.pl/~mkepski/ds/uf.html: acc, sync and cam0 feature CSVs"
+  },
+  "eegmmidb": {
+   "source": "PhysioNet EEG Motor Movement/Imagery Dataset v1.0.0, S001-S010 runs R01-R02"
+  },
+  "urfall_eeg_archive_sha256": "76d89c5891915ffb05e11e05c7f7e4fdd67004f87096914479290f24b1c23a3d",
+  "umafall": {
+   "source": "UMAFall (Casilari, Santoyo-Ramon, Cano-Garcia 2017), figshare 4214283, UMAFall_Dataset_corrected_version.zip",
+   "archive_sha256": "927be970946c7ab2cd203ca0ab466dc3f513d7000ae774bad8116904c570bcbc"
+  },
+  "label": "RECORDED"
+ },
+ "git_commit": "625eb39b7fbb474e779c0262238e212553389a47",
+ "hardware": {
+  "slurm_job_id": "109481",
+  "slurm_job_name": "arsim-prep",
+  "partition": "partnsf",
+  "node": "withheld (cluster compute node name removed before publishing)",
+  "cpus": "8",
+  "gpu_count": 0,
+  "gpu_type": "none (CPU job: gradient boosting needs no GPU)",
+  "cpu_model": "Intel(R) Xeon(R) Gold 6148 CPU @ 2.40GHz"
+ },
+ "software": {
+  "python": "3.10.13",
+  "numpy": "2.2.6",
+  "scipy": "1.15.3",
+  "sklearn": "1.7.2"
+ },
+ "started_unix": 1797448777.8,
+ "duration_s": 102.9,
+ "status": "completed"
+}

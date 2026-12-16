@@ -2,6 +2,13 @@
  "label": "RECORDED (our own build runs)",
  "errors": [
   {
+   "id": "smoke-109480",
+   "where": "cluster job 109480 (small training run, before the full run)",
+   "observed": "The job failed after 20 s with KeyError: 'kind' in the UMAFall cross-dataset check (status 'failed' in its manifest).",
+   "cause": "129 UMAFall recordings have no waist-sensor data; they are kept in the trial list as skipped entries without a 'kind' field.",
+   "change": "Skipped recordings are now labelled 'skipped' and counted, never scored. This is why every change runs as a small job first: the fixed small run (109482) passed before the full run was queued."
+  },
+  {
    "id": "urfall-onset-label",
    "where": "UR Fall labels, while adding the onset-to-impact analysis",
    "observed": "Every one of the 30 falls gave an onset-to-impact interval of 1.00 s, and 'impact' coincided with the first 'lying' frame.",

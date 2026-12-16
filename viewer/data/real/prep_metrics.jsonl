@@ -1,0 +1,19 @@
+{"t": 0.0, "event": "run_start"}
+{"t": 0.052, "stage": "sisfall", "event": "start", "trials": 4505}
+{"t": 3.765, "stage": "sisfall", "event": "progress", "done": 1, "total": 4505}
+{"t": 7.29, "stage": "sisfall", "event": "progress", "done": 401, "total": 4505}
+{"t": 13.637, "stage": "sisfall", "event": "progress", "done": 801, "total": 4505}
+{"t": 17.008, "stage": "sisfall", "event": "progress", "done": 1201, "total": 4505}
+{"t": 23.677, "stage": "sisfall", "event": "progress", "done": 1601, "total": 4505}
+{"t": 29.987, "stage": "sisfall", "event": "progress", "done": 2001, "total": 4505}
+{"t": 33.257, "stage": "sisfall", "event": "progress", "done": 2401, "total": 4505}
+{"t": 40.331, "stage": "sisfall", "event": "progress", "done": 2801, "total": 4505}
+{"t": 44.321, "stage": "sisfall", "event": "progress", "done": 3201, "total": 4505}
+{"t": 53.282, "stage": "sisfall", "event": "progress", "done": 3601, "total": 4505}
+{"t": 57.214, "stage": "sisfall", "event": "progress", "done": 4001, "total": 4505}
+{"t": 63.882, "stage": "sisfall", "event": "progress", "done": 4401, "total": 4505}
+{"t": 65.245, "stage": "sisfall", "event": "done", "windows": 65398, "trials": 4505}
+{"t": 66.552, "stage": "urfall", "event": "done", "sequences": 70, "windows": 279}
+{"t": 101.688, "stage": "umafall", "event": "done", "trials": 617, "skipped": 129, "windows": 6709}
+{"t": 102.609, "stage": "eeg", "event": "done", "subjects": 10, "alpha_check": "7/10"}
+{"t": 102.609, "event": "run_end", "status": "completed"}
