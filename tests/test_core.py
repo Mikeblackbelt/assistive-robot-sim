@@ -1,0 +1,99 @@
+"""Unit tests for the core pipeline functions. Run: python tests/test_core.py
+(plain asserts, no pytest needed; runs on the laptop and on the cluster)."""
+import os
+import sys
+
+import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
+from arsim import eeg as E  # noqa: E402
+from arsim import labels as L  # noqa: E402
+from arsim import motion as M  # noqa: E402
+from arsim import risk as R  # noqa: E402
+
+
+def test_split_disjoint_and_complete():
+    subs = [f"SA{i:02d}" for i in range(1, 24)] + [f"SE{i:02d}" for i in range(1, 16)]
+    fallers = {s for s in subs if s.startswith("SA")} | {"SE06"}
+    sp = L.split_participants(subs, fallers, seed=1, force_test=["SE06"])
+    allp = sp["train"] + sp["val"] + sp["test"]
+    assert sorted(allp) == sorted(subs) and len(allp) == len(set(allp))
+    assert "SE06" in sp["test"]
+    assert sp == L.split_participants(subs, fallers, seed=1, force_test=["SE06"])  # deterministic
+
+
+def test_window_labels():
+    assert L.window_label("ordinary", 5.0, float("nan")) == "ordinary"
+    assert L.window_label("fall", 9.5, 10.0) == "fall"
+    assert L.window_label("fall", 12.0, 10.0) == "fall"
+    assert L.window_label("fall", 5.0, 10.0) == "excluded"
+    assert L.window_label("near_fall", 13.5, 10.0) == "excluded"
+
+
+def test_filters_remove_mains_and_keep_alpha():
+    fs = 500.0
+    t = np.arange(0, 20, 1 / fs)
+    x = 10 * np.sin(2 * np.pi * 10 * t) + 20 * np.sin(2 * np.pi * 60 * t) + 30 * np.sin(2 * np.pi * 0.2 * t)
+    y = E.notch(E.bandpass(x, fs), fs)
+    f, p0 = E.psd(x, fs)
+    _, p1 = E.psd(y, fs)
+    i10, i60 = np.argmin(abs(f - 10)), np.argmin(abs(f - 60))
+    assert p1[i60] < 1e-3 * p0[i60]
+    assert 0.8 < p1[i10] / p0[i10] < 1.2
+
+
+def test_eog_regression_removes_blinks():
+    fs = 160.0
+    rng = np.random.default_rng(0)
+    t = np.arange(0, 30, 1 / fs)
+    blink = sum(150 * np.exp(-0.5 * ((t - b) / 0.07) ** 2) for b in (3, 8, 14, 21, 27))
+    base7, base8 = rng.normal(0, 5, len(t)), rng.normal(0, 5, len(t))
+    pp = E.preprocess(base7 + blink, base8 + 1.1 * blink, fs)
+    assert len(pp["blink_times"]) == 5
+    c7 = pp["stages"]["clean"][0]
+    m = np.abs(t - 8) < 0.2
+    assert np.max(np.abs(c7[m])) < 0.4 * np.max(np.abs(pp["stages"]["filtered"][0][m]))
+
+
+def test_imu_features_still_and_fall():
+    fs = 200.0
+    n = int(4 * fs)
+    acc = np.tile([0.0, 0.0, 1.0], (n, 1))
+    f = M.imu_window_features(acc, np.zeros((n, 3)), fs, g_ref=np.array([0, 0, 1.0]))
+    assert abs(f["svm_max"] - 1) < 1e-6 and f["freefall_frac"] == 0 and f["lean_from_ref"] < 0.05
+    acc2 = acc.copy()
+    acc2[300:360] = [0, 0, 0.2]  # free fall
+    acc2[360:370] = [0, 0, 4.0]  # impact
+    f2 = M.imu_window_features(acc2, np.zeros((n, 3)), fs)
+    assert f2["svm_max"] >= 4.0 - 1e-6 and f2["freefall_frac"] > 0.05
+
+
+def test_estimate_lag_recovers_shift():
+    fs = 200.0
+    t = np.arange(0, 10, 1 / fs)
+    sig = np.exp(-0.5 * ((t - 4) / 0.3) ** 2) - np.exp(-0.5 * ((t - 6) / 0.2) ** 2)
+    lag, _ = M.estimate_lag(t + 0.05, sig, t, sig)
+    assert abs(lag - 0.05) < 0.003
+
+
+def test_levels_sustain_and_act_gate():
+    thr = dict(monitor=0.3, alert=0.5, act=0.8)
+    risk = np.array([0.1, 0.6, 0.2, 0.6, 0.6, 0.9, 0.9])
+    inst = np.array([0, 0, 0, 0, 0, 0, 1], bool)
+    lvl, care = R.levels(risk, inst, thr)
+    assert list(lvl) == [0, 1, 0, 1, 2, 2, 3]  # one tick above Alert is not sustained
+    assert not care.any()
+    assert R.classify_timing(9.0, 10.0)[0] == "before" and R.classify_timing(11.0, 10.0)[0] == "after"
+
+
+if __name__ == "__main__":
+    fails = 0
+    for name, fn in list(globals().items()):
+        if name.startswith("test_"):
+            try:
+                fn()
+                print("PASS", name)
+            except Exception as e:  # noqa: BLE001
+                fails += 1
+                print("FAIL", name, repr(e))
+    sys.exit(1 if fails else 0)

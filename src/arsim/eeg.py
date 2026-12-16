@@ -38,20 +38,28 @@ def notch(x, fs, f0=60.0, q=30.0):
     return signal.filtfilt(b, a, x)
 
 
-def derive_eog(af7, af8, fs, k_mad=5.0):
+def derive_eog(af7, af8, fs, filtered=None, k_mad=5.0, min_prominence_uv=40.0):
     """Estimate a vertical-EOG channel from the two frontal electrodes.
 
-    Blinks appear with the same polarity on AF7 and AF8, so their mean, high-passed at
-    0.5 Hz and low-passed at 6 Hz, is dominated by eye movement. Blinks are peaks above
-    median + k_mad * MAD (at least 0.25 s apart). The returned EOG is that signal inside
-    +-0.25 s of each blink and zero elsewhere, so slow EEG outside blinks is untouched.
-    """
-    common = 0.5 * (af7 + af8)
-    sos = signal.butter(2, [0.5, 6.0], btype="bandpass", fs=fs, output="sos")
-    veog = signal.sosfiltfilt(sos, common)
-    med = np.median(veog)
-    mad = np.median(np.abs(veog - med)) + 1e-9
-    peaks, _ = signal.find_peaks(veog, height=med + k_mad * 1.4826 * mad, distance=int(0.25 * fs))
+    Blinks appear with the same polarity on AF7 and AF8. Detection runs on the RAW
+    common signal (mean of AF7 and AF8) band-passed gently at 0.1-6 Hz (order 2), because
+    the 1-45 Hz EEG band-pass makes each blink ring and the ringing lobes would be
+    detected as extra blinks. Blinks are peaks above median + k_mad * MAD with a
+    prominence of at least 40 uV (blinks are typically 50-200 uV), at least 0.3 s apart.
+
+    The EOG used for regression is the common signal of the FILTERED channels (same
+    filters as the EEG), low-passed at 6 Hz, kept only within +-0.25 s of each blink and
+    zero elsewhere, so slow EEG outside blinks is untouched."""
+    common_raw = 0.5 * (af7 + af8)
+    sos = signal.butter(2, [0.1, 6.0], btype="bandpass", fs=fs, output="sos")
+    det = signal.sosfiltfilt(sos, common_raw)
+    med = np.median(det)
+    mad = np.median(np.abs(det - med)) + 1e-9
+    peaks, _ = signal.find_peaks(det, height=med + k_mad * 1.4826 * mad, prominence=min_prominence_uv,
+                                 distance=int(0.3 * fs))
+    f7, f8 = filtered if filtered is not None else (af7, af8)
+    sos_lp = signal.butter(2, 6.0, fs=fs, output="sos")
+    veog = signal.sosfiltfilt(sos_lp, 0.5 * (f7 + f8))
     mask = np.zeros_like(veog)
     half = int(0.25 * fs)
     for p in peaks:
@@ -77,8 +85,7 @@ def preprocess(af7, af8, fs):
     stages = {"raw": (af7, af8)}
     f7, f8 = notch(bandpass(af7, fs), fs), notch(bandpass(af8, fs), fs)
     stages["filtered"] = (f7, f8)
-    # EOG from the *unfiltered-above-45* signal is fine: derive from the filtered data
-    eog, blink_t = derive_eog(f7, f8, fs)
+    eog, blink_t = derive_eog(af7, af8, fs, filtered=(f7, f8))
     c7, b7 = regress_eog(f7, eog)
     c8, b8 = regress_eog(f8, eog)
     stages["clean"] = (c7, c8)
