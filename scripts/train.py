@@ -373,7 +373,7 @@ def umafall(cfg, data, run, sis20):
     ok = [t for t in trials if t.get("ok")]
     X, names, y, te, tid = npz["X"], list(npz["names"]), npz["y"], npz["te"], npz["trial"]
     assert names == sis20["feature_names"], "feature order differs between SisFall and UMAFall"
-    kinds = {i: t["kind"] for i, t in enumerate(trials)}
+    kinds = {i: t.get("kind", "skipped") for i, t in enumerate(trials)}
     markers = {i: t.get("marker_s") for i, t in enumerate(trials)}
     gi = names.index("gyro_max")
     inst = X[:, gi] >= sis20["instability_gyro_dps"]
