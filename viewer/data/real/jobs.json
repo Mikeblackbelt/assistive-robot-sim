@@ -1,5 +1,5 @@
 {
- "source": "sacct (job accounting) on the cluster, transcribed by the run report script",
+ "source": "sacct (job accounting) on the cluster, transcribed by hand from that output (job metadata only, no results)",
  "partition": "partnsf",
  "gpus_requested": 0,
  "jobs": [
