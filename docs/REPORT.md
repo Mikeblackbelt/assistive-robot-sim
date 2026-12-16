@@ -96,9 +96,6 @@ stages are simulated because no recording with those sensors exists. Arrow did n
 (outbound connection tests from the CSI servers are not allowed). Datasets were fetched on the laptop,
 uploaded in 8 MB checksummed parts, and deleted locally.
 
-(f) **Data published in this repository.** The compute node name was removed from the three committed run
-manifests (`hardware.node` reads "withheld"). Future runs no longer record it.
-
 (e) **Revision 2 (cushion launch).** A sister session reported that the user moved the proposal to revision 2:
 a floor cushion launcher, a fall-direction output, and onset-to-impact as the time budget. This walkthrough
 still follows the brief it was given (revision 1, cue only). The measurable parts of revision 2 were added:
@@ -107,3 +104,6 @@ still follows the brief it was given (revision 1, cue only). The measurable part
 
 Both were sent to the sister session. Switching the walkthrough's robot behaviour to the launcher needs the
 user's go-ahead.
+
+(f) **Data published in this repository.** The compute node name was removed from the three committed run
+manifests (`hardware.node` reads "withheld"). Future runs no longer record it.
