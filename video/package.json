@@ -1,0 +1,12 @@
+{
+  "name": "arsim-video",
+  "private": true,
+  "type": "module",
+  "description": "SIMULATED walkthrough videos rendered from viewer/data with headless Chrome + ffmpeg",
+  "scripts": {
+    "srt": "node make_srt.mjs",
+    "render:60": "node render.mjs --cut 60",
+    "render:hero": "node render.mjs --cut hero",
+    "render": "node render.mjs --cut 60 && node render.mjs --cut hero"
+  }
+}

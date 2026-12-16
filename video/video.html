@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SIMULATED walkthrough video (1920x1080)</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; background: #0b1220; overflow: hidden; }
+  #stage { position: relative; width: 1920px; height: 1080px; }
+  #stage canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+</style>
+</head>
+<body>
+<!-- Rendered by video/render.mjs (headless Chrome -> ffmpeg). ?cut=hero or ?cut=60.
+     Open in a browser to scrub: ?cut=60&t=37 shows that second; arrow keys step one frame. -->
+<div id="stage">
+  <canvas id="gl" width="1920" height="1080"></canvas>
+  <canvas id="ov" width="1920" height="1080"></canvas>
+</div>
+<script type="module" src="video.js"></script>
+</body>
+</html>
