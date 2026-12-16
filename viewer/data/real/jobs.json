@@ -1,0 +1,47 @@
+{
+ "source": "sacct (job accounting) on the cluster, transcribed by the run report script",
+ "partition": "partnsf",
+ "gpus_requested": 0,
+ "jobs": [
+  {
+   "id": "109477",
+   "name": "arsim-prep",
+   "kind": "preprocessing (small run: 6 SisFall participants)",
+   "status": "COMPLETED",
+   "elapsed": "00:01:03",
+   "outputs": "prep-smoke"
+  },
+  {
+   "id": "109480",
+   "name": "arsim-train",
+   "kind": "training (small run)",
+   "status": "FAILED",
+   "elapsed": "00:00:20",
+   "outputs": "KeyError in UMAFall check; see errors stage"
+  },
+  {
+   "id": "109481",
+   "name": "arsim-prep",
+   "kind": "preprocessing (full)",
+   "status": "COMPLETED",
+   "elapsed": "00:01:45",
+   "outputs": "prep_manifest.json, sisfall_counts.json, sisfall_examples.json, eeg_recorded.json"
+  },
+  {
+   "id": "109482",
+   "name": "arsim-train",
+   "kind": "training (small run, after fix)",
+   "status": "COMPLETED",
+   "elapsed": "00:00:18",
+   "outputs": "smoke_manifest.json, smoke_metrics.jsonl"
+  },
+  {
+   "id": "109484",
+   "name": "arsim-train",
+   "kind": "training + evaluation (full)",
+   "status": "COMPLETED",
+   "elapsed": "00:01:40",
+   "outputs": "manifest.json, metrics.jsonl, thresholds.json, results.json, curves.json, importance.json, errors.json, split.json"
+  }
+ ]
+}
