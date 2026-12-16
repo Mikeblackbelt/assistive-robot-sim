@@ -59,7 +59,7 @@ export async function render(host) {
       up.append(el('div.finding', el('b', 'Label check: '), oti.finding));
       if (isNum(oti.transition_to_impact_median_s)) up.append(el('p.note', { style: { marginTop: '8px' }, text: `Transition label start to impact over ${oti.n} falls: median ${fmt(oti.transition_to_impact_median_s, 3)} s (range ${fmt(oti.transition_to_impact_min_s, 3)}–${fmt(oti.transition_to_impact_max_s, 3)} s); label length ${(oti.transition_frames_values || []).join(', ')} frames. Onset-to-impact measurable: ${oti.measurable ? 'yes' : 'no'}.` }));
     }
-    up.append(el('p.note', el('span.proxy', 'proxy'), ' ', `Reference: ${ref || 'first “transition” frame'}. “lead” = label start − cue (positive = cue before the label start). Cross-validation is by sequence (same people may be in train and test).`));
+    up.append(el('p.note', el('span.proxy', 'proxy'), ' ', `Reference: ${ref || 'first “transition” frame'}. Plotted: label start − cue (positive = cue before the label start); this is not lead time, which stays TBD. Cross-validation is by sequence (same people may be in train and test).`));
     const names = Object.keys(ur.rows);
     const bp = new BarPlot(up, { label: 'RECORDED', title: 'Alerted falls: cue vs transition-label start (proxy)', height: 200, vLabel: 'falls' });
     bp.set({ categories: names, legend: true, valueLabels: true, series: [

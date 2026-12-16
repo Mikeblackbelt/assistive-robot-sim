@@ -35,7 +35,7 @@ export async function render(host) {
   const sp = u ? u.robot.base_speed_mps : [];
   g.append(panel('Assist mode and motion (demo data)', 'SIMULATED',
     el('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' } },
-      el('span.assist', { text: 'ASSIST MODE: ON' }), el('span.chip.cyan', { text: `base speed max ${u ? Math.max(...sp).toFixed(2) : 'TBD'} m/s` })),
+      el('span.assist', { class: u && am.every((v) => v === 1) ? 'assist' : 'assist off', text: u ? `ASSIST MODE: ${am.every((v) => v === 1) ? 'ON in every update' : 'not on in every update'}` : 'ASSIST MODE: TBD' }), el('span.chip.cyan', { text: `base speed max ${u ? Math.max(...sp).toFixed(2) : 'TBD'} m/s` })),
     el('p.note', { text: u ? `Assist mode on in ${am.filter((v) => v === 1).length} of ${am.length} updates of the unsteady scene; support arm: ${u.robot.arm}.` : 'TBD' })));
   // e-stop
   g.append(panel('Hardware e-stop', 'DESIGN',

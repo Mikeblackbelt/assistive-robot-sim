@@ -19,6 +19,8 @@ export function panel(title, label, ...kids) {
 export async function checks(match) {
   const d = await load('sim_checks.json');
   const box = el('div.checks', { 'data-labeled': '1' });
+  box.append(el('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
+    el('span.note', 'Numeric checks (sim_checks.json, written by scripts/export_sim.py)'), badge(d ? d.label : 'TBD')));
   if (!d) { box.append(el('div.note', 'sim_checks.json not available')); return box; }
   for (const c of d.checks.filter((c) => match(c.check))) {
     box.append(el('div.check',

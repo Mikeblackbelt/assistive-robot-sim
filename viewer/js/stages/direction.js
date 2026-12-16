@@ -43,7 +43,7 @@ export function direction(res) {
   }
   const ud = res.umafall && res.umafall.direction;
   if (ud && Array.isArray(ud.confusion)) rows.push({ data: 'UMAFall (other people and device)', win: ud.setting || '', acc: ud.accuracy, base: majorityShare(ud.confusion), baseFrom: 'computed', n: ud.n, cm: ud.confusion, classes: ud.classes });
-  p.append(el('p.note', { text: 'A second model names the direction of a fall from the waist IMU, trained on SisFall training participants. Classes come from the datasets’ activity codes. The majority-class baseline is what always guessing the most common direction would score.' }));
+  p.append(el('p.note', { text: 'A separate gradient-boosted model names the direction of a fall from one waist-IMU window per fall trial (ending 1 s before, or at, the impact marker). It is fitted on the training and validation participants’ falls and scored once on the test participants; the UMAFall row applies the SisFall 20 Hz model unchanged. Classes come from the datasets’ activity codes. The majority-class baseline is what always guessing the most common direction would score.' }));
   p.append(table(null, [
     { key: 'data', label: 'test set', cls: 'txt' },
     { key: 'win', label: 'window', cls: 'wrap' },

@@ -114,7 +114,7 @@ export async function render(host) {
     g.beginPath(); g.roundRect(sx, sy, bw * 0.8, 0.22 * s, 5); g.fill(); g.stroke();
     g.strokeStyle = C.muted; g.beginPath(); g.moveTo(x + bw * 0.4, floor - bh - colH * 0.6); g.lineTo(x + bw * 0.15, floor - bh - colH * 0.45); g.lineTo(x + bw * 0.38, floor - bh - colH * 0.3); g.stroke();
     g.font = '11px Consolas, monospace'; g.fillStyle = C.muted; g.textAlign = 'left';
-    g.fillText('robot (parked, arm folded)', x - 10, floor + 0.12 * s + 8);
+    g.fillText('robot (parked, arm folded)', x - 10, sy - 10);
   }
 
   // ------------------------------------------------ state from the scenario file

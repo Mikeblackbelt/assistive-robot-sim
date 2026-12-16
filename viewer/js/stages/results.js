@@ -50,7 +50,8 @@ export async function render(host) {
     { key: () => 'TBD', label: 'lead time', num: true, tip: () => 'TBD: needs a human-marked first visible loss of balance; no public recording has one.', def: 'Proposal metric: time from the cue to the first visible loss of balance.' },
     { key: m(proxyCell), label: 'cue − impact marker (proxy)', num: true, tip: tbdTip, def: 'Cue time minus the automatic impact marker on fall trials: median [IQR]. Negative = cue before the marker. A proxy, not lead time.' },
     { key: m((r) => fmt(r.auroc_window, 3)), label: 'AUROC (win.)', num: true, tip: tbdTip },
-  ], rows.map((r) => Object.assign({ _cls: r.status === 'TBD' ? 'tbd-row' : null }, r)));
+  ], rows.map((r) => Object.assign({ _cls: r.status === 'TBD' ? 'tbd-row' : null }, r)), { className: 'ablation' });
+  tbl.dataset.qa = 'ablation';
   host.append(tbl);
   if (res) {
     const r0 = res.ablation.find((r) => r.n_trials);
@@ -101,7 +102,7 @@ export async function render(host) {
   const uc = panel('UR Fall: waist + depth camera', ur ? 'RECORDED' : 'TBD');
   cards.append(uc);
   if (ur) {
-    uc.append(el('p.note', { text: `${ur.n_fall} falls and ${ur.n_ordinary} everyday sequences. Sequence-level 5-fold cross-validation: participant IDs are not published, so the same people may appear in training and test folds (participant overlap possible).` }));
+    uc.append(el('p.note', { text: `${ur.n_fall} falls and ${ur.n_ordinary} everyday sequences. Sequence-level cross-validation (5 folds, set in train.py): participant IDs are not published, so the same people may appear in training and test folds (participant overlap possible).` }));
     const ref = Object.values(ur.rows).map((r) => r.timing_reference).find(Boolean);
     uc.append(el('p.note', el('span.proxy', 'proxy'), ' ', `Timing reference: ${ref || 'the dataset’s first “transition” frame'}. It is not an onset mark (see stage 11).`));
     uc.append(table(null, [
@@ -111,7 +112,7 @@ export async function render(host) {
       { key: (r) => `${r[1].false_prompts} in ${fmt(r[1].ordinary_minutes, 1)} min`, label: 'false prompts', num: true },
       { key: (r) => fmt(r[1].auroc_window_oof, 3), label: 'AUROC (oof)', num: true },
       { key: (r) => r[1].timing_counts ? `${r[1].timing_counts.before} / ${r[1].timing_counts.at} / ${r[1].timing_counts.after}` : 'TBD', label: 'vs transition label: before / at / after', num: true },
-      { key: (r) => fmt(r[1].lead_s_median_before, 2, { na: '—', unit: 's' }), label: 'median lead (before only)', num: true },
+      { key: (r) => fmt(r[1].lead_s_median_before, 2, { na: '—', unit: 's' }), label: 'median label start − cue (cues before only)', num: true },
     ], Object.entries(ur.rows)));
   } else uc.append(el('div.pending', PENDING));
   const um = res && res.umafall;

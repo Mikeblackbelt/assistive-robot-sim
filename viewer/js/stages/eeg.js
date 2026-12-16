@@ -55,7 +55,7 @@ export async function render(host) {
     pe.legendItem('true blink', C.violet, true);
     pe.draw();
     host.append(el('div.stat-row',
-      stat('blinks found', `${d.blinks_matched} of ${d.blinks_true.length}`, 'matched within 0.1 s of a true blink', 'SIMULATED'),
+      stat('blinks found', `${d.blinks_matched} of ${d.blinks_true.length}`, 'a detection within 0.1 s of a true blink counts (tolerance set in export_sim.py)', 'SIMULATED'),
       stat('EOG regression coefficient', `AF7 ${fmt(d.coef.AF7, 2)} · AF8 ${fmt(d.coef.AF8, 2)}`, 'share of the EOG removed from each channel', 'SIMULATED')));
 
     // sliding 4 s windows

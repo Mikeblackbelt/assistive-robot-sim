@@ -1,9 +1,10 @@
 // Automated QA for the walkthrough page (headless Chrome via puppeteer-core).
 //
 //   node viewer/qa.mjs                      # check the page as served from viewer/
-//   node viewer/qa.mjs --shots <dir>        # also save full-page screenshots (1920x1080, 1366x768)
+//   node viewer/qa.mjs --shots <dir> --full # also save full-page screenshots (1920x1080, 1366x768)
 //   node viewer/qa.mjs --fixtures <dir>     # answer data/real/* requests from <dir> (test files)
 //   --sizes 1920x1080,1366x768  --stages raw,eeg  (per-stage screenshots with --shots)
+//   --no3d                                  # withhold js/scene3d.js and check the 2D fallback
 //
 // Chrome: env CHROME_PATH, else the default Windows / macOS / Linux install paths.
 // Asserts: every stage section renders; the pipeline bar jumps to each stage; every canvas
@@ -58,12 +59,13 @@ try {
     page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push('console: ' + m.text()); });
     page.on('response', (r) => { if (r.status() >= 400) (ALLOWED_404.test(r.url()) ? missing : errors).push(`${r.status()} ${r.url().replace(base, '/')}`); });
     page.on('requestfailed', (r) => { if (!ALLOWED_404.test(r.url())) errors.push('requestfailed ' + r.url()); });
-    if (args.fixtures) {
-      const fx = path.resolve(String(args.fixtures));
+    if (args.fixtures || args.no3d) {
+      const fx = args.fixtures ? path.resolve(String(args.fixtures)) : null;
       await page.setRequestInterception(true);
       page.on('request', (req) => {
+        if (args.no3d && /\/js\/scene3d\.js/.test(req.url())) return req.respond({ status: 404, body: 'not found' });
         const m = /\/data\/real\/([^?]+)/.exec(req.url());
-        if (!m) return req.continue();
+        if (!m || !fx) return req.continue();
         const f = path.join(fx, m[1]);
         if (fs.existsSync(f)) req.respond({ status: 200, contentType: f.endsWith('.json') ? 'application/json' : 'text/plain', body: fs.readFileSync(f) });
         else req.respond({ status: 404, body: 'not found' });
@@ -94,6 +96,33 @@ try {
     check(orphanCanvas === 0, `[${tag}] every canvas sits inside a labelled plot frame (${orphanCanvas} orphan)`);
     const counts = await page.$$eval('main [data-plot] .plot-badge .badge, main figure.plot .plot-badge .badge', (bs) => bs.reduce((a, b) => { a[b.textContent] = (a[b.textContent] || 0) + 1; return a; }, {}));
     console.log(`     badge counts: ${JSON.stringify(counts)}`);
+    // every metric block (stat card, check list, key-value list, table) is labelled in itself or its panel
+    const unlabeled = await page.$$eval('#stages .stat, #stages .checks, #stages .kv, #stages .tbl-wrap', (els) => els.filter((e) => {
+      const vis = (b) => b && b.getBoundingClientRect().width > 0;
+      if (vis(e.querySelector('.badge'))) return false;
+      const p = e.closest('.panel');
+      return !(p && vis(p.firstElementChild && p.firstElementChild.querySelector('.badge')));
+    }).map((e) => (e.textContent || '').trim().slice(0, 50)));
+    check(unlabeled.length === 0, `[${tag}] every stat / check list / key-value list / table carries a data label${unlabeled.length ? ': ' + JSON.stringify(unlabeled.slice(0, 5)) : ''}`);
+    // nothing wider than the viewport; the ablation table fits without horizontal scrolling
+    const widths = await page.evaluate(() => {
+      const d = document.documentElement;
+      const ab = document.querySelector('[data-qa="ablation"] .tbl-scroll');
+      return { doc: d.scrollWidth - d.clientWidth, abl: ab ? ab.scrollWidth - ab.clientWidth : 0 };
+    });
+    check(widths.doc <= 0 && widths.abl <= 1, `[${tag}] no horizontal overflow (page ${widths.doc}px, ablation table ${widths.abl}px)`);
+    if (args.no3d) {
+      const drawn = await page.evaluate(() => {
+        const c = document.querySelector('#stage-robot .robot-stage canvas');
+        const g = c && c.getContext('2d');
+        if (!g) return false;
+        const px = g.getImageData(0, 0, c.width, c.height).data;
+        for (let i = 3; i < px.length; i += 4) if (px[i] > 0) return true;
+        return false;
+      });
+      const mode = await page.$eval('#stage-robot .robot-overlay .tr .hud', (n) => n.textContent);
+      check(drawn && /2D fallback/.test(mode), `[${tag}] 3D module withheld: 2D fallback canvas is drawn (${mode})`);
+    }
     // no NaN / undefined text
     const txt = await page.$eval('#stages', (n) => n.innerText);
     const badTxt = (txt.match(/.{0,40}\b(NaN|undefined|Infinity|null)\b.{0,40}/g) || []);
@@ -128,9 +157,11 @@ try {
       fs.mkdirSync(dir, { recursive: true });
       await page.evaluate(() => window.scrollTo(0, 0));
       await new Promise((r) => setTimeout(r, 400));
-      const f = path.join(dir, `full_${tag}${args.fixtures ? '_fixtures' : ''}.png`);
-      await page.screenshot({ path: f, fullPage: true });
-      console.log('     screenshot ' + f);
+      if (args.full) {
+        const f = path.join(dir, `full_${tag}${args.fixtures ? '_fixtures' : ''}.png`);
+        await page.screenshot({ path: f, fullPage: true });
+        console.log('     screenshot ' + f);
+      }
       for (const id of (String(args.stages || '').split(',').filter(Boolean))) {
         await page.evaluate((id) => document.getElementById('stage-' + id).scrollIntoView(), id);
         await new Promise((r) => setTimeout(r, 500));

@@ -1,6 +1,6 @@
 import { el, C, load, seg, table, fmt, isNum, esc } from '../util.js';
 import { Plot } from '../plot.js';
-import { sim, panel, checks, maskByHips } from './common.js';
+import { sim, panel, checks, maskByHips, stat } from './common.js';
 
 export const what = `
 <p><strong>Time alignment.</strong> The IMU reaches the robot over Bluetooth with a delay. Rotation rates are the same anywhere on a rigid trunk, so the IMU gyroscope is cross-correlated with the trunk rotation rate the camera sees; the lag at the correlation peak is subtracted from the IMU timestamps. Each stream is then <strong>resampled</strong> only where needed (here onto a common 200 Hz grid for the comparison) and keeps its own rate otherwise.</p>
@@ -64,8 +64,8 @@ export async function render(host) {
     const note = [];
     if (s.align_axis !== 'pitch') note.push(`The ${scenario} rise moves mostly sideways, so the estimate comes from the ${s.align_axis} axis; the two trace panels still show pitch rate, which moves little here.`);
     body.append(el('div.stat-row',
-      el('div.stat', el('div.k', 'estimated latency'), el('div.v', { text: fmt(s.lag_est_s * 1000, 1) + ' ms' }), el('div.d', { text: `true ${fmt(s.lag_true_s * 1000, 1)} ms (simulator); error ${fmt(Math.abs(s.lag_est_s - s.lag_true_s) * 1000, 1)} ms` })),
-      el('div.stat', el('div.k', 'axis used'), el('div.v', { text: s.align_axis }), el('div.d', { text: 'the axis with the stronger correlation peak' }))),
+      stat('estimated latency', fmt(s.lag_est_s * 1000, 1) + ' ms', `true ${fmt(s.lag_true_s * 1000, 1)} ms (simulator); error ${fmt(Math.abs(s.lag_est_s - s.lag_true_s) * 1000, 1)} ms`, 'SIMULATED'),
+      stat('axis used', s.align_axis, 'the axis with the stronger correlation peak', 'SIMULATED')),
     ...(note.length ? [el('p.note', { text: note.join(' ') })] : []));
 
     // sit-to-stand

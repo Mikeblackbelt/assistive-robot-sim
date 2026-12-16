@@ -79,7 +79,7 @@ export async function render(host) {
     const gpuCount = hw.gpu_count;
     live.append(el('div.stat-row',
       stat('SLURM job', hw.slurm_job_id || 'TBD', hw.slurm_job_name || '', L),
-      stat('partition', hw.partition || 'TBD', hw.node ? 'node ' + hw.node : '', L),
+      stat('partition', hw.partition || 'TBD', '', L),
       stat('GPU', isNum(gpuCount) ? `${gpuCount}` : 'TBD', hw.gpu_type || '', L),
       stat('CPUs', hw.cpus || 'TBD', hw.cpu_model || '', L),
       stat('rounds logged', models.length ? models.map((m) => `${rounds[m].length}`).join(' / ') : 'TBD', models.join(' / '), L),
