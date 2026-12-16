@@ -38,6 +38,21 @@ named next to it. The viewer reads those files directly; nothing in it is typed 
 Source: `sacct` output, transcribed in `viewer/data/real/jobs.json`. Commits are recorded in each
 `manifest.json`.
 
+Cluster storage: scratch holds `data/` (1.2 GB: raw archives and their unpacked copies), `runs/` (10 MB),
+`venv/` and `code/`. Scratch is purged after about 10 days. Every run output the viewer uses is
+already copied into this repository under `viewer/data/real/`.
+
+## 2b. Checks run
+
+- `tests/test_core.py`: 7/7 pass, on the laptop and on the cluster.
+- `scripts/export_sim.py`: all 23 simulation checks pass (`viewer/data/sim_checks.json`). They cover sampling
+  rates, IMU latency recovered within 15 ms, the ordinary rise staying below Alert and the unsteady rise
+  crossing it, base speed 0, assist mode on, the naive lean rule firing on the ordinary rise only, blinks found,
+  60 Hz removed, and gait steps.
+- `viewer/qa.mjs`: passes at 1920x1080 and 1366x768. All 14 stages render, all 36 plots carry a
+  SIMULATED/RECORDED badge, no NaN/undefined/null text, no layout overflow, and no console errors.
+- Videos: `ffprobe` gives h264, 1920x1080, 30 fps, yuv420p. Sampled frames were inspected by eye.
+
 ## 3. What is recorded and what is simulated
 
 - RECORDED: SisFall waist IMU (all 38 participants), UR Fall (waist accelerometer and depth silhouette
@@ -80,6 +95,9 @@ sent", and no clip is drawn anywhere.
 stages are simulated because no recording with those sensors exists. Arrow did not download anything itself
 (outbound connection tests from the CSI servers are not allowed). Datasets were fetched on the laptop,
 uploaded in 8 MB checksummed parts, and deleted locally.
+
+(f) **Data published in this repository.** The compute node name was removed from the three committed run
+manifests (`hardware.node` reads "withheld"). Future runs no longer record it.
 
 (e) **Revision 2 (cushion launch).** A sister session reported that the user moved the proposal to revision 2:
 a floor cushion launcher, a fall-direction output, and onset-to-impact as the time budget. This walkthrough
