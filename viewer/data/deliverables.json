@@ -1,0 +1,20 @@
+{
+  "deliverables": [
+    {"item": "Robot prototype", "status": "TBD", "note": "Not built yet. The 3D scenes are SIMULATED."},
+    {"item": "Trained model with documented performance", "status": "in progress", "note": "Waist-only models trained and scored on public recordings (see Results). Camera, insole and EEG rows need volunteer recordings."},
+    {"item": "Live demo steps", "status": "in progress", "note": "Scripted in this walkthrough (ordinary rise, unsteady rise, assist mode, e-stop). Not yet run on hardware."},
+    {"item": "Written proposal", "status": "done", "note": "The proposal this walkthrough follows."},
+    {"item": "Volunteer recordings (camera, EEG, near-falls)", "status": "TBD", "note": "Requires written consent and IRB approval first."}
+  ],
+  "roles": [
+    {"role": "[Name] - project lead", "placeholder": true},
+    {"role": "[Name] - sensing and hardware", "placeholder": true},
+    {"role": "[Name] - machine learning and evaluation", "placeholder": true},
+    {"role": "[Name] - ethics, consent and data", "placeholder": true}
+  ],
+  "challenges": [
+    "No public dataset has camera, insoles, EEG and falls recorded together, so three of the five ablation rows stay TBD.",
+    "No public recording marks the first visible loss of balance, so true lead time stays TBD; only a proxy (cue vs impact marker) and a small UR Fall check exist.",
+    "The ordinary chair rise leans far forward: a lean-angle rule fires on it (see stage 10)."
+  ]
+}

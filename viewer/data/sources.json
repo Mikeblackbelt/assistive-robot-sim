@@ -1,0 +1,15 @@
+{
+  "stat": {"text": "About 1 in 4 U.S. adults aged 65 or older report falling each year.",
+           "source": "CDC, Older Adult Falls Data", "url": "https://www.cdc.gov/falls/data-research/index.html",
+           "detail": "CDC reports over 14 million older adults, about 1 in 4, report falling every year (self-reported survey data)."},
+  "datasets": [
+    {"name": "SisFall", "use": "waist IMU (200 Hz) falls, near-falls (D18 stumbles) and everyday activities; 38 participants incl. 15 aged 60-75",
+     "citation": "Sucerquia A, Lopez JD, Vargas-Bonilla JF. SisFall: A Fall and Movement Dataset. Sensors 2017;17(1):198.", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5298771/"},
+    {"name": "UR Fall Detection Dataset", "use": "waist accelerometer + depth-camera silhouette features; 30 falls, 40 everyday sequences",
+     "citation": "Kwolek B, Kepski M. Human fall detection on embedded platform using depth maps and wireless accelerometer. Comput Methods Programs Biomed 2014;117(3):489-501.", "url": "https://fenix.ur.edu.pl/~mkepski/ds/uf.html"},
+    {"name": "UMAFall", "use": "waist sensor (about 20 Hz); external cross-dataset check",
+     "citation": "Casilari E, Santoyo-Ramon JA, Cano-Garcia JM. UMAFall: A Multisensor Dataset for the Research on Automatic Fall Detection. Procedia Comput Sci 2017;110:32-39.", "url": "https://figshare.com/articles/dataset/UMA_ADL_FALL_Dataset_zip/4214283"},
+    {"name": "EEG Motor Movement/Imagery Dataset (PhysioNet)", "use": "real AF7/AF8 EEG at rest (eyes open / closed) to exercise the EEG preprocessing; NOT fall data",
+     "citation": "Schalk G, et al. BCI2000: A General-Purpose Brain-Computer Interface System. IEEE TBME 2004;51(6):1034-1043. Goldberger A, et al. PhysioBank, PhysioToolkit, and PhysioNet. Circulation 2000;101(23):e215-e220.", "url": "https://physionet.org/content/eegmmidb/1.0.0/"}
+  ]
+}

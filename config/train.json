@@ -1,0 +1,13 @@
+{
+  "seed": 20261216,
+  "split": {"frac": [0.6, 0.2, 0.2], "force_test": ["SE06"],
+            "note": "SE06 is the only older adult who performed falls; reserved for test so the test set contains an older faller"},
+  "gbm": {"max_iter": 600, "learning_rate": 0.05, "max_leaf_nodes": 31, "min_samples_leaf": 40,
+          "l2_regularization": 1.0, "patience": 50},
+  "decision": {"fa_target_alert_per_hour": 1.0, "fa_target_is_placeholder": true,
+               "fa_target_note": "PLACEHOLDER: the proposal says thresholds are tuned for a target false-alarm rate but does not give the value; the team must set it",
+               "monitor_multiplier": 10, "act_multiplier": 0.25, "sustain_ticks": 2},
+  "instability_quantile": 0.99,
+  "importance_repeats": 3,
+  "urfall_rounds": 150
+}

@@ -1,0 +1,14 @@
+{
+  "label": "RECORDED (our own build runs)",
+  "errors": [
+    {"id": "sim-walk-jolt", "where": "simulator, first numeric check", "observed": "The ordinary scenario's illustrative risk hit 1.0 when walking started, and the IMU showed 2.5 g peaks during slow walking.",
+     "cause": "The pelvis bob switched on instantly at the first step: a 1.8 cm jump in one millisecond.",
+     "change": "Every motion component now starts and stops with a smooth envelope; the numeric checks include peak risk on the ordinary rise."},
+    {"id": "align-roll-sign", "where": "cross-sensor alignment", "observed": "Latency estimate hit the search limit (0.3 s) instead of the true 0.040 s.",
+     "cause": "The roll sign convention was documented the wrong way round, so the roll correlation was inverted.",
+     "change": "Sign fixed and documented; alignment uses whichever rotation axis actually moved; a check fails if the estimate is off by more than 15 ms."},
+    {"id": "upload-drop", "where": "moving recordings to the cluster", "observed": "A 78 MB upload was cut off by the remote host after 51 MB.",
+     "cause": "Long single transfers over the two-hop login are fragile.",
+     "change": "Archives are split into 8 MB parts, uploaded one by one, reassembled and checked against SHA-256 sums."}
+  ]
+}
