@@ -1,47 +1,78 @@
 {
- "source": "sacct (job accounting) on the cluster, transcribed by hand from that output (job metadata only, no results)",
- "partition": "partnsf",
+ "source": "sacct --parsable2 on the cluster (runs/sacct_jobs.txt), converted by scripts/jobs_from_sacct.py",
  "gpus_requested": 0,
  "jobs": [
   {
    "id": "109477",
    "name": "arsim-prep",
-   "kind": "preprocessing (small run: 6 SisFall participants)",
+   "kind": "preprocessing (small run)",
    "status": "COMPLETED",
    "elapsed": "00:01:03",
-   "outputs": "prep-smoke"
+   "exit_code": "0:0",
+   "partition": "partnsf",
+   "cpus": 8,
+   "gpus": 0,
+   "requested": "billing=8,cpu=8,mem=16G,node=1"
   },
   {
    "id": "109480",
    "name": "arsim-train",
-   "kind": "training (small run)",
+   "kind": "training + evaluation",
    "status": "FAILED",
    "elapsed": "00:00:20",
-   "outputs": "KeyError in UMAFall check; see errors stage"
+   "exit_code": "1:0",
+   "partition": "partnsf",
+   "cpus": 8,
+   "gpus": 0,
+   "requested": "billing=8,cpu=8,mem=16G,node=1"
   },
   {
    "id": "109481",
    "name": "arsim-prep",
-   "kind": "preprocessing (full)",
+   "kind": "preprocessing (full run)",
    "status": "COMPLETED",
    "elapsed": "00:01:45",
-   "outputs": "prep_manifest.json, sisfall_counts.json, sisfall_examples.json, eeg_recorded.json"
+   "exit_code": "0:0",
+   "partition": "partnsf",
+   "cpus": 8,
+   "gpus": 0,
+   "requested": "billing=8,cpu=8,mem=8G,node=1"
   },
   {
    "id": "109482",
    "name": "arsim-train",
-   "kind": "training (small run, after fix)",
+   "kind": "training + evaluation (small run)",
    "status": "COMPLETED",
    "elapsed": "00:00:18",
-   "outputs": "smoke_manifest.json, smoke_metrics.jsonl"
+   "exit_code": "0:0",
+   "partition": "partnsf",
+   "cpus": 8,
+   "gpus": 0,
+   "requested": "billing=8,cpu=8,mem=16G,node=1"
   },
   {
    "id": "109484",
    "name": "arsim-train",
-   "kind": "training + evaluation (full)",
+   "kind": "training + evaluation (full run)",
    "status": "COMPLETED",
    "elapsed": "00:01:40",
-   "outputs": "manifest.json, metrics.jsonl, thresholds.json, results.json, curves.json, importance.json, errors.json, split.json"
+   "exit_code": "0:0",
+   "partition": "partnsf",
+   "cpus": 8,
+   "gpus": 0,
+   "requested": "billing=8,cpu=8,mem=16G,node=1"
+  },
+  {
+   "id": "109755",
+   "name": "arsim-train",
+   "kind": "training + evaluation (full run)",
+   "status": "COMPLETED",
+   "elapsed": "00:01:36",
+   "exit_code": "0:0",
+   "partition": "partnsf",
+   "cpus": 8,
+   "gpus": 0,
+   "requested": "billing=8,cpu=8,mem=16G,node=1"
   }
  ]
 }

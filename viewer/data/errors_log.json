@@ -9,6 +9,13 @@
    "change": "Skipped recordings are now labelled 'skipped' and counted, never scored. This is why every change runs as a small job first: the fixed small run (109482) passed before the full run was queued."
   },
   {
+   "id": "urfall-denominator",
+   "where": "review of job 109484's UR Fall card",
+   "observed": "UR Fall sensitivity read 9/26 = 0.346 while the card said 30 falls.",
+   "cause": "Four fall sequences are too short to hold one 2 s window with both sensors, so they were never scored and silently dropped from the denominator.",
+   "change": "Unscored falls now count as missed (sensitivity over all 30), the scored-only value and the scored counts are written next to it, and the job was re-run (109755). The SisFall, direction and UMAFall results came out identical, as expected from the fixed seed."
+  },
+  {
    "id": "urfall-onset-label",
    "where": "UR Fall labels, while adding the onset-to-impact analysis",
    "observed": "Every one of the 30 falls gave an onset-to-impact interval of 1.00 s, and 'impact' coincided with the first 'lying' frame.",

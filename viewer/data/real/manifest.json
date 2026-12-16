@@ -27,13 +27,20 @@
    "fa_target_note": "PLACEHOLDER: the proposal says thresholds are tuned for a target false-alarm rate but does not give the value; the team must set it",
    "monitor_multiplier": 10,
    "act_multiplier": 0.25,
-   "sustain_ticks": 2
+   "sustain_ticks": 2,
+   "choices_not_in_proposal": {
+    "fa_target_alert_per_hour": "PLACEHOLDER value (1 per hour); the proposal asks for a target but gives none",
+    "monitor_multiplier": "PLACEHOLDER: Monitor threshold allows 10x the Alert false-alarm target (log-only level)",
+    "act_multiplier": "PLACEHOLDER: Act threshold allows 0.25x the Alert false-alarm target",
+    "sustain_ticks": "PLACEHOLDER: 'sustained' = 2 consecutive 1 s updates",
+    "instability_quantile": "PLACEHOLDER: 'motion instability' = window peak gyro speed above the 99th percentile of training everyday windows"
+   }
   },
   "instability_quantile": 0.99,
   "importance_repeats": 3,
   "urfall_rounds": 150
  },
- "config_hash": "94b66d9bdf47f22f",
+ "config_hash": "0fff38b35cf05b15",
  "dataset_version": {
   "sisfall": {
    "source": "SisFall v1.0 (Sucerquia, Lopez, Vargas-Bonilla 2017), GitHub mirror Fall-Prevention-Team/sisfallData",
@@ -53,12 +60,11 @@
   },
   "label": "RECORDED"
  },
- "git_commit": "1f745d021d03ef70007fc86ef5464c5abaa3dac1",
+ "git_commit": "81441a0dcf6165c389c1aa3607f56ec3ef3c3b96",
  "hardware": {
-  "slurm_job_id": "109484",
+  "slurm_job_id": "109755",
   "slurm_job_name": "arsim-train",
   "partition": "partnsf",
-  "node": "withheld (cluster compute node name removed before publishing)",
   "cpus": "8",
   "gpu_count": 0,
   "gpu_type": "none (CPU job: gradient boosting needs no GPU)",
@@ -70,7 +76,7 @@
   "scipy": "1.15.3",
   "sklearn": "1.7.2"
  },
- "started_unix": 1797449091.9,
- "duration_s": 97.0,
+ "started_unix": 1797465097.7,
+ "duration_s": 90.8,
  "status": "completed"
 }

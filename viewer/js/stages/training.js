@@ -136,7 +136,7 @@ export async function render(host) {
         { key: 'id', label: 'job ID' }, { key: 'name', label: 'name' }, { key: 'kind', label: 'kind' },
         { key: 'status', label: 'status', fmt: (v) => el('span.chip.' + (/COMPLETE/i.test(v) ? 'ok' : /FAIL|CANCEL|TIMEOUT/i.test(v) ? 'fail' : 'cyan'), { text: v }) },
         { key: 'elapsed', label: 'elapsed', num: true },
-        { key: (r) => r.outputs || '', label: 'outputs / note', cls: 'wrap' },
+        { key: (r) => r.outputs || [`exit ${r.exit_code}`, `${r.cpus} CPU`, `${r.gpus} GPU`].join(' · '), label: 'exit · CPUs · GPUs', cls: 'wrap' },
       ], jobs.jobs));
       jp.append(el('p.note', { style: { marginTop: '8px' }, text: [jobs.source, jobs.partition ? `partition ${jobs.partition}` : '', isNum(jobs.gpus_requested) ? `GPUs requested: ${jobs.gpus_requested}` : ''].filter(Boolean).join(' · ') }));
     } else jp.append(el('div.pending', PENDING + ' (real/jobs.json)'));

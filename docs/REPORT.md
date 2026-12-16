@@ -34,8 +34,9 @@ named next to it. The viewer reads those files directly; nothing in it is typed 
 | 109481 | preprocessing, full | COMPLETED | 00:01:45 |
 | 109482 | training, small run after the fix | COMPLETED | 00:00:18 |
 | 109484 | training + evaluation, full | COMPLETED | 00:01:40 |
+| 109755 | training + evaluation, full re-run after the UR Fall denominator fix (results shown) | COMPLETED | 00:01:36 |
 
-Source: `sacct` output, transcribed in `viewer/data/real/jobs.json`. Commits are recorded in each
+Source: `sacct --parsable2` output (`runs/sacct_jobs.txt` on the cluster), converted to `viewer/data/real/jobs.json` by `scripts/jobs_from_sacct.py`. The SisFall, direction and UMAFall results of 109755 are identical to 109484 (fixed seed). Commits are recorded in each
 `manifest.json`.
 
 Cluster storage: scratch holds `data/` (1.2 GB: raw archives and their unpacked copies), `runs/` (10 MB),
@@ -68,7 +69,9 @@ already copied into this repository under `viewer/data/real/`.
   impact (`results.json` → `urfall.onset_to_impact`), so it is a proxy too.
 - The false-alarm target (1 per hour) is a placeholder. The proposal does not give one. Also our own choices, marked as placeholders in `config/train.json` → `decision.choices_not_in_proposal` and on stage 8:
   Monitor at 10x the target rate, Act at 0.25x, "sustained" = 2 consecutive updates, "motion instability" = gyro speed above
-  the 99th percentile of training everyday windows.
+  the 99th percentile of training everyday windows. On SisFall that gate came out at about 700 deg/s (`thresholds.json` →
+  `instability_gyro_dps`), because SisFall's everyday activities include jogging, so the Act level almost never fires on
+  recorded data. The gate needs recalibrating on older adults' own everyday activity.
 - Insole sampling rate (100 Hz) is assumed.
 - Team names and roles are placeholders (`deliverables.json`).
 - Robot prototype, volunteer recordings and the IRB/consent process: TBD.
@@ -109,3 +112,6 @@ user's go-ahead.
 
 (f) **Data published in this repository.** The compute node name was removed from the three committed run
 manifests (`hardware.node` reads "withheld"). Future runs no longer record it.
+
+(g) **Git history.** The repository has no remote. Its early commits still contain the compute node's name in three
+run manifests; the current files have it removed. Squash or rewrite those commits before pushing anywhere public.
