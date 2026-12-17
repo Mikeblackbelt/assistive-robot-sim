@@ -102,7 +102,7 @@ Every pull request lists the commands it ran and pastes their last lines: PASS c
 |---|---|---|
 | Simulator, risk and launcher logic, simulation export | `src/arsim/simulate.py`, `src/arsim/risk.py`, `scripts/export_sim.py`, `config/launcher.json` | repository owner |
 | Cluster jobs and real results | `scripts/prep_real.py`, `scripts/train.py`, `jobs/`, `config/train.json`, `viewer/data/real/` (except `bench.json`) | repository owner |
-| 3D scene and videos (revision 2.1 scene done; videos being re-rendered: do not edit) | `viewer/js/scene3d.js`, `video/`, `viewer/js/stages/robot.js` | repository owner |
+| 3D scene and videos (revision 2.1; ask before editing) | `viewer/js/scene3d.js`, `video/`, `viewer/js/stages/robot.js` | repository owner |
 | Staged-fall labeling tool | `tools/labeler/`, `scripts/label_agreement.py`, `schemas/labels.schema.json`, `tests/test_labels.py` | **collaborator** (task 1) |
 | Launcher bench-test log and ingest | `templates/bench_log.csv`, `schemas/bench.schema.json`, `scripts/ingest_bench.py`, `viewer/data/real/bench.json`, `viewer/js/stages/bench.js`, `tests/test_bench.py` | **collaborator** (task 2) |
 | Everything else | | ask in an issue first |
