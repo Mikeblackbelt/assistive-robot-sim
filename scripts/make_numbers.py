@@ -62,7 +62,7 @@ class M:
             return
         f = (lambda v: f"{100 * v:.{d}f}") if kind == "pct" else (lambda v: f"{v:.{d}f}")
         unit = r"\%" if kind == "pct" else ""
-        self.put(name, f"[{f(pair[0])}, {f(pair[1])}]{unit}")
+        self.put(name, f"[{f(pair[0])}{unit}, {f(pair[1])}{unit}]")
 
 
 def main():
@@ -78,7 +78,7 @@ def main():
     m.ci("BaseGbmSensCI", get(bci, "rows", "waist_gbm", "sensitivity_fall_ci95"))
     m.put("BaseGbmFA", get(gbm, "false_prompts_per_hour"), "num", 2)
     m.ci("BaseGbmFACI", get(bci, "rows", "waist_gbm", "false_prompts_per_hour_ci95"), "num", 2)
-    m.put("BaseGbmCue", get(gbm, "cue_minus_impact_marker_s", "median"), "num", 1)
+    m.put("BaseGbmCue", get(gbm, "cue_minus_impact_marker_s", "median"), "sgn", 2)
     m.put("BaseGbmAUROC", get(gbm, "auroc_window"), "num", 3)
     m.put("BaseHours", get(gbm, "monitored_hours_ordinary"), "num", 2)
     m.put("FATarget", get(res, "fa_target_alert_per_hour"), "num", 0)

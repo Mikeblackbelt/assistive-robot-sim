@@ -3,6 +3,7 @@
 \title{\textbf{Steady Step}: technical report\\\large models, recorded results and the revision~3 design}
 \author{Repository \texttt{assistive-robot-sim}}
 \date{Generated from the result files; values shown as \textbf{TBD} have no result yet}
+\newcommand{\two}[2]{\begin{tabular}[c]{@{}c@{}}#1\\ #2\end{tabular}}
 \begin{document}
 \maketitle
 \tableofcontents
@@ -65,8 +66,8 @@ false-prompt rate rose to \UmaGbmFA{} per hour (threshold rule: \UmaThrFA{}).
 \toprule
 Trigger (SisFall test) & Before impact & Median head start & False triggers & Lead $\geq$ 0.2\,s \\ \midrule
 Tilt-rate rule (v2) & \TiltPre & --- & \TiltFA{} / h & --- \\
-Pre-impact model v2 & \PreFrac{} \PreFracCI & \PreLeadMed\,s (n \PreLeadN) & \PreFT{} in \PreHours\,h, \PreFTCI{} / h & \PreLeadAtLeastTwo \\
-Pre-impact model v3 (\PreThreeFeatures) & \PreThreeFrac{} \PreThreeFracCI & \PreThreeLeadMed\,s (n \PreThreeLeadN) & \PreThreeFT{}, \PreThreeFTCI{} / h & \PreThreeAtLeastTwo \\ \bottomrule
+Pre-impact model v2 & \two{\PreFrac}{\PreFracCI} & \two{\PreLeadMed\,s}{(n \PreLeadN)} & \two{\PreFT{} in \PreHours\,h}{\PreFTCI{} / h} & \PreLeadAtLeastTwo \\
+\two{Pre-impact model v3}{(\PreThreeFeatures)} & \two{\PreThreeFrac}{\PreThreeFracCI} & \two{\PreThreeLeadMed\,s}{(n \PreThreeLeadN)} & \two{\PreThreeFT{} in \PreHours\,h}{\PreThreeFTCI{} / h} & \PreThreeAtLeastTwo \\ \bottomrule
 \end{tabular}
 \end{center}
 Out of fold on the non-test participants (where the threshold is set), v2 caught \PreOOF{} before impact at
@@ -83,11 +84,11 @@ peak rotation, recent mean acceleration). One model serves all offsets; the feat
 \begin{center}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
-SisFall test (n \DirThreeN{} falls) & 1\,s before & 0.5\,s before & 0.2\,s before & at marker \\ \midrule
-v3, chosen features & \DirThreeOne{} \DirThreeOneCI & \DirThreeHalf{} \DirThreeHalfCI & \DirThreeFifth{} \DirThreeFifthCI & \DirThreeZero{} \DirThreeZeroCI \\
+\two{SisFall test}{(n \DirThreeN{} falls)} & 1\,s before & 0.5\,s before & 0.2\,s before & at marker \\ \midrule
+v3, chosen features & \two{\DirThreeOne}{\DirThreeOneCI} & \two{\DirThreeHalf}{\DirThreeHalfCI} & \two{\DirThreeFifth}{\DirThreeFifthCI} & \two{\DirThreeZero}{\DirThreeZeroCI} \\
 v3, orientation-free features only & \DirBaseOne & \DirBaseHalf & \DirBaseFifth & \DirBaseZero \\
 Always the most common direction & \DirThreeOneMaj & \DirThreeHalfMaj & \DirThreeFifthMaj & \DirThreeZeroMaj \\
-Lateral precision / recall (chosen) & \DirThreeOneLatP{} / \DirThreeOneLatR & \DirThreeHalfLatP{} / \DirThreeHalfLatR & \DirThreeFifthLatP{} / \DirThreeFifthLatR & \DirThreeZeroLatP{} / \DirThreeZeroLatR \\ \bottomrule
+\two{Lateral precision}{/ recall (chosen)} & \DirThreeOneLatP{} / \DirThreeOneLatR & \DirThreeHalfLatP{} / \DirThreeHalfLatR & \DirThreeFifthLatP{} / \DirThreeFifthLatR & \DirThreeZeroLatP{} / \DirThreeZeroLatR \\ \bottomrule
 \end{tabular}
 \end{center}
 At the moment the v3 pre-impact trigger fired (\DirTrigN{} test falls caught before the marker), accuracy was
@@ -103,10 +104,10 @@ we fetched, so the camera input here is one motion value per camera per frame (t
 \begin{center}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
-Row (\UpNFalls{} falls, \UpHours\,h everyday) & Falls detected & False prompts / h & AUROC & Cued before impact \\ \midrule
-Waist only & \UpWSens{} \UpWSensCI & \UpWFA{} \UpWFACI & \UpWAUROC & \UpWBefore \\
-Camera only & \UpCSens{} \UpCSensCI & \UpCFA{} \UpCFACI & \UpCAUROC & \UpCBefore \\
-Waist + camera & \UpWCSens{} \UpWCSensCI & \UpWCFA{} \UpWCFACI & \UpWCAUROC & \UpWCBefore \\ \bottomrule
+\two{Row (\UpNFalls{} falls,}{\UpHours\,h everyday)} & Falls detected & False prompts / h & AUROC & Cued before impact \\ \midrule
+Waist only & \two{\UpWSens}{\UpWSensCI} & \two{\UpWFA}{\UpWFACI} & \UpWAUROC & \UpWBefore \\
+Camera only & \two{\UpCSens}{\UpCSensCI} & \two{\UpCFA}{\UpCFACI} & \UpCAUROC & \UpCBefore \\
+Waist + camera & \two{\UpWCSens}{\UpWCSensCI} & \two{\UpWCFA}{\UpWCFACI} & \UpWCAUROC & \UpWCBefore \\ \bottomrule
 \end{tabular}
 \end{center}
 Onset to impact (model-free; onset = UP-Fall's annotated start of falling, impact = peak belt acceleration):
@@ -135,11 +136,11 @@ cue, the direction model is logged with the event, and a detected fall sends the
 and a request to check). Interlocks cut cart power in hardware (emergency stop, assist mode), and carts stop
 on contact or when a person is in their path.
 
-\begin{figure}[h]
+\begin{sidewaysfigure}
 \centering
-\resizebox{\linewidth}{!}{\input{blueprint_r3.tex}}
+\input{blueprint_r3.tex}
 \caption{Revision~3 blueprint, generated from \texttt{config/design\_r3.json} (\DESIGN, not measured).}
-\end{figure}
+\end{sidewaysfigure}
 
 \paragraph{Still to measure.} Staging time and cushion position on a floor grid; dummy drop with and without
 the cushion; trip check; carts stopping for obstacles and with the interlocks off; landing points of staged
