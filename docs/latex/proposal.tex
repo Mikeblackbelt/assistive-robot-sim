@@ -1,0 +1,164 @@
+\documentclass[11pt]{article}
+\input{preamble.tex}
+\title{\textbf{Steady Step}: early fall protection from an assistive robot\\using staged floor cushions}
+\author{Engineering research proposal \textperiodcentered{} SI 2027}
+\date{Revision 3}
+\begin{document}
+\maketitle
+\noindent\small Every result in this proposal is generated from the project's result files by
+\texttt{scripts/make\_numbers.py}; a value shown as \textbf{TBD} has no result yet. Labels: \RECORDED{}
+(measured on public recordings), \SIMULATED{}, \DESIGN{} and \PLACEHOLDER{} (chosen, not measured).\normalsize
+
+\section{Rationale and engineering goal}
+Getting out of a chair begins with a deliberate forward lean. A robot that reacts to every lean
+would interrupt someone each time they stand, while one that recognizes a fall only after impact
+has missed its chance to help. About one in four U.S.\ adults aged 65 or older reports a fall each
+year~\cite{cdc}. This project investigates whether a parked assistive robot can recognize a
+developing fall early and offer physical protection.
+
+Revision~2.1 of this proposal planned to \emph{launch} a cushion along the floor when a sideways
+fall was detected. Our preliminary results (Section~\ref{sec:prelim}) show that the time between a
+waist-sensor trigger and impact is usually far shorter than any safe floor-level launch. Revision~3
+therefore changes the goal: the robot will \textbf{place low-pressure cushions beside the chair
+before the person stands}, keep them there through the rise, and retract them once the person has
+walked away. Nothing moves at fall time. Prediction still matters: it gives the spoken warning,
+records the fall direction, and sends a caregiver message after a detected fall.
+
+\paragraph{Questions.} (1) Can a waist motion sensor, with or without a camera, detect a developing
+fall and its direction before impact, with few false prompts during ordinary activity? (2) Do
+cushions staged beside the chair cover the landing points of sideways falls during chair rises,
+without becoming a trip hazard? (3) Does a reactive launch remain impractical once its latch and
+deployment times are measured on the bench?
+
+\section{Prototype and materials}
+\begin{itemize}
+\item \textbf{Robot base} (parked, drive motors disabled) carrying a depth camera tracking body
+  keypoints at 30 frames per second, an onboard computer, a speaker and display with dismiss and
+  help controls, an assist-mode switch and a hardware emergency stop.
+\item \textbf{Waist sensor}: belt-mounted accelerometer and gyroscope sampling at 200\,Hz.
+\item \textbf{Two cushion carts} docked beside the base. Each is a low motorised platform carrying
+  a sealed, pre-inflated, low-pressure cushion folded in three panels. When assist mode is on and the
+  camera sees the person seated, each cart drives slowly along a side lane to its spot beside the
+  chair and unfolds its cushion outward with a slow motorised hinge (staging takes about
+  \StageS{}\,s, \DESIGN). No springs, gas inflators or pyrotechnics are used, and the cushions stay
+  at floor level with bevelled, high-contrast edges.
+\item \textbf{Interlocks}: the emergency stop and assist-mode switch cut cart motor power in hardware;
+  carts stop on contact (bump strip) and whenever the camera sees a person in their path.
+\end{itemize}
+The blueprint (Figure~\ref{fig:blueprint}) is generated from \texttt{config/design\_r3.json}; every
+dimension in it is a design target.
+
+\begin{figure}[t]
+\centering
+\resizebox{\linewidth}{!}{\input{blueprint_r3.tex}}
+\caption{Revision~3 blueprint (\DESIGN, not measured): plan view, robot elevation and cushion section.
+There is no support arm.}
+\label{fig:blueprint}
+\end{figure}
+
+\section{Design and test procedure}
+\paragraph{Prepare and label the recordings.} We use UP-Fall's synchronized waist-sensor and camera
+recordings of staged falls and ordinary activities~\cite{upfall}, SisFall's waist recordings,
+including ordinary activities of older adults~\cite{sisfall}, and UR Fall Detection and UMAFall to
+check camera processing and transfer across datasets~\cite{urfall,umafall}. Two team members
+independently mark the first visible loss of balance, the first impact and the fall direction with
+our blind labeling tool, which never shows model output. Disagreements are resolved before anyone
+sees predictions. Recordings are split by participant.
+
+\paragraph{Compare motion-detection models.} A waist-acceleration threshold, a gradient-boosted model
+on waist motion, and the same model with camera features. Every model processes recordings
+chronologically using only information available at that moment. Thresholds are chosen on
+validation participants for a false-prompt target and locked before testing.
+
+\paragraph{Fast trigger and direction predictor.} A separate pre-impact trigger runs ten times per
+second on 1\,s windows of waist motion. A direction classifier estimates forward, backward or
+lateral at the moment the trigger fires, using signed motion along each sensor axis. Left versus
+right needs our own labelled recordings (staged falls onto mats), because no public dataset marks
+it. Direction is compared with a baseline that always predicts the most common direction.
+
+\paragraph{Build and test the cushion carts.} With no people present we measure staging time and final
+cushion position on a marked floor grid, compare peak acceleration of a weighted dummy dropped from a
+fixed rig onto bare floor and onto the cushion, check step-over height and edge visibility, and verify
+that carts stop for obstacles, for a mannequin in the path, and when the emergency stop or assist
+mode is off. For comparison we also time the revision~2.1 spring launch on the bench.
+
+\paragraph{Replay the complete system.} Recordings of ordinary chair rises, staged losses of balance
+and interrupted camera tracking are replayed through the parked robot. We timestamp the spoken cue,
+the trigger, and staging events, and verify that disabling assist mode prevents any cart movement.
+
+\section{Preliminary findings}\label{sec:prelim}
+All findings below come from public recordings, not the physical prototype.
+
+\paragraph{Detecting falls.} On \NTestParticipants{} held-out SisFall participants, a waist-only
+gradient-boosted model detected \BaseGbmSens{} of staged falls (95\% CI \BaseGbmSensCI), against
+\BaseThrSens{} for a simple acceleration threshold, with \BaseGbmFA{} false prompts per hour of
+ordinary activity (95\% CI \BaseGbmFACI{}) against our provisional target of \FATarget{} per hour
+(\PLACEHOLDER). Re-selected with participant-grouped cross-validation (v2), the model detected
+\VtwoSens{} \VtwoSensCI{} at \VtwoFA{} false prompts per hour, but its warning still came a median
+\VtwoCue{}\,s after the automatic impact marker: accurate, but late.
+
+\paragraph{Detecting falls before impact.} A dedicated pre-impact model on 1\,s windows every 0.1\,s
+(v2) triggered before the impact marker in \PreFrac{} of \PreNFalls{} test falls, with a median head
+start of \PreLeadMed{}\,s. Adding signed motion features (v3) raised this to \PreThreeFrac{}
+\PreThreeFracCI{}, with a median head start of \PreThreeLeadMed{}\,s and \PreThreeFT{} false trigger
+in the test participants' everyday activity (95\% CI \PreThreeFTCI{} per hour). Only
+\PreThreeAtLeastTwo{} of all test falls were caught at least 0.2\,s early.
+
+\paragraph{Direction.} The earlier direction model used only orientation-free features and was barely
+better than always guessing the most common direction (\DirOneAcc{} vs \DirOneMaj{} one second
+before impact; \UmaDirAcc{} vs about \UmaDirMaj{} when moved to UMAFall). With signed features, the v3 model reached \DirThreeOne{}
+\DirThreeOneCI{} one second before the impact marker, \DirThreeFifth{} \DirThreeFifthCI{} at 0.2\,s
+before, and \DirTrig{} \DirTrigCI{} at the moment the pre-impact trigger fired (\DirTrigN{} falls;
+always-majority baseline \DirTrigMaj{}). For lateral falls at the trigger, precision was
+\DirTrigLatP{} and recall \DirTrigLatR{}. Within UMAFall, with its own sensor axes, accuracy was
+\UmaThreeOne{} one second before impact (baseline \UmaThreeOneMaj{}).
+
+\paragraph{Camera.} On UP-Fall (\UpNFalls{} falls, \UpHours{}\,h of everyday activity,
+leave-one-participant-out), waist only detected \UpWSens{} at \UpWFA{} false prompts per hour, and
+waist + camera \UpWCSens{} at \UpWCFA{} per hour. UP-Fall publishes only one optical-flow value per
+camera per frame, so this tests a camera motion signal, not a pose model.
+
+\paragraph{How much time a fall leaves.} In UP-Fall, the annotated start of a fall precedes the
+impact marker by a median of \OnsetImpactMed{}\,s (interquartile range \OnsetImpactQa{}--\OnsetImpactQb{}\,s,
+10th percentile \OnsetImpactPten{}\,s; sideward falls \OnsetImpactLat{}\,s). A trigger always fires
+later than the onset.
+
+\section{Analysis and design decision}
+The revision~2.1 launcher needs its latch and deployment time (\RevTwoTotal{}\,s, \PLACEHOLDER{}
+values) to fit inside the trigger's head start. With the recorded head starts of the
+\TimingSource{} pre-impact model, it would have been in place for \RevTwoInTime{} of
+\RevTwoInTimeN{} test falls (\RevTwoInTimeShare). To cover half of all falls, latch and deployment
+together would have to take at most \MechHalf{}\,s; to cover a quarter, \MechQuarter{}\,s. Moving a
+cushion more than a metre that quickly at floor level, next to a falling person's feet, is not safe.
+Following our own decision rule (keep the launcher only if it reaches the landing zone in time for a
+pre-set share of falls), we \textbf{replace the reactive launch with staged cushions} and keep the
+launch only as a bench comparison.
+
+For revision~3 the primary engineering measure is the fraction of staged lateral falls during chair
+rises whose landing point lies on a staged cushion. Secondary measures: staging time, the share of
+rises in which staging finished before seat-off, false prompts per hour, fall-direction accuracy
+against the majority baseline, peak dummy acceleration with and without the cushion, and trip-check
+results. Detection rates come with Wilson intervals, false-prompt rates with exact Poisson intervals,
+and model comparisons with participant-level bootstrap intervals, because trials from one person
+are not independent. The numerical success threshold is fixed before test-set evaluation. Even a
+successful result would show feasibility under controlled conditions only, not injury prevention.
+
+\section{Risk, privacy and team responsibilities}
+The carts and cushions are never tested with a person present; impact tests use a weighted dummy
+and a supervised drop rig. Team recordings of staged falls take place separately on protective mats
+under adult-sponsor supervision. Drive motors stay disabled; the emergency stop and assist-mode
+switch cut cart power independently of software. New hazards of revision~3 are trip risk from a
+staged cushion and a cart moving near a seated person; we test step-over height, edge visibility and
+path-stop behaviour, and log every staging event. All processing stays on the onboard computer; raw
+video is never transmitted, and a caregiver message contains only the event time and a request to
+check on the person. The team divides sensor integration, event labeling, model development, cart
+construction and analysis; the adult sponsor reviews the carts and drop rig before bench tests.
+
+\begin{thebibliography}{9}
+\bibitem{cdc} Centers for Disease Control and Prevention. Older Adult Falls Data.
+\bibitem{upfall} Mart\'inez-Villase\~nor, L., et al. (2019). UP-Fall Detection Dataset: A Multimodal Approach. \emph{Sensors}, 19(9), 1988.
+\bibitem{sisfall} Sucerquia, A., L\'opez, J.\,D., and Vargas-Bonilla, J.\,F. (2017). SisFall: A Fall and Movement Dataset. \emph{Sensors}, 17(1), 198.
+\bibitem{urfall} Kwolek, B., and Kepski, M. (2014). Human fall detection on embedded platform using depth maps and wireless accelerometer. \emph{Computer Methods and Programs in Biomedicine}, 117(3), 489--501.
+\bibitem{umafall} Casilari, E., Santoyo-Ram\'on, J.\,A., and Cano-Garc\'ia, J.\,M. (2017). UMAFall: A Multisensor Dataset for the Research on Automatic Fall Detection. \emph{Procedia Computer Science}, 110, 32--39.
+\end{thebibliography}
+\end{document}

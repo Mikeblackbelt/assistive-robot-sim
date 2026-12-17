@@ -1,0 +1,160 @@
+\documentclass[11pt]{article}
+\input{preamble.tex}
+\title{\textbf{Steady Step}: technical report\\\large models, recorded results and the revision~3 design}
+\author{Repository \texttt{assistive-robot-sim}}
+\date{Generated from the result files; values shown as \textbf{TBD} have no result yet}
+\begin{document}
+\maketitle
+\tableofcontents
+
+\section{Summary}
+\begin{itemize}
+\item \textbf{Fall detection is accurate but late.} The waist-only Alert model (v2) detects \VtwoSens{}
+  \VtwoSensCI{} of SisFall test falls at \VtwoFA{} \VtwoFACI{} false prompts per hour, with its warning a
+  median \VtwoCue{}\,s after the impact marker.
+\item \textbf{Pre-impact detection improved with signed features.} The v3 pre-impact model triggers before
+  the impact marker in \PreThreeFrac{} \PreThreeFracCI{} of \PreNFalls{} test falls (v2: \PreFrac{}), median
+  head start \PreThreeLeadMed{}\,s (v2: \PreLeadMed{}\,s).
+\item \textbf{Direction now works.} Forward / backward / lateral accuracy at the moment the trigger fires is
+  \DirTrig{} \DirTrigCI{} (majority baseline \DirTrigMaj{}); previously \DirOneAcc{} one second before
+  impact against \DirOneMaj{}.
+\item \textbf{A reactive launch is too slow.} With the recorded head starts, the revision~2.1 launch
+  (\RevTwoTotal{}\,s, \PLACEHOLDER) would be in place for \RevTwoInTime{} of \RevTwoInTimeN{} falls.
+  Revision~3 stages the cushions before the person stands.
+\end{itemize}
+Labels: \RECORDED{} = measured on public recordings; \SIMULATED{}; \DESIGN{} and \PLACEHOLDER{} = chosen,
+not measured. Every number in this report is a macro written by \texttt{scripts/make\_numbers.py} from the
+result files in \texttt{viewer/data/real/} and \texttt{docs/design/}.
+
+\section{Data and evaluation rules}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Dataset & Use \\ \midrule
+SisFall~\cite{sisfall} & waist IMU at 200\,Hz; falls, near-falls and everyday activities of young and older adults; main train/test set, split by participant (\NTestParticipants{} test participants, fixed since the baseline) \\
+UMAFall~\cite{umafall} & waist sensor at about 20\,Hz; cross-dataset check and within-dataset direction \\
+UR Fall~\cite{urfall} & waist accelerometer + depth-camera silhouette features; camera check (30 falls) \\
+UP-Fall~\cite{upfall} & belt IMU + one published optical-flow value per camera per frame; 17 young adults; waist vs camera vs both, leave-one-participant-out \\ \bottomrule
+\end{tabularx}
+
+\medskip
+Rules used throughout: splits by participant; thresholds chosen on non-test participants (out of fold)
+for a false-prompt target of \FATarget{} per hour (\PLACEHOLDER), then locked; each model configuration is
+pre-registered in \texttt{config/} before it is fitted; the impact marker is the largest deviation of
+$|a|$ from 1\,g (an automatic proxy, not a human mark); 95\% intervals are Wilson for proportions, exact
+Poisson for rates and participant-cluster bootstrap for direction accuracy. The SisFall test participants
+have now been scored by several runs (baseline, v2, v3); every choice was made without them, and the
+history is listed in \texttt{config/train\_v3.json}.
+
+\section{Fall detection (Alert model)}
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Model (SisFall test) & Falls detected & False prompts / h & Cue $-$ impact marker \\ \midrule
+Waist threshold (baseline) & \BaseThrSens & \BaseThrFA & --- \\
+Waist GBM (baseline) & \BaseGbmSens{} \BaseGbmSensCI & \BaseGbmFA{} \BaseGbmFACI & \BaseGbmCue\,s \\
+Waist GBM v2 & \VtwoSens{} \VtwoSensCI & \VtwoFA{} \VtwoFACI & \VtwoCue\,s \\ \bottomrule
+\end{tabular}
+\end{center}
+v2 window AUROC \VtwoAUROC{} (baseline \BaseGbmAUROC{}); near-falls detected \VtwoNear{}. Cue before the
+marker in \VtwoCueBefore{} falls and after it in \VtwoCueAfter{}. Moved to UMAFall without retuning, the
+false-prompt rate rose to \UmaGbmFA{} per hour (threshold rule: \UmaThrFA{}).
+
+\section{Pre-impact trigger}
+\begin{center}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Trigger (SisFall test) & Before impact & Median head start & False triggers & Lead $\geq$ 0.2\,s \\ \midrule
+Tilt-rate rule (v2) & \TiltPre & --- & \TiltFA{} / h & --- \\
+Pre-impact model v2 & \PreFrac{} \PreFracCI & \PreLeadMed\,s (n \PreLeadN) & \PreFT{} in \PreHours\,h, \PreFTCI{} / h & \PreLeadAtLeastTwo \\
+Pre-impact model v3 (\PreThreeFeatures) & \PreThreeFrac{} \PreThreeFracCI & \PreThreeLeadMed\,s (n \PreThreeLeadN) & \PreThreeFT{}, \PreThreeFTCI{} / h & \PreThreeAtLeastTwo \\ \bottomrule
+\end{tabular}
+\end{center}
+Out of fold on the non-test participants (where the threshold is set), v2 caught \PreOOF{} before impact at
+\PreOOFFA{} false triggers per hour. Near-falls triggered (v2): \PreNear{}. Lateral falls caught before
+impact (v2): \PreLat{}.
+
+\section{Fall direction}
+The baseline direction model used orientation-free window features ($|a|$, $|\omega|$, size of the tilt
+change), which cannot tell which way the trunk moves. v3 adds signed features in the sensor's own axes
+(gravity direction at the start and end of the window and its change, integrated rotation per axis, signed
+peak rotation, recent mean acceleration). One model serves all offsets; the feature set
+(\VthreeDirFeatures) was chosen by grouped cross-validation on the non-test participants.
+
+\begin{center}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+SisFall test (n \DirThreeN{} falls) & 1\,s before & 0.5\,s before & 0.2\,s before & at marker \\ \midrule
+v3, chosen features & \DirThreeOne{} \DirThreeOneCI & \DirThreeHalf{} \DirThreeHalfCI & \DirThreeFifth{} \DirThreeFifthCI & \DirThreeZero{} \DirThreeZeroCI \\
+v3, orientation-free features only & \DirBaseOne & \DirBaseHalf & \DirBaseFifth & \DirBaseZero \\
+Always the most common direction & \DirThreeOneMaj & \DirThreeHalfMaj & \DirThreeFifthMaj & \DirThreeZeroMaj \\
+Lateral precision / recall (chosen) & \DirThreeOneLatP{} / \DirThreeOneLatR & \DirThreeHalfLatP{} / \DirThreeHalfLatR & \DirThreeFifthLatP{} / \DirThreeFifthLatR & \DirThreeZeroLatP{} / \DirThreeZeroLatR \\ \bottomrule
+\end{tabular}
+\end{center}
+At the moment the v3 pre-impact trigger fired (\DirTrigN{} test falls caught before the marker), accuracy was
+\DirTrig{} \DirTrigCI{} against \DirTrigMaj{} for the majority baseline; lateral precision \DirTrigLatP{},
+recall \DirTrigLatR{}. Within UMAFall (leave-one-participant-out, its own axes, fixed model): \UmaThreeOne{}
+\UmaThreeOneCI{} one second before impact (baseline \UmaThreeOneMaj) and \UmaThreeZero{} \UmaThreeZeroCI{} at
+the marker. Within UP-Fall, 0.2\,s before impact: waist \UpDirW{}, waist + camera \UpDirWC{} (baseline
+\UpDirWMaj). Left versus right is not labelled in any public dataset used; it needs the team's recordings.
+
+\section{Camera: UP-Fall}
+UP-Fall's published ``20$\times$20 optical-flow grid'' holds the same value in all 400 cells of every frame
+we fetched, so the camera input here is one motion value per camera per frame (two cameras).
+\begin{center}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Row (\UpNFalls{} falls, \UpHours\,h everyday) & Falls detected & False prompts / h & AUROC & Cued before impact \\ \midrule
+Waist only & \UpWSens{} \UpWSensCI & \UpWFA{} \UpWFACI & \UpWAUROC & \UpWBefore \\
+Camera only & \UpCSens{} \UpCSensCI & \UpCFA{} \UpCFACI & \UpCAUROC & \UpCBefore \\
+Waist + camera & \UpWCSens{} \UpWCSensCI & \UpWCFA{} \UpWCFACI & \UpWCAUROC & \UpWCBefore \\ \bottomrule
+\end{tabular}
+\end{center}
+Onset to impact (model-free; onset = UP-Fall's annotated start of falling, impact = peak belt acceleration):
+median \OnsetImpactMed{}\,s, IQR \OnsetImpactQa{}--\OnsetImpactQb{}\,s, 10th percentile \OnsetImpactPten{}\,s
+over \OnsetImpactN{} falls; sideward falls median \OnsetImpactLat{}\,s, 10th percentile \OnsetImpactLatPten{}\,s.
+
+\section{Compute cost}
+On one CPU thread of the cluster node (not robot hardware): computing one 1\,s window's features took
+\PerfFeatMs{}\,ms, scoring it with the pre-impact model \PerfPreMs{}\,ms and with the direction model
+\PerfDirMs{}\,ms. Model sizes: \PerfPreKB{}\,KB and \PerfDirKB{}\,KB. At ten windows per second this is a
+small fraction of one core, so a faster onboard processor would not change detection timing; the
+mechanism does.
+
+\section{Design revision 3: staged cushions}
+\paragraph{Why.} A reactive launch must fit latch plus deployment inside the trigger's head start. With the
+\TimingSource{} head starts, the revision~2.1 values (\RevTwoTotal{}\,s, \PLACEHOLDER) are in time for
+\RevTwoInTime{} of \RevTwoInTimeN{} falls (\RevTwoInTimeShare). Covering half the falls needs at most
+\MechHalf{}\,s and a quarter \MechQuarter{}\,s, too fast for a floor-level cushion near a falling person
+(\texttt{docs/design/r3\_timing.json}).
+
+\paragraph{What changes.} Spring sleds and solenoid latches are replaced by two slow motorised cushion carts.
+In assist mode, once the camera sees the person seated, the carts drive along side lanes, park beside the
+chair and unfold a three-panel cushion outward (about \StageS{}\,s, \DESIGN). They stay through the rise and
+retract after the person has walked away. Nothing moves at fall time: the pre-impact trigger gives the spoken
+cue, the direction model is logged with the event, and a detected fall sends the caregiver message (event time
+and a request to check). Interlocks cut cart power in hardware (emergency stop, assist mode), and carts stop
+on contact or when a person is in their path.
+
+\begin{figure}[h]
+\centering
+\resizebox{\linewidth}{!}{\input{blueprint_r3.tex}}
+\caption{Revision~3 blueprint, generated from \texttt{config/design\_r3.json} (\DESIGN, not measured).}
+\end{figure}
+
+\paragraph{Still to measure.} Staging time and cushion position on a floor grid; dummy drop with and without
+the cushion; trip check; carts stopping for obstacles and with the interlocks off; landing points of staged
+lateral falls (team recordings) against the cushion footprint. The viewer's 3D scene and the videos still
+show revision~2.1.
+
+\section{Limitations}
+Staged falls by young adults onto mats are not real falls of older adults. The impact marker is automatic.
+UP-Fall's camera signal is one value per camera. Left versus right is unlabelled. The SisFall test participants
+have been scored more than once (choices were never made on them). None of the robot hardware exists yet.
+
+\begin{thebibliography}{9}
+\bibitem{upfall} Mart\'inez-Villase\~nor, L., et al. (2019). UP-Fall Detection Dataset: A Multimodal Approach. \emph{Sensors}, 19(9), 1988.
+\bibitem{sisfall} Sucerquia, A., L\'opez, J.\,D., and Vargas-Bonilla, J.\,F. (2017). SisFall: A Fall and Movement Dataset. \emph{Sensors}, 17(1), 198.
+\bibitem{urfall} Kwolek, B., and Kepski, M. (2014). Human fall detection on embedded platform using depth maps and wireless accelerometer. \emph{Computer Methods and Programs in Biomedicine}, 117(3), 489--501.
+\bibitem{umafall} Casilari, E., Santoyo-Ram\'on, J.\,A., and Cano-Garc\'ia, J.\,M. (2017). UMAFall: A Multisensor Dataset for the Research on Automatic Fall Detection. \emph{Procedia Computer Science}, 110, 32--39.
+\end{thebibliography}
+\end{document}
