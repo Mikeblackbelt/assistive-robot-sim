@@ -121,6 +121,25 @@ def test_launcher_rules():
     assert R.launcher(t_imu, rr, *rest)["trigger_s"] is None
 
 
+def test_v2_helpers():
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
+    import train_v2 as V
+    s = np.array([0.1, 0.9, 0.2, 0.9, 0.9, 0.9, 0.1])
+    assert V.fires(s, 0.5, 2).tolist() == [False, False, False, False, True, True, False]
+    assert V.fires(s, 0.5, 1).sum() == 4
+    lo, hi = V.poisson_ci(0, 10.0)
+    assert lo == 0.0 and abs(hi - 0.3689) < 1e-3          # 3.689 / 10 h
+    lo, hi = V.poisson_ci(6, 2.838)
+    assert lo < 6 / 2.838 < hi
+    a, b = V.wilson_ci(27, 30)
+    assert a < 0.9 < b
+    X = np.array([[1.0], [3.0], [10.0], [4.0]])
+    te = np.array([5.0, 6.0, 5.0, 7.0], np.float32)
+    tid = np.array([0, 0, 1, 0])
+    C = V.context(X, te, tid, 1.0)
+    assert C[:, 1].tolist() == [0.0, 2.0, 0.0, 1.0]   # change since the window 1 s earlier, same trial only
+
+
 if __name__ == "__main__":
     fails = 0
     for name, fn in list(globals().items()):
