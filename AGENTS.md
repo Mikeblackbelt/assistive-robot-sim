@@ -70,6 +70,16 @@ fall. It has three parts:
   - The results (run 109767) are in `viewer/data/real/v2/`.
   - A new version means a new config and a new run. Never tune on the test participants;
     they have already been scored.
+- v3 (signed waist features for direction and the pre-impact trigger): `scripts/prep_v3.py`,
+  `scripts/train_v3.py`, plan `config/train_v3.json`, results (run 109837) in `viewer/data/real/v3/`.
+- UP-Fall (waist vs camera vs both, leave-one-participant-out): `scripts/fetch_upfall.py` (runs on the
+  PC, incremental), `scripts/train_upfall.py`, plan `config/train_upfall.json`, results in
+  `viewer/data/real/upfall/`.
+- Design revision 3 (staged cushions): `config/design_r3.json`; `python scripts/design_r3.py` writes the
+  timing check and the blueprint (`docs/design/`, `docs/latex/blueprint_r3.tex`). The 3D scene and the
+  videos still show revision 2.1.
+- LaTeX proposal and report: `docs/latex/`. Results appear there only as macros written by
+  `python scripts/make_numbers.py`; never type a result into the `.tex` files.
 - Fitted model files are **not** saved or committed. Results are reproduced by re-running
   the jobs with the fixed seed.
 - The commit each run used is recorded in its `manifest.json`. See docs/REPORT.md
