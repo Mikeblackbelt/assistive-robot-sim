@@ -71,3 +71,10 @@ Dataset (Kwolek & Kepski 2014), UMAFall (Casilari et al. 2017), PhysioNet EEGMMI
 (Schalk et al. 2004; Goldberger et al. 2000).
 
 Contributing: read [AGENTS.md](AGENTS.md) first (rules, checks, workflow and assigned tasks).
+
+## License
+
+The code and documentation are released under the [MIT License](LICENSE). Third-party parts keep their own terms:
+three.js (`viewer/vendor/`, MIT, see `viewer/vendor/three.LICENSE`), and the derived outputs and example traces from
+SisFall, UR Fall, UMAFall and PhysioNet EEGMMIDB in `viewer/data/real/`, which remain under those datasets' terms
+(sources and citations in `viewer/data/sources.json`).
