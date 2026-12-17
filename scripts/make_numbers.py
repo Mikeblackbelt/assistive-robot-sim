@@ -1,0 +1,219 @@
+"""Write docs/latex/numbers.tex: every result quoted in the LaTeX report and proposal, as macros.
+
+    python scripts/make_numbers.py
+
+Reads only result files (viewer/data/real/..., docs/design/r3_timing.json). A missing file or value
+becomes \\textbf{TBD}, so no result is ever typed into the LaTeX sources by hand.
+Use the macros as \\Name{} in the text.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+
+ROOT = os.path.join(os.path.dirname(__file__), "..")
+OUT = os.path.join(ROOT, "docs", "latex", "numbers.tex")
+TBD = r"\textbf{TBD}"
+
+
+def load(rel):
+    p = os.path.join(ROOT, rel)
+    return json.load(open(p, encoding="utf-8")) if os.path.exists(p) else None
+
+
+def get(obj, *path):
+    for k in path:
+        if obj is None:
+            return None
+        if isinstance(obj, list):
+            obj = obj[k] if isinstance(k, int) and k < len(obj) else None
+        else:
+            obj = obj.get(k)
+    return obj
+
+
+class M:
+    def __init__(self):
+        self.lines = []
+        self.names = set()
+
+    def put(self, name, value, kind="raw", d=1):
+        assert re.fullmatch(r"[A-Za-z]+", name), name
+        assert name not in self.names, name
+        self.names.add(name)
+        if value is None:
+            s = TBD
+        elif kind == "pct":
+            s = f"{100 * value:.{d}f}\\%"
+        elif kind == "num":
+            s = f"{value:.{d}f}"
+        elif kind == "sgn":
+            s = f"{value:+.{d}f}"
+        elif kind == "int":
+            s = f"{int(value)}"
+        else:
+            s = str(value)
+        self.lines.append(f"\\newcommand{{\\{name}}}{{{s}}}")
+
+    def ci(self, name, pair, kind="pct", d=1):
+        if not pair or pair[0] is None:
+            self.put(name, None)
+            return
+        f = (lambda v: f"{100 * v:.{d}f}") if kind == "pct" else (lambda v: f"{v:.{d}f}")
+        unit = r"\%" if kind == "pct" else ""
+        self.put(name, f"[{f(pair[0])}, {f(pair[1])}]{unit}")
+
+
+def main():
+    m = M()
+    res = load("viewer/data/real/results.json")
+    bci = load("viewer/data/real/v2/baseline_ci.json")
+    abl = {r["id"]: r for r in (res or {}).get("ablation", [])}
+    thr, gbm = abl.get("waist_threshold"), abl.get("waist_gbm")
+    m.put("NTestParticipants", len((res or {}).get("test_participants", [])) or None, "int")
+    m.put("BaseThrSens", get(thr, "sensitivity_fall"), "pct")
+    m.put("BaseThrFA", get(thr, "false_prompts_per_hour"), "num", 2)
+    m.put("BaseGbmSens", get(gbm, "sensitivity_fall"), "pct")
+    m.ci("BaseGbmSensCI", get(bci, "rows", "waist_gbm", "sensitivity_fall_ci95"))
+    m.put("BaseGbmFA", get(gbm, "false_prompts_per_hour"), "num", 2)
+    m.ci("BaseGbmFACI", get(bci, "rows", "waist_gbm", "false_prompts_per_hour_ci95"), "num", 2)
+    m.put("BaseGbmCue", get(gbm, "cue_minus_impact_marker_s", "median"), "num", 1)
+    m.put("BaseGbmAUROC", get(gbm, "auroc_window"), "num", 3)
+    m.put("BaseHours", get(gbm, "monitored_hours_ordinary"), "num", 2)
+    m.put("FATarget", get(res, "fa_target_alert_per_hour"), "num", 0)
+    d200 = get(res, "direction", "sisfall_200hz")
+    m.put("DirOneAcc", get(d200, "1s_before_impact_marker", "accuracy"), "pct", 0)
+    m.put("DirOneMaj", get(d200, "1s_before_impact_marker", "chance_majority"), "pct", 0)
+    m.put("DirAtAcc", get(d200, "at_impact_marker", "accuracy"), "pct", 0)
+    um = get(res, "umafall")
+    m.put("UmaDirAcc", get(um, "direction", "accuracy"), "pct", 0)
+    conf = get(um, "direction", "confusion")
+    m.put("UmaDirMaj", (max(sum(r) for r in conf) / sum(sum(r) for r in conf)) if conf else None, "pct", 0)
+    m.put("UmaThrFA", get(um, "rows", "waist_threshold", "false_prompts_per_hour"), "num", 0)
+    m.put("UmaGbmFA", get(um, "rows", "waist_gbm", "false_prompts_per_hour"), "num", 0)
+
+    v2 = load("viewer/data/real/v2/results_v2.json")
+    a, p, c = get(v2, "waist_gbm_v2"), get(v2, "waist_preimpact"), get(v2, "waist_tilt_rule")
+    m.put("VtwoSens", get(a, "sensitivity_fall"), "pct")
+    m.ci("VtwoSensCI", get(a, "sensitivity_fall_ci95"))
+    m.put("VtwoNear", get(a, "sensitivity_near_fall"), "pct")
+    m.put("VtwoFA", get(a, "false_prompts_per_hour"), "num", 2)
+    m.ci("VtwoFACI", get(a, "false_prompts_per_hour_ci95"), "num", 2)
+    m.put("VtwoAUROC", get(a, "auroc_window"), "num", 3)
+    m.put("VtwoCue", get(a, "cue_minus_impact_marker_s", "median"), "sgn", 2)
+    m.put("VtwoCueBefore", get(a, "cue_minus_impact_marker_s", "before"), "int")
+    m.put("VtwoCueAfter", get(a, "cue_minus_impact_marker_s", "after"), "int")
+    m.put("PreFrac", get(p, "pre_impact_fraction"), "pct")
+    m.ci("PreFracCI", get(p, "pre_impact_ci95"))
+    m.put("PreNFalls", get(p, "n_falls"), "int")
+    m.put("PreLeadN", get(p, "lead_s", "n"), "int")
+    m.put("PreLeadMed", get(p, "lead_s", "median"), "num", 2)
+    m.put("PreLeadQa", get(p, "lead_s", "q25"), "num", 2)
+    m.put("PreLeadQb", get(p, "lead_s", "q75"), "num", 2)
+    for key, nm in (("0.1", "One"), ("0.2", "Two"), ("0.3", "Three"), ("0.5", "Five")):
+        m.put(f"PreLeadAtLeast{nm}", get(p, "lead_at_least", key), "pct")
+    m.put("PreFT", get(p, "false_triggers"), "int")
+    m.put("PreHours", get(p, "monitored_hours_ordinary"), "num", 2)
+    m.ci("PreFTCI", get(p, "false_triggers_per_hour_ci95"), "num", 2)
+    m.put("PreNear", get(p, "near_fall_trigger_fraction"), "pct")
+    m.put("PreLat", get(p, "lateral_falls", "pre_impact_fraction"), "pct")
+    m.put("PreOOF", get(p, "non_test_out_of_fold", "pre_impact_fraction"), "pct")
+    m.put("PreOOFFA", get(p, "non_test_out_of_fold", "false_triggers_per_hour"), "num", 2)
+    m.put("TiltPre", get(c, "pre_impact_fraction"), "pct")
+    m.put("TiltFA", get(c, "false_triggers_per_hour"), "num", 2)
+
+    # v3
+    v3 = load("viewer/data/real/v3/results_v3.json")
+    if v3 and v3.get("label") != "RECORDED":
+        v3 = None
+    D = get(v3, "direction")
+    m.put("VthreeDirFeatures", get(D, "choice", "features"))
+    rows = get(D, "rows") or {}
+    chosen = next((r for r in rows.values() if r.get("chosen")), None)
+    base = rows.get("base")
+    for off, nm in (("-1.0s", "One"), ("-0.5s", "Half"), ("-0.2s", "Fifth"), ("+0.0s", "Zero")):
+        r = get(chosen, "by_offset", off)
+        m.put(f"DirThree{nm}", get(r, "accuracy"), "pct", 0)
+        m.ci(f"DirThree{nm}CI", get(r, "accuracy_ci95_participant_bootstrap"), "pct", 0)
+        m.put(f"DirThree{nm}Maj", get(r, "majority_baseline_accuracy"), "pct", 0)
+        m.put(f"DirThree{nm}Bal", get(r, "balanced_accuracy"), "pct", 0)
+        m.put(f"DirThree{nm}LatP", get(r, "lateral_precision"), "pct", 0)
+        m.put(f"DirThree{nm}LatR", get(r, "lateral_recall"), "pct", 0)
+        m.put(f"DirBase{nm}", get(base, "by_offset", off, "accuracy"), "pct", 0)
+    m.put("DirThreeN", get(chosen, "by_offset", "-1.0s", "n"), "int")
+    at = get(D, "at_trigger")
+    m.put("DirTrig", get(at, "accuracy"), "pct", 0)
+    m.ci("DirTrigCI", get(at, "accuracy_ci95_participant_bootstrap"), "pct", 0)
+    m.put("DirTrigN", get(at, "n"), "int")
+    m.put("DirTrigMaj", get(at, "majority_baseline_accuracy"), "pct", 0)
+    m.put("DirTrigLatP", get(at, "lateral_precision"), "pct", 0)
+    m.put("DirTrigLatR", get(at, "lateral_recall"), "pct", 0)
+    U = get(v3, "umafall_direction", "by_offset")
+    for off, nm in (("-1.0s", "One"), ("+0.0s", "Zero")):
+        m.put(f"UmaThree{nm}", get(U, off, "accuracy"), "pct", 0)
+        m.ci(f"UmaThree{nm}CI", get(U, off, "accuracy_ci95_participant_bootstrap"), "pct", 0)
+        m.put(f"UmaThree{nm}Maj", get(U, off, "majority_baseline_accuracy"), "pct", 0)
+    E = get(v3, "preimpact")
+    m.put("PreThreeFeatures", get(E, "choice", "features"))
+    T = get(E, "test")
+    m.put("PreThreeFrac", get(T, "pre_impact_fraction"), "pct")
+    m.ci("PreThreeFracCI", get(T, "pre_impact_ci95"))
+    m.put("PreThreeLeadMed", get(T, "lead_s", "median"), "num", 2)
+    m.put("PreThreeLeadN", get(T, "lead_s", "n"), "int")
+    m.put("PreThreeFT", get(T, "false_triggers"), "int")
+    m.ci("PreThreeFTCI", get(T, "false_triggers_per_hour_ci95"), "num", 2)
+    m.put("PreThreeAtLeastTwo", get(T, "lead_at_least", "0.2"), "pct")
+    P = get(v3, "performance")
+    m.put("PerfFeatMs", get(P, "features_ms_per_window"), "num", 2)
+    m.put("PerfPreMs", get(P, "preimpact_score_ms_per_window"), "num", 2)
+    m.put("PerfDirMs", get(P, "direction_score_ms_per_window"), "num", 2)
+    m.put("PerfPreKB", get(P, "preimpact_model_kb"), "num", 0)
+    m.put("PerfDirKB", get(P, "direction_model_kb"), "num", 0)
+
+    # UP-Fall
+    up = load("viewer/data/real/upfall/results_upfall.json")
+    if up and up.get("label") != "RECORDED":
+        up = None
+    for row, nm in (("waist_gbm", "W"), ("camera_gbm", "C"), ("waist_camera_gbm", "WC")):
+        r = get(up, "rows", row)
+        m.put(f"Up{nm}Sens", get(r, "sensitivity_fall"), "pct")
+        m.ci(f"Up{nm}SensCI", get(r, "sensitivity_fall_ci95"))
+        m.put(f"Up{nm}FA", get(r, "false_prompts_per_hour"), "num", 2)
+        m.ci(f"Up{nm}FACI", get(r, "false_prompts_per_hour_ci95"), "num", 2)
+        m.put(f"Up{nm}AUROC", get(r, "auroc_window"), "num", 3)
+        m.put(f"Up{nm}CueOnset", get(r, "cue_minus_onset_s", "median"), "sgn", 2)
+        m.put(f"Up{nm}Before", get(r, "share_of_all_falls_cued_before_impact_marker"), "pct")
+    m.put("UpNFalls", get(up, "rows", "waist_gbm", "n_falls"), "int")
+    m.put("UpHours", get(up, "rows", "waist_gbm", "everyday_hours"), "num", 2)
+    o = get(up, "onset_to_impact", "all")
+    for k, nm in (("median", "Med"), ("q25", "Qa"), ("q75", "Qb"), ("p10", "Pten"), ("n", "N")):
+        m.put(f"OnsetImpact{nm}", get(o, k), "int" if k == "n" else "num", 2)
+    m.put("OnsetImpactLat", get(up, "onset_to_impact", "by_fall_type", "sideward", "median"), "num", 2)
+    m.put("OnsetImpactLatPten", get(up, "onset_to_impact", "by_fall_type", "sideward", "p10"), "num", 2)
+    G = load("viewer/data/real/v3/results_v3_upfall.json")
+    for row, nm in (("waist", "W"), ("waist+camera", "WC")):
+        m.put(f"UpDir{nm}", get(G, "rows", row, "-0.2s", "accuracy"), "pct", 0)
+        m.put(f"UpDir{nm}Maj", get(G, "rows", row, "-0.2s", "majority_baseline_accuracy"), "pct", 0)
+
+    # design
+    t = load("docs/design/r3_timing.json")
+    src = get(t, "sources", "v3") or get(t, "sources", "v2")
+    m.put("RevTwoTotal", get(t, "rev21", "total_s"), "num", 2)
+    m.put("RevTwoInTime", get(src, "rev21_falls_in_time"), "int")
+    m.put("RevTwoInTimeN", get(src, "n_falls"), "int")
+    m.put("RevTwoInTimeShare", get(src, "rev21_share_of_falls_in_time"), "pct")
+    m.put("MechHalf", get(src, "mechanism_time_for_share", "0.5"), "num", 2)
+    m.put("MechQuarter", get(src, "mechanism_time_for_share", "0.25"), "num", 2)
+    m.put("TimingSource", "v3" if get(t, "sources", "v3") else "v2")
+    m.put("StageS", get(t, "rev3", "staging_s"), "num", 1)
+
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    head = ["% Generated by scripts/make_numbers.py from the result files. Do not edit by hand.",
+            "% A value shown as TBD has no result file yet."]
+    open(OUT, "w", encoding="utf-8").write("\n".join(head + m.lines) + "\n")
+    print(f"{len(m.lines)} macros, {sum(TBD in x for x in m.lines)} TBD -> {OUT}")
+
+
+if __name__ == "__main__":
+    main()
