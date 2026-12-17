@@ -40,7 +40,7 @@
   "timing": {
     "onset": "first frame tagged 'falling' (dataset annotation, ~18 Hz)",
     "impact_marker": "frame of peak belt |a| between the onset and 1.0 s after the last 'falling' frame (automatic marker, not a visible-impact mark)",
-    "reported": ["cue minus onset", "cue minus impact marker", "share of falls whose cue precedes the impact marker", "onset to impact marker per fall type (model-free)"],
+    "reported": ["cue minus onset", "cue minus impact marker", "share of falls whose cue precedes the impact marker", "onset to impact marker per fall type (model-free): median, IQR, 10th and 90th percentile, range"],
     "resolution": "frames ~55 ms; windows every 0.25 s"
   },
   "intervals": "Wilson 95% for proportions; exact Poisson (Garwood) 95% for false prompts per hour",

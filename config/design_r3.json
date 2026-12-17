@@ -1,0 +1,104 @@
+{
+ "label": "DESIGN (revision 3). Every dimension, speed and time here is a design target or PLACEHOLDER chosen before bench tests; none is measured.",
+ "name": "Steady Step",
+ "revision": "3: staged cushions",
+ "why": "Revision 2.1 launches a cushion when a sideways fall is detected, so latch plus deployment must fit inside the head start the trigger gives. scripts/design_r3.py compares that time with the recorded head starts (v2/v3 pre-impact model, SisFall test participants) and writes the result to docs/design/r3_timing.json. Revision 3 moves the cushions into place before the person stands, so protection no longer races the fall.",
+ "frame": "metres; x forward from the chair, y to the person's left, z up (same frame as config/launcher.json)",
+ "robot": {
+  "center": [
+   2.8,
+   0.0
+  ],
+  "half_size": [
+   0.36,
+   0.5
+  ],
+  "height_m": 1.35,
+  "camera_height_m": 1.2,
+  "display_height_m": 0.95,
+  "drive_motors": "disabled (parked); the base never moves while assist mode is on",
+  "parts": [
+   "depth camera (body keypoints, 30 fps)",
+   "onboard computer",
+   "speaker and display (warning, dismiss, help)",
+   "assist-mode switch",
+   "hardware emergency stop",
+   "two cushion-cart docks"
+  ]
+ },
+ "cart": {
+  "size": [
+   1.0,
+   0.45,
+   0.06
+  ],
+  "dock": {
+   "left": [
+    2.8,
+    0.75
+   ],
+   "right": [
+    2.8,
+    -0.75
+   ]
+  },
+  "stage": {
+   "left": [
+    0.15,
+    0.625
+   ],
+   "right": [
+    0.15,
+    -0.625
+   ]
+  },
+  "speed_mps": 0.25,
+  "stops": "bump strip on all sides; stops on contact and when the camera sees a person within 0.5 m of its path",
+  "drive": "two hub motors, power through the e-stop and assist-mode relay",
+  "lanes": "carts travel along x in side lanes (|y| about 0.6-0.75), outside the walking lane in front of the chair"
+ },
+ "cushion": {
+  "size_open": [
+   1.0,
+   1.3
+  ],
+  "panels": 3,
+  "thickness_m": 0.08,
+  "edges": "bevelled, high-contrast border",
+  "fill": "sealed, pre-inflated, low pressure (no gas inflator, no pyrotechnics)",
+  "unfold_s": 1.5,
+  "unfold": "slow motorised hinge, outward from the cart (away from the chair); never spring-driven",
+  "layout": "one panel rides on the cart; the other two unfold outward, so the open cushion covers y = 0.40-1.70 (left) beside the chair"
+ },
+ "behaviour": {
+  "stage_when": "assist mode on AND the camera sees the person seated in the chair for 3 s AND both cart paths are clear",
+  "hold": "cushions stay beside the chair while the person is seated or rising",
+  "retract_when": "the person has been more than 1.2 m from the chair for 5 s, or assist mode is turned off; carts move only when their path is clear",
+  "if_rise_starts_early": "carts stop where they are; no extra spoken prompt (the alert model still runs)",
+  "fall_time": "nothing moves when a fall is detected: the pre-impact trigger gives the spoken cue; a detected fall sends the caregiver message (event time + request to check)",
+  "direction_predictor": "logged with each event and compared with which cushion the person landed on; it no longer releases hardware"
+ },
+ "chair_box": [
+  [
+   -0.35,
+   -0.315
+  ],
+  [
+   0.21,
+   0.315
+  ]
+ ],
+ "person_standing_x": 0.3,
+ "tests": [
+  "staging time and final cushion position on the floor grid (no person present)",
+  "dummy drop: peak acceleration on bare floor vs on the 0.08 m cushion",
+  "trip check: step-over height and edge visibility",
+  "carts stop for an obstacle or a person in the path (mannequin), and with e-stop or assist mode off",
+  "replay: share of staged lateral falls whose landing point is on a cushion (team recordings, TBD)"
+ ],
+ "rev21_launch": {
+  "latch_s": 0.02,
+  "deploy_s": 0.5,
+  "source": "config/launcher.json (PLACEHOLDERS)"
+ }
+}

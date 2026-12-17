@@ -205,7 +205,8 @@ def onset_to_impact(events, activity):
     def stats(v):
         v = np.array(v)
         return dict(n=int(len(v)), median=float(np.median(v)), q25=float(np.percentile(v, 25)),
-                    q75=float(np.percentile(v, 75)), min=float(v.min()), max=float(v.max()))
+                    q75=float(np.percentile(v, 75)), p10=float(np.percentile(v, 10)), p90=float(np.percentile(v, 90)),
+                    min=float(v.min()), max=float(v.max()))
     all_ = [e["impact_s"] - e["onset_s"] for e in events.values()]
     out = dict(all=stats(all_), by_fall_type={})
     for a, name in FALLS.items():

@@ -1,0 +1,278 @@
+{
+ "label": "RECORDED head starts vs DESIGN/PLACEHOLDER mechanism times",
+ "sources": {
+  "v2": {
+   "file": "viewer/data/real/v2/results_v2.json",
+   "n_falls": 448,
+   "n_caught_before_marker": 270,
+   "rev21_share_of_falls_in_time": 0.022321428571428572,
+   "rev21_falls_in_time": 10,
+   "curve": [
+    {
+     "mechanism_s": 0.0,
+     "share_of_falls": 0.6026785714285714
+    },
+    {
+     "mechanism_s": 0.01,
+     "share_of_falls": 0.5959821428571429
+    },
+    {
+     "mechanism_s": 0.02,
+     "share_of_falls": 0.5825892857142857
+    },
+    {
+     "mechanism_s": 0.03,
+     "share_of_falls": 0.5647321428571429
+    },
+    {
+     "mechanism_s": 0.04,
+     "share_of_falls": 0.5491071428571429
+    },
+    {
+     "mechanism_s": 0.05,
+     "share_of_falls": 0.53125
+    },
+    {
+     "mechanism_s": 0.06,
+     "share_of_falls": 0.5178571428571429
+    },
+    {
+     "mechanism_s": 0.07,
+     "share_of_falls": 0.5022321428571429
+    },
+    {
+     "mechanism_s": 0.08,
+     "share_of_falls": 0.4888392857142857
+    },
+    {
+     "mechanism_s": 0.09,
+     "share_of_falls": 0.46205357142857145
+    },
+    {
+     "mechanism_s": 0.1,
+     "share_of_falls": 0.4375
+    },
+    {
+     "mechanism_s": 0.11,
+     "share_of_falls": 0.41964285714285715
+    },
+    {
+     "mechanism_s": 0.12,
+     "share_of_falls": 0.3950892857142857
+    },
+    {
+     "mechanism_s": 0.13,
+     "share_of_falls": 0.37276785714285715
+    },
+    {
+     "mechanism_s": 0.14,
+     "share_of_falls": 0.36160714285714285
+    },
+    {
+     "mechanism_s": 0.15,
+     "share_of_falls": 0.34598214285714285
+    },
+    {
+     "mechanism_s": 0.16,
+     "share_of_falls": 0.3325892857142857
+    },
+    {
+     "mechanism_s": 0.17,
+     "share_of_falls": 0.3080357142857143
+    },
+    {
+     "mechanism_s": 0.18,
+     "share_of_falls": 0.2857142857142857
+    },
+    {
+     "mechanism_s": 0.19,
+     "share_of_falls": 0.27232142857142855
+    },
+    {
+     "mechanism_s": 0.2,
+     "share_of_falls": 0.25223214285714285
+    },
+    {
+     "mechanism_s": 0.21,
+     "share_of_falls": 0.23214285714285715
+    },
+    {
+     "mechanism_s": 0.22,
+     "share_of_falls": 0.21651785714285715
+    },
+    {
+     "mechanism_s": 0.23,
+     "share_of_falls": 0.19866071428571427
+    },
+    {
+     "mechanism_s": 0.24,
+     "share_of_falls": 0.1875
+    },
+    {
+     "mechanism_s": 0.25,
+     "share_of_falls": 0.171875
+    },
+    {
+     "mechanism_s": 0.26,
+     "share_of_falls": 0.140625
+    },
+    {
+     "mechanism_s": 0.27,
+     "share_of_falls": 0.12946428571428573
+    },
+    {
+     "mechanism_s": 0.28,
+     "share_of_falls": 0.11830357142857142
+    },
+    {
+     "mechanism_s": 0.29,
+     "share_of_falls": 0.11383928571428571
+    },
+    {
+     "mechanism_s": 0.3,
+     "share_of_falls": 0.109375
+    },
+    {
+     "mechanism_s": 0.31,
+     "share_of_falls": 0.09821428571428571
+    },
+    {
+     "mechanism_s": 0.32,
+     "share_of_falls": 0.09598214285714286
+    },
+    {
+     "mechanism_s": 0.33,
+     "share_of_falls": 0.09151785714285714
+    },
+    {
+     "mechanism_s": 0.34,
+     "share_of_falls": 0.08705357142857142
+    },
+    {
+     "mechanism_s": 0.35,
+     "share_of_falls": 0.078125
+    },
+    {
+     "mechanism_s": 0.36,
+     "share_of_falls": 0.07142857142857142
+    },
+    {
+     "mechanism_s": 0.37,
+     "share_of_falls": 0.060267857142857144
+    },
+    {
+     "mechanism_s": 0.38,
+     "share_of_falls": 0.05133928571428571
+    },
+    {
+     "mechanism_s": 0.39,
+     "share_of_falls": 0.049107142857142856
+    },
+    {
+     "mechanism_s": 0.4,
+     "share_of_falls": 0.049107142857142856
+    },
+    {
+     "mechanism_s": 0.41,
+     "share_of_falls": 0.04241071428571429
+    },
+    {
+     "mechanism_s": 0.42,
+     "share_of_falls": 0.03794642857142857
+    },
+    {
+     "mechanism_s": 0.43,
+     "share_of_falls": 0.033482142857142856
+    },
+    {
+     "mechanism_s": 0.44,
+     "share_of_falls": 0.033482142857142856
+    },
+    {
+     "mechanism_s": 0.45,
+     "share_of_falls": 0.029017857142857144
+    },
+    {
+     "mechanism_s": 0.46,
+     "share_of_falls": 0.029017857142857144
+    },
+    {
+     "mechanism_s": 0.47,
+     "share_of_falls": 0.026785714285714284
+    },
+    {
+     "mechanism_s": 0.48,
+     "share_of_falls": 0.024553571428571428
+    },
+    {
+     "mechanism_s": 0.49,
+     "share_of_falls": 0.022321428571428572
+    },
+    {
+     "mechanism_s": 0.5,
+     "share_of_falls": 0.022321428571428572
+    },
+    {
+     "mechanism_s": 0.51,
+     "share_of_falls": 0.022321428571428572
+    },
+    {
+     "mechanism_s": 0.52,
+     "share_of_falls": 0.022321428571428572
+    },
+    {
+     "mechanism_s": 0.53,
+     "share_of_falls": 0.022321428571428572
+    },
+    {
+     "mechanism_s": 0.54,
+     "share_of_falls": 0.020089285714285716
+    },
+    {
+     "mechanism_s": 0.55,
+     "share_of_falls": 0.015625
+    },
+    {
+     "mechanism_s": 0.56,
+     "share_of_falls": 0.015625
+    },
+    {
+     "mechanism_s": 0.57,
+     "share_of_falls": 0.013392857142857142
+    },
+    {
+     "mechanism_s": 0.58,
+     "share_of_falls": 0.011160714285714286
+    },
+    {
+     "mechanism_s": 0.59,
+     "share_of_falls": 0.011160714285714286
+    },
+    {
+     "mechanism_s": 0.6,
+     "share_of_falls": 0.011160714285714286
+    }
+   ],
+   "mechanism_time_for_share": {
+    "0.5": 0.07,
+    "0.25": 0.2,
+    "0.1": 0.3
+   }
+  }
+ },
+ "rev21": {
+  "latch_s": 0.02,
+  "deploy_s": 0.5,
+  "total_s": 0.52,
+  "values": "PLACEHOLDERS (config/launcher.json)"
+ },
+ "rev3": {
+  "path_m": 2.775,
+  "speed_mps": 0.25,
+  "drive_s": 11.1,
+  "unfold_s": 1.5,
+  "staging_s": 12.6,
+  "values": "DESIGN targets (config/design_r3.json)",
+  "note": "staging happens while the person is seated, before the rise; nothing moves at fall time"
+ }
+}
