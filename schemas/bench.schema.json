@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Weighted-dummy bench log row",
+  "description": "Blank optional CSV cells are omitted. Use a common camera clock in seconds, grid coordinates in metres and peak magnitudes in g.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["test_id", "date", "test_type", "side", "spring_id", "fold_pattern"],
+  "properties": {
+    "test_id": {"$ref": "#/$defs/text"},
+    "date": {"type": "string", "format": "date"},
+    "test_type": {"enum": ["deployment", "coverage", "drop", "landing_zone"]},
+    "side": {"enum": ["left", "right"]},
+    "spring_id": {"$ref": "#/$defs/text"},
+    "fold_pattern": {"$ref": "#/$defs/text"},
+    "trigger_s": {"type": "number", "minimum": 0},
+    "flat_in_zone_s": {"type": "number", "minimum": 0},
+    "landed_in_zone": {"$ref": "#/$defs/yes_no"},
+    "x1_m": {"type": "number"}, "y1_m": {"type": "number"},
+    "x2_m": {"type": "number"}, "y2_m": {"type": "number"},
+    "x3_m": {"type": "number"}, "y3_m": {"type": "number"},
+    "x4_m": {"type": "number"}, "y4_m": {"type": "number"},
+    "drop_height_m": {"type": "number", "exclusiveMinimum": 0},
+    "bare_peak_g": {"type": "number", "exclusiveMinimum": 0},
+    "cushion_peak_g": {"type": "number", "minimum": 0},
+    "obstacle_present": {"$ref": "#/$defs/yes_no"},
+    "fired": {"$ref": "#/$defs/yes_no"},
+    "notes": {"type": "string"}
+  },
+  "$defs": {
+    "text": {"type": "string", "pattern": "\\S"},
+    "yes_no": {"enum": ["yes", "no"]},
+    "footprint": {
+      "required": ["x1_m", "y1_m", "x2_m", "y2_m", "x3_m", "y3_m", "x4_m", "y4_m"]
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"test_type": {"const": "deployment"}}},
+      "then": {
+        "required": ["trigger_s", "landed_in_zone"],
+        "if": {"properties": {"landed_in_zone": {"const": "yes"}}},
+        "then": {"required": ["flat_in_zone_s"]}
+      }
+    },
+    {
+      "if": {"properties": {"test_type": {"const": "coverage"}}},
+      "then": {"required": ["landed_in_zone"], "$ref": "#/$defs/footprint"}
+    },
+    {
+      "if": {"properties": {"test_type": {"const": "drop"}}},
+      "then": {"required": ["drop_height_m", "bare_peak_g", "cushion_peak_g"]}
+    },
+    {
+      "if": {"properties": {"test_type": {"const": "landing_zone"}}},
+      "then": {"required": ["obstacle_present", "fired"]}
+    }
+  ],
+  "dependentRequired": {"flat_in_zone_s": ["trigger_s"]}
+}
