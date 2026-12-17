@@ -2,6 +2,7 @@ import { el, C, seg, badge, fmt, isNum, LEVEL_NAMES, LEVEL_COLORS, tickIndex } f
 import { Plot } from '../plot.js';
 import { drawFrame, bounds } from '../skeleton.js';
 import { sim, real, checks, timeControl, panel, stat } from './common.js';
+import { render as renderBench } from './bench.js';
 
 export const what = `
 <p>The simulated scene puts the score to work, following proposal revision 2.1 (cushion launcher). The robot is <strong>parked in front of the chair</strong>, facing the person, outside the forward landing zone. Its two front-corner bays each hold a pre-inflated floor cushion on a spring sled.</p>
@@ -231,6 +232,7 @@ export async function render(host) {
   buildTiming();
   tc.set(11);
   host.append(timingHost);
+  await renderBench(host);
   host.append(el('p.note', 'Levels come straight from the scenario file (risk.level); the launcher state comes from robot.launcher (armed per 1 s update, trigger and placement at sensor rate). In the unsteady rise and the fall the score jumps from Monitor directly to Act at the cue: the Alert rule needs two sustained updates, and on the second one the Act rule (score above Act and fast trunk motion) is already met.'));
   host.append(await checks((c) => /robot base speed|assist mode|peak illustrative risk|launch|cushion|landing|sled|caregiver/.test(c)));
 }

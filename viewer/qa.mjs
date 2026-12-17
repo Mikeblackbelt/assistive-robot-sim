@@ -149,7 +149,9 @@ try {
     const jumpFail = [];
     for (const id of ids) {
       await page.click(`#pbar-list li[data-stage="${id}"] button`);
-      await new Promise((r) => setTimeout(r, 900));
+      // wait until smooth scrolling has settled (a fixed delay was too short for long jumps)
+      await new Promise((r) => setTimeout(r, 300));
+      await page.waitForFunction(() => new Promise((res) => { const y = scrollY; setTimeout(() => res(scrollY === y), 250); }), { timeout: 10000, polling: 300 }).catch(() => {});
       const r = await page.evaluate((id) => {
         const s = document.getElementById('stage-' + id).getBoundingClientRect();
         const bar = document.getElementById('pbar').getBoundingClientRect();

@@ -78,11 +78,14 @@ fall. It has three parts:
 ## Setup and checks
 
 - Python 3.10+ with numpy, scipy and scikit-learn. Node 18+.
+- For the labeling and bench tools: `python -m pip install 'jsonschema[format-nongpl]>=4.18'`.
 - For the QA script and the videos, run `npm install` in `video/`. That installs
   puppeteer-core, which drives a local Chrome or Edge.
 
 ```
 python tests/test_core.py             # unit tests, plain asserts
+python tests/test_labels.py           # labeling tool and agreement script
+python tests/test_bench.py            # bench-test ingest
 python scripts/export_sim.py          # regenerates viewer/data/sim_*.json; every check must PASS
 python scripts/build_code_index.py    # source for the viewer's "Show code" (after adding code refs to pipeline.json)
 node viewer/qa.mjs                    # headless browser QA of all 14 stages at 1920x1080 and 1366x768

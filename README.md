@@ -26,8 +26,12 @@ measurable is shown as TBD.
 
 ## Reproduce
 
+The labeling and bench tools need `python -m pip install 'jsonschema[format-nongpl]>=4.18'`.
+
 ```
 python tests/test_core.py                 # unit tests (numpy + scipy)
+python tests/test_labels.py               # labeling tool (needs jsonschema)
+python tests/test_bench.py                # bench-test ingest (needs jsonschema)
 python scripts/export_sim.py              # simulated streams, preprocessing, features, checks
 python scripts/build_code_index.py        # source shown by the viewer's "show code"
 ```
