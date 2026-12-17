@@ -1,0 +1,53 @@
+{
+  "label": "PRE-REGISTRATION",
+  "written": "2026-12-17, before any UP-Fall window was scored (issue #3)",
+  "dataset": "UP-Fall Detection Dataset (Martinez-Villasenor et al., Sensors 2019, doi:10.3390/s19091988): 17 participants (young adults), 11 activities x 3 trials; fetched by scripts/fetch_upfall.py",
+  "seed": 20261217,
+  "signals": {
+    "waist": "belt IMU: accelerometer (g) and gyroscope (deg/s) at the dataset's consolidated frame rate (~18 Hz)",
+    "camera": "the dataset's published optical-flow value per frame, one per camera (2 cameras). The published 20x20 grid holds the same value in all 400 cells of a frame, so this is a single motion value per camera, not a pose or silhouette model"
+  },
+  "windows": {"window_s": 1.0, "hop_s": 0.25, "min_frames": 12},
+  "features": {
+    "waist": "arsim.motion.imu_window_features (fs = the trial's median frame rate)",
+    "camera": "per camera: mean, max, min, std, last value, last minus first"
+  },
+  "labels": {
+    "positive": "windows of fall trials (activities 1-5) in which the majority of frames carry the dataset's 'falling' tag (tag == activity id)",
+    "negative": "every window of the everyday activities 6-11 (walking, standing, sitting, picking up an object, jumping, lying down)",
+    "ignored": "the other windows of fall trials (standing before, lying after): not trained on and not counted as false prompts"
+  },
+  "rows": {
+    "waist_gbm": ["waist"],
+    "camera_gbm": ["camera"],
+    "waist_camera_gbm": ["waist", "camera"]
+  },
+  "gbm": {"learning_rate": 0.05, "max_leaf_nodes": 31, "min_samples_leaf": 40, "l2_regularization": 1.0, "round_cap": 400},
+  "evaluation": {
+    "outer": "leave-one-participant-out over all 17 participants: each participant is scored once, by a model and threshold chosen without them",
+    "inner_folds": 4,
+    "inner": "participant-grouped folds over the other 16: boosting rounds = minimum mean out-of-fold log loss; the Alert threshold is tuned on the inner out-of-fold scores",
+    "same_rows_same_windows": true
+  },
+  "decision": {
+    "fa_target_alert_per_hour": 1.0,
+    "fa_target_is_placeholder": true,
+    "sustain_windows": 2,
+    "threshold_rule": "the lowest threshold whose inner out-of-fold false prompts per hour stay at or below the target (coarse quantile grid, then every distinct everyday score in the bracket where the rate crosses the target)",
+    "false_prompt": "an Alert episode (rising edge) in an everyday trial; rate per hour of everyday trials",
+    "fall_detected": "an Alert episode that starts at or after the annotated start of 'falling' in that trial (window end time); Alerts earlier in a fall trial are reported separately"
+  },
+  "timing": {
+    "onset": "first frame tagged 'falling' (dataset annotation, ~18 Hz)",
+    "impact_marker": "frame of peak belt |a| between the onset and 1.0 s after the last 'falling' frame (automatic marker, not a visible-impact mark)",
+    "reported": ["cue minus onset", "cue minus impact marker", "share of falls whose cue precedes the impact marker", "onset to impact marker per fall type (model-free)"],
+    "resolution": "frames ~55 ms; windows every 0.25 s"
+  },
+  "intervals": "Wilson 95% for proportions; exact Poisson (Garwood) 95% for false prompts per hour",
+  "smoke": "outer folds for participants 1-3 only, round cap 40, inner folds 2; smoke results are not reported",
+  "not_in_scope": [
+    "left vs right (UP-Fall's sideward falls are not split by side)",
+    "older adults (all participants are 18-24)",
+    "camera features computed from the raw video (about 170 GB for one camera; not fetched)"
+  ]
+}

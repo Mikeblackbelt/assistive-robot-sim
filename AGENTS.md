@@ -201,7 +201,10 @@ Build:
 Done when the tests pass, a synthetic example log goes end to end, and `node viewer/qa.mjs`
 still passes.
 
-### Task 3 (stretch: ask in the issue first): waist + camera row on UP-Fall
+### Task 3: waist + camera row on UP-Fall (taken over by the owner, see issue #3)
+
+The owner is doing this task: `scripts/fetch_upfall.py`, `config/train_upfall.json` (pre-registration),
+`scripts/train_upfall.py`, `jobs/train_upfall.sbatch`. The original brief is kept below for reference.
 
 Revision 2.1 cites UP-Fall (belt IMU and cameras) for the camera comparison. This would
 fill the "waist + camera" ablation row, which is TBD.

@@ -140,6 +140,29 @@ def test_v2_helpers():
     assert C[:, 1].tolist() == [0.0, 2.0, 0.0, 1.0]   # change since the window 1 s earlier, same trial only
 
 
+def test_upfall_helpers():
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
+    import train_upfall as U
+    te = np.arange(1.0, 3.0, 0.25)
+    s = np.array([0.1, 0.9, 0.9, 0.9, 0.2, 0.9, 0.9, 0.1])
+    assert U.alert_onsets(te, s, 0.5, 2).tolist() == [1.5, 2.5]          # two episodes, each after 2 windows
+    t = np.arange(0, 3.0, 0.05)
+    tag = np.where((t >= 1.0) & (t < 1.6), 4, 7)
+    acc = np.zeros((len(t), 3)); acc[:, 2] = 1.0; acc[np.argmin(np.abs(t - 1.8)), 2] = 4.0
+    ev = U.trial_events(t, tag, acc, 4)
+    assert abs(ev["onset_s"] - 1.0) < 1e-9 and abs(ev["impact_s"] - 1.8) < 1e-9
+    assert U.trial_events(t, tag, acc, 6) is None                          # everyday activity: no fall events
+    # threshold: everyday trial 0 (1 h) has one high run at 0.8; the fall trial 1 peaks at 0.9
+    series = {0: (te, np.array([0.1, 0.8, 0.8, 0.1, 0.1, 0.1, 0.1, 0.1])), 1: (te, s)}
+    act, dur, events = {0: 6, 1: 4}, {0: 3600.0, 1: 10.0}, {1: dict(onset_s=1.0, impact_s=2.0)}
+    thr, _ = U.tune_threshold(series, 2, act, events, dur, 0.5)
+    assert thr > 0.8                                                        # 0 false prompts per hour <= 0.5
+    d = U.decide(series, thr, 2, act, events, dur)
+    assert d["false_prompts"] == 0 and d["detected"] == {1: True}
+    c = U.camera_features(np.array([[1.0, 5.0], [3.0, 2.0]]))
+    assert c["cam1_max"] == 3.0 and c["cam2_delta"] == -3.0
+
+
 if __name__ == "__main__":
     fails = 0
     for name, fn in list(globals().items()):
