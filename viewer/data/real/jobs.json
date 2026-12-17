@@ -29,7 +29,7 @@
   {
    "id": "109481",
    "name": "arsim-prep",
-   "kind": "preprocessing (full run)",
+   "kind": "preprocessing",
    "status": "COMPLETED",
    "elapsed": "00:01:45",
    "exit_code": "0:0",
@@ -109,6 +109,66 @@
    "cpus": 8,
    "gpus": 0,
    "requested": "billing=8,cpu=8,mem=24G,node=1"
+  },
+  {
+   "id": "109836",
+   "name": "arsim-v3",
+   "kind": "training + evaluation (small run)",
+   "status": "COMPLETED",
+   "elapsed": "00:03:08",
+   "exit_code": "0:0",
+   "partition": "partnsf",
+   "cpus": 8,
+   "gpus": 0,
+   "requested": "billing=8,cpu=8,mem=32G,node=1"
+  },
+  {
+   "id": "109837",
+   "name": "arsim-v3",
+   "kind": "training + evaluation (full run)",
+   "status": "COMPLETED",
+   "elapsed": "00:19:22",
+   "exit_code": "0:0",
+   "partition": "partnsf",
+   "cpus": 8,
+   "gpus": 0,
+   "requested": "billing=8,cpu=8,mem=32G,node=1"
+  },
+  {
+   "id": "109842",
+   "name": "arsim-upfall",
+   "kind": "training + evaluation (small run)",
+   "status": "COMPLETED",
+   "elapsed": "00:01:49",
+   "exit_code": "0:0",
+   "partition": "partnsf",
+   "cpus": 8,
+   "gpus": 0,
+   "requested": "billing=8,cpu=8,mem=12G,node=1"
+  },
+  {
+   "id": "109843",
+   "name": "arsim-upfall",
+   "kind": "training + evaluation (full run)",
+   "status": "COMPLETED",
+   "elapsed": "00:17:11",
+   "exit_code": "0:0",
+   "partition": "partnsf",
+   "cpus": 8,
+   "gpus": 0,
+   "requested": "billing=8,cpu=8,mem=12G,node=1"
+  },
+  {
+   "id": "109844",
+   "name": "arsim-v3",
+   "kind": "training + evaluation (full run)",
+   "status": "COMPLETED",
+   "elapsed": "00:00:52",
+   "exit_code": "0:0",
+   "partition": "partnsf",
+   "cpus": 8,
+   "gpus": 0,
+   "requested": "billing=8,cpu=8,mem=32G,node=1"
   }
  ]
 }

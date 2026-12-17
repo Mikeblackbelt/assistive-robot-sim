@@ -1,0 +1,57 @@
+{"t": 0.001, "event": "run_start"}
+{"t": 83.801, "event": "windows", "n": 63816, "positive": 1845, "negative": 54671, "ignored": 7300, "falls_with_events": 255}
+{"t": 101.693, "event": "outer_fold", "row": "waist_gbm", "participant": 1, "rounds": 400, "threshold": 0.9990726661949024, "search": "refined", "falls": 15, "detected": 11, "false_prompts": 0}
+{"t": 119.573, "event": "outer_fold", "row": "waist_gbm", "participant": 2, "rounds": 400, "threshold": 0.9988345995170522, "search": "refined", "falls": 15, "detected": 2, "false_prompts": 0}
+{"t": 137.339, "event": "outer_fold", "row": "waist_gbm", "participant": 3, "rounds": 400, "threshold": 0.9988345995170522, "search": "refined", "falls": 15, "detected": 8, "false_prompts": 0}
+{"t": 155.125, "event": "outer_fold", "row": "waist_gbm", "participant": 4, "rounds": 400, "threshold": 0.9964400673404555, "search": "refined", "falls": 15, "detected": 12, "false_prompts": 3}
+{"t": 172.829, "event": "outer_fold", "row": "waist_gbm", "participant": 5, "rounds": 400, "threshold": 0.9986437089238162, "search": "refined", "falls": 15, "detected": 1, "false_prompts": 0}
+{"t": 190.723, "event": "outer_fold", "row": "waist_gbm", "participant": 6, "rounds": 400, "threshold": 0.9981882731615185, "search": "refined", "falls": 15, "detected": 3, "false_prompts": 0}
+{"t": 208.67, "event": "outer_fold", "row": "waist_gbm", "participant": 7, "rounds": 400, "threshold": 0.9987106431323041, "search": "refined", "falls": 15, "detected": 4, "false_prompts": 0}
+{"t": 226.44, "event": "outer_fold", "row": "waist_gbm", "participant": 8, "rounds": 400, "threshold": 0.998742640627871, "search": "refined", "falls": 15, "detected": 8, "false_prompts": 0}
+{"t": 244.275, "event": "outer_fold", "row": "waist_gbm", "participant": 9, "rounds": 399, "threshold": 0.9982431008152461, "search": "refined", "falls": 15, "detected": 12, "false_prompts": 0}
+{"t": 262.005, "event": "outer_fold", "row": "waist_gbm", "participant": 10, "rounds": 400, "threshold": 0.9979335987682211, "search": "refined", "falls": 15, "detected": 6, "false_prompts": 0}
+{"t": 279.743, "event": "outer_fold", "row": "waist_gbm", "participant": 11, "rounds": 400, "threshold": 0.9969105509805628, "search": "grid", "falls": 15, "detected": 12, "false_prompts": 0}
+{"t": 297.55, "event": "outer_fold", "row": "waist_gbm", "participant": 12, "rounds": 400, "threshold": 0.9987430313018169, "search": "refined", "falls": 15, "detected": 1, "false_prompts": 0}
+{"t": 315.313, "event": "outer_fold", "row": "waist_gbm", "participant": 13, "rounds": 400, "threshold": 0.9976623035889248, "search": "grid", "falls": 15, "detected": 10, "false_prompts": 0}
+{"t": 333.042, "event": "outer_fold", "row": "waist_gbm", "participant": 14, "rounds": 400, "threshold": 0.9986567329078041, "search": "refined", "falls": 15, "detected": 5, "false_prompts": 0}
+{"t": 350.798, "event": "outer_fold", "row": "waist_gbm", "participant": 15, "rounds": 400, "threshold": 0.999263935638572, "search": "refined", "falls": 15, "detected": 3, "false_prompts": 0}
+{"t": 368.473, "event": "outer_fold", "row": "waist_gbm", "participant": 16, "rounds": 397, "threshold": 0.9991889095812656, "search": "grid", "falls": 15, "detected": 2, "false_prompts": 0}
+{"t": 386.134, "event": "outer_fold", "row": "waist_gbm", "participant": 17, "rounds": 398, "threshold": 0.9992396186156457, "search": "grid", "falls": 15, "detected": 3, "false_prompts": 0}
+{"t": 386.146, "event": "row_done", "row": "waist_gbm", "sensitivity": 0.403921568627451, "fa_per_h": 0.766693678662751, "auroc": 0.9847428314600681}
+{"t": 403.888, "event": "outer_fold", "row": "camera_gbm", "participant": 1, "rounds": 400, "threshold": 0.9783025619516248, "search": "refined", "falls": 15, "detected": 0, "false_prompts": 0}
+{"t": 421.529, "event": "outer_fold", "row": "camera_gbm", "participant": 2, "rounds": 400, "threshold": 0.9763744008656975, "search": "grid", "falls": 15, "detected": 1, "false_prompts": 0}
+{"t": 439.281, "event": "outer_fold", "row": "camera_gbm", "participant": 3, "rounds": 400, "threshold": 0.9749465992925165, "search": "refined", "falls": 15, "detected": 5, "false_prompts": 0}
+{"t": 456.944, "event": "outer_fold", "row": "camera_gbm", "participant": 4, "rounds": 400, "threshold": 0.9721829116684982, "search": "refined", "falls": 15, "detected": 7, "false_prompts": 3}
+{"t": 474.638, "event": "outer_fold", "row": "camera_gbm", "participant": 5, "rounds": 400, "threshold": 0.9836420201180063, "search": "refined", "falls": 15, "detected": 2, "false_prompts": 0}
+{"t": 492.418, "event": "outer_fold", "row": "camera_gbm", "participant": 6, "rounds": 400, "threshold": 0.9740634473477207, "search": "refined", "falls": 15, "detected": 1, "false_prompts": 0}
+{"t": 510.316, "event": "outer_fold", "row": "camera_gbm", "participant": 7, "rounds": 400, "threshold": 0.9767665486317837, "search": "refined", "falls": 15, "detected": 2, "false_prompts": 1}
+{"t": 528.117, "event": "outer_fold", "row": "camera_gbm", "participant": 8, "rounds": 400, "threshold": 0.976574397634204, "search": "refined", "falls": 15, "detected": 0, "false_prompts": 0}
+{"t": 545.817, "event": "outer_fold", "row": "camera_gbm", "participant": 9, "rounds": 400, "threshold": 0.976397383912285, "search": "refined", "falls": 15, "detected": 5, "false_prompts": 0}
+{"t": 563.513, "event": "outer_fold", "row": "camera_gbm", "participant": 10, "rounds": 400, "threshold": 0.9721167693680214, "search": "grid", "falls": 15, "detected": 3, "false_prompts": 0}
+{"t": 581.303, "event": "outer_fold", "row": "camera_gbm", "participant": 11, "rounds": 400, "threshold": 0.9730537758105579, "search": "refined", "falls": 15, "detected": 0, "false_prompts": 0}
+{"t": 598.986, "event": "outer_fold", "row": "camera_gbm", "participant": 12, "rounds": 400, "threshold": 0.9716800610424086, "search": "refined", "falls": 15, "detected": 2, "false_prompts": 0}
+{"t": 616.724, "event": "outer_fold", "row": "camera_gbm", "participant": 13, "rounds": 400, "threshold": 0.9775134740560496, "search": "refined", "falls": 15, "detected": 0, "false_prompts": 0}
+{"t": 634.462, "event": "outer_fold", "row": "camera_gbm", "participant": 14, "rounds": 400, "threshold": 0.9819063818073823, "search": "grid", "falls": 15, "detected": 0, "false_prompts": 0}
+{"t": 652.26, "event": "outer_fold", "row": "camera_gbm", "participant": 15, "rounds": 400, "threshold": 0.9738785740084656, "search": "grid", "falls": 15, "detected": 6, "false_prompts": 1}
+{"t": 670.018, "event": "outer_fold", "row": "camera_gbm", "participant": 16, "rounds": 400, "threshold": 0.9754700491591399, "search": "refined", "falls": 15, "detected": 1, "false_prompts": 0}
+{"t": 687.92, "event": "outer_fold", "row": "camera_gbm", "participant": 17, "rounds": 400, "threshold": 0.9777590993268351, "search": "refined", "falls": 15, "detected": 0, "false_prompts": 0}
+{"t": 687.933, "event": "row_done", "row": "camera_gbm", "sensitivity": 0.13725490196078433, "fa_per_h": 1.2778227977712515, "auroc": 0.8826763335585287}
+{"t": 707.534, "event": "outer_fold", "row": "waist_camera_gbm", "participant": 1, "rounds": 354, "threshold": 0.9980827706257122, "search": "grid", "falls": 15, "detected": 13, "false_prompts": 0}
+{"t": 727.25, "event": "outer_fold", "row": "waist_camera_gbm", "participant": 2, "rounds": 353, "threshold": 0.9983758069736797, "search": "refined", "falls": 15, "detected": 7, "false_prompts": 0}
+{"t": 746.8, "event": "outer_fold", "row": "waist_camera_gbm", "participant": 3, "rounds": 353, "threshold": 0.9978186858161462, "search": "refined", "falls": 15, "detected": 11, "false_prompts": 0}
+{"t": 767.008, "event": "outer_fold", "row": "waist_camera_gbm", "participant": 4, "rounds": 379, "threshold": 0.9989386042149022, "search": "grid", "falls": 15, "detected": 12, "false_prompts": 0}
+{"t": 787.353, "event": "outer_fold", "row": "waist_camera_gbm", "participant": 5, "rounds": 389, "threshold": 0.9970532886832654, "search": "grid", "falls": 15, "detected": 5, "false_prompts": 0}
+{"t": 807.961, "event": "outer_fold", "row": "waist_camera_gbm", "participant": 6, "rounds": 397, "threshold": 0.9988246222422723, "search": "refined", "falls": 15, "detected": 3, "false_prompts": 0}
+{"t": 828.443, "event": "outer_fold", "row": "waist_camera_gbm", "participant": 7, "rounds": 390, "threshold": 0.999055528669571, "search": "refined", "falls": 15, "detected": 7, "false_prompts": 0}
+{"t": 848.567, "event": "outer_fold", "row": "waist_camera_gbm", "participant": 8, "rounds": 371, "threshold": 0.9991897637554178, "search": "refined", "falls": 15, "detected": 10, "false_prompts": 0}
+{"t": 868.47, "event": "outer_fold", "row": "waist_camera_gbm", "participant": 9, "rounds": 362, "threshold": 0.9982029549141447, "search": "grid", "falls": 15, "detected": 13, "false_prompts": 0}
+{"t": 888.891, "event": "outer_fold", "row": "waist_camera_gbm", "participant": 10, "rounds": 389, "threshold": 0.9985301134834615, "search": "refined", "falls": 15, "detected": 11, "false_prompts": 1}
+{"t": 908.355, "event": "outer_fold", "row": "waist_camera_gbm", "participant": 11, "rounds": 350, "threshold": 0.9987279582020118, "search": "refined", "falls": 15, "detected": 12, "false_prompts": 0}
+{"t": 928.743, "event": "outer_fold", "row": "waist_camera_gbm", "participant": 12, "rounds": 389, "threshold": 0.9984888816450405, "search": "refined", "falls": 15, "detected": 10, "false_prompts": 0}
+{"t": 949.114, "event": "outer_fold", "row": "waist_camera_gbm", "participant": 13, "rounds": 393, "threshold": 0.9988261292438171, "search": "refined", "falls": 15, "detected": 8, "false_prompts": 0}
+{"t": 969.557, "event": "outer_fold", "row": "waist_camera_gbm", "participant": 14, "rounds": 392, "threshold": 0.9981694364156232, "search": "refined", "falls": 15, "detected": 12, "false_prompts": 0}
+{"t": 989.966, "event": "outer_fold", "row": "waist_camera_gbm", "participant": 15, "rounds": 392, "threshold": 0.9969391475389375, "search": "refined", "falls": 15, "detected": 13, "false_prompts": 1}
+{"t": 1010.237, "event": "outer_fold", "row": "waist_camera_gbm", "participant": 16, "rounds": 386, "threshold": 0.9996796104311988, "search": "grid", "falls": 15, "detected": 3, "false_prompts": 0}
+{"t": 1030.091, "event": "outer_fold", "row": "waist_camera_gbm", "participant": 17, "rounds": 355, "threshold": 0.998023700094911, "search": "grid", "falls": 15, "detected": 4, "false_prompts": 0}
+{"t": 1030.104, "event": "row_done", "row": "waist_camera_gbm", "sensitivity": 0.6039215686274509, "fa_per_h": 0.5111291191085006, "auroc": 0.9920690006775688}
+{"t": 1030.11, "event": "run_end", "status": "completed"}

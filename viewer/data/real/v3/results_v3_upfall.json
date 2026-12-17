@@ -1,0 +1,988 @@
+{
+ "label": "RECORDED",
+ "dataset": "UP-Fall",
+ "note": "leave-one-participant-out; forward = activities 1-2, backward = 3, lateral = 4",
+ "n_samples": 1331,
+ "n_participants": 17,
+ "model": {
+  "learning_rate": 0.05,
+  "max_iter": 200,
+  "max_leaf_nodes": 15,
+  "min_samples_leaf": 5,
+  "l2_regularization": 1.0
+ },
+ "rows": {
+  "waist": {
+   "-1.0s": {
+    "n": 145,
+    "accuracy": 0.5241379310344828,
+    "accuracy_ci95_wilson": [
+     0.44328019271709546,
+     0.6037497145107875
+    ],
+    "accuracy_ci95_participant_bootstrap": [
+     0.41557216368537125,
+     0.6299266530039909
+    ],
+    "balanced_accuracy": 0.4607675438596492,
+    "recall": {
+     "forward": 0.68,
+     "backward": 0.42105263157894735,
+     "lateral": 0.28125
+    },
+    "lateral_precision": 0.2727272727272727,
+    "lateral_recall": 0.28125,
+    "lateral_vs_not_accuracy": 0.6758620689655173,
+    "majority_class": "most common in the training participants of each fold",
+    "majority_baseline_accuracy": 0.5172413793103449,
+    "confusion": [
+     [
+      51,
+      7,
+      17
+     ],
+     [
+      15,
+      16,
+      7
+     ],
+     [
+      20,
+      3,
+      9
+     ]
+    ],
+    "classes": [
+     "forward",
+     "backward",
+     "lateral"
+    ],
+    "n_participants": 17
+   },
+   "-0.7s": {
+    "n": 185,
+    "accuracy": 0.5405405405405406,
+    "accuracy_ci95_wilson": [
+     0.46863275133852766,
+     0.6107989586984223
+    ],
+    "accuracy_ci95_participant_bootstrap": [
+     0.43404761904761907,
+     0.6483630952380952
+    ],
+    "balanced_accuracy": 0.4957611832611833,
+    "recall": {
+     "forward": 0.7045454545454546,
+     "backward": 0.42857142857142855,
+     "lateral": 0.3541666666666667
+    },
+    "lateral_precision": 0.40476190476190477,
+    "lateral_recall": 0.3541666666666667,
+    "lateral_vs_not_accuracy": 0.6972972972972973,
+    "majority_class": "most common in the training participants of each fold",
+    "majority_baseline_accuracy": 0.4756756756756757,
+    "confusion": [
+     [
+      62,
+      9,
+      17
+     ],
+     [
+      20,
+      21,
+      8
+     ],
+     [
+      22,
+      9,
+      17
+     ]
+    ],
+    "classes": [
+     "forward",
+     "backward",
+     "lateral"
+    ],
+    "n_participants": 17
+   },
+   "-0.5s": {
+    "n": 196,
+    "accuracy": 0.5357142857142857,
+    "accuracy_ci95_wilson": [
+     0.46587875550092717,
+     0.6041767779335108
+    ],
+    "accuracy_ci95_participant_bootstrap": [
+     0.46765493186242696,
+     0.6157635467980296
+    ],
+    "balanced_accuracy": 0.46303736271140755,
+    "recall": {
+     "forward": 0.7628865979381443,
+     "backward": 0.3137254901960784,
+     "lateral": 0.3125
+    },
+    "lateral_precision": 0.3409090909090909,
+    "lateral_recall": 0.3125,
+    "lateral_vs_not_accuracy": 0.6836734693877551,
+    "majority_class": "most common in the training participants of each fold",
+    "majority_baseline_accuracy": 0.49489795918367346,
+    "confusion": [
+     [
+      74,
+      9,
+      14
+     ],
+     [
+      20,
+      16,
+      15
+     ],
+     [
+      26,
+      7,
+      15
+     ]
+    ],
+    "classes": [
+     "forward",
+     "backward",
+     "lateral"
+    ],
+    "n_participants": 17
+   },
+   "-0.3s": {
+    "n": 200,
+    "accuracy": 0.57,
+    "accuracy_ci95_wilson": [
+     0.5007048776415268,
+     0.6366567766656557
+    ],
+    "accuracy_ci95_participant_bootstrap": [
+     0.4789194970184081,
+     0.6568627450980392
+    ],
+    "balanced_accuracy": 0.5203788181939443,
+    "recall": {
+     "forward": 0.72,
+     "backward": 0.39215686274509803,
+     "lateral": 0.4489795918367347
+    },
+    "lateral_precision": 0.44,
+    "lateral_recall": 0.4489795918367347,
+    "lateral_vs_not_accuracy": 0.725,
+    "majority_class": "most common in the training participants of each fold",
+    "majority_baseline_accuracy": 0.5,
+    "confusion": [
+     [
+      72,
+      10,
+      18
+     ],
+     [
+      21,
+      20,
+      10
+     ],
+     [
+      19,
+      8,
+      22
+     ]
+    ],
+    "classes": [
+     "forward",
+     "backward",
+     "lateral"
+    ],
+    "n_participants": 17
+   },
+   "-0.2s": {
+    "n": 201,
+    "accuracy": 0.6368159203980099,
+    "accuracy_ci95_wilson": [
+     0.5683420576401774,
+     0.7001582758208516
+    ],
+    "accuracy_ci95_participant_bootstrap": [
+     0.5572139303482587,
+     0.7135678391959799
+    ],
+    "balanced_accuracy": 0.6116400355521746,
+    "recall": {
+     "forward": 0.7128712871287128,
+     "backward": 0.5098039215686274,
+     "lateral": 0.6122448979591837
+    },
+    "lateral_precision": 0.5769230769230769,
+    "lateral_recall": 0.6122448979591837,
+    "lateral_vs_not_accuracy": 0.7960199004975125,
+    "majority_class": "most common in the training participants of each fold",
+    "majority_baseline_accuracy": 0.5024875621890548,
+    "confusion": [
+     [
+      72,
+      18,
+      11
+     ],
+     [
+      14,
+      26,
+      11
+     ],
+     [
+      12,
+      7,
+      30
+     ]
+    ],
+    "classes": [
+     "forward",
+     "backward",
+     "lateral"
+    ],
+    "n_participants": 17
+   },
+   "-0.1s": {
+    "n": 202,
+    "accuracy": 0.6881188118811881,
+    "accuracy_ci95_wilson": [
+     0.6212247483333032,
+     0.7479914456998075
+    ],
+    "accuracy_ci95_participant_bootstrap": [
+     0.5882352941176471,
+     0.7860961282695432
+    ],
+    "balanced_accuracy": 0.6583299986661332,
+    "recall": {
+     "forward": 0.7745098039215687,
+     "backward": 0.5882352941176471,
+     "lateral": 0.6122448979591837
+    },
+    "lateral_precision": 0.6382978723404256,
+    "lateral_recall": 0.6122448979591837,
+    "lateral_vs_not_accuracy": 0.8217821782178217,
+    "majority_class": "most common in the training participants of each fold",
+    "majority_baseline_accuracy": 0.504950495049505,
+    "confusion": [
+     [
+      79,
+      16,
+      7
+     ],
+     [
+      11,
+      30,
+      10
+     ],
+     [
+      9,
+      10,
+      30
+     ]
+    ],
+    "classes": [
+     "forward",
+     "backward",
+     "lateral"
+    ],
+    "n_participants": 17
+   },
+   "+0.0s": {
+    "n": 202,
+    "accuracy": 0.7722772277227723,
+    "accuracy_ci95_wilson": [
+     0.7096819908707923,
+     0.8247098689139734
+    ],
+    "accuracy_ci95_participant_bootstrap": [
+     0.6865671641791045,
+     0.8480392156862745
+    ],
+    "balanced_accuracy": 0.7264239028944912,
+    "recall": {
+     "forward": 0.9019607843137255,
+     "backward": 0.7058823529411765,
+     "lateral": 0.5714285714285714
+    },
+    "lateral_precision": 0.7368421052631579,
+    "lateral_recall": 0.5714285714285714,
+    "lateral_vs_not_accuracy": 0.8465346534653465,
+    "majority_class": "most common in the training participants of each fold",
+    "majority_baseline_accuracy": 0.504950495049505,
+    "confusion": [
+     [
+      92,
+      8,
+      2
+     ],
+     [
+      7,
+      36,
+      8
+     ],
+     [
+      7,
+      14,
+      28
+     ]
+    ],
+    "classes": [
+     "forward",
+     "backward",
+     "lateral"
+    ],
+    "n_participants": 17
+   }
+  },
+  "waist+camera": {
+   "-1.0s": {
+    "n": 145,
+    "accuracy": 0.5448275862068965,
+    "accuracy_ci95_wilson": [
+     0.4636597472812892,
+     0.6236815089990647
+    ],
+    "accuracy_ci95_participant_bootstrap": [
+     0.43311616436228056,
+     0.6428874092009684
+    ],
+    "balanced_accuracy": 0.48171783625730996,
+    "recall": {
+     "forward": 0.7066666666666667,
+     "backward": 0.39473684210526316,
+     "lateral": 0.34375
+    },
+    "lateral_precision": 0.4230769230769231,
+    "lateral_recall": 0.34375,
+    "lateral_vs_not_accuracy": 0.7517241379310344,
+    "majority_class": "most common in the training participants of each fold",
+    "majority_baseline_accuracy": 0.5172413793103449,
+    "confusion": [
+     [
+      53,
+      13,
+      9
+     ],
+     [
+      17,
+      15,
+      6
+     ],
+     [
+      17,
+      4,
+      11
+     ]
+    ],
+    "classes": [
+     "forward",
+     "backward",
+     "lateral"
+    ],
+    "n_participants": 17
+   },
+   "-0.7s": {
+    "n": 185,
+    "accuracy": 0.5351351351351351,
+    "accuracy_ci95_wilson": [
+     0.463279986619061,
+     0.6055608287462956
+    ],
+    "accuracy_ci95_participant_bootstrap": [
+     0.4482758620689655,
+     0.6228756019261636
+    ],
+    "balanced_accuracy": 0.4829287775716347,
+    "recall": {
+     "forward": 0.7272727272727273,
+     "backward": 0.3673469387755102,
+     "lateral": 0.3541666666666667
+    },
+    "lateral_precision": 0.425,
+    "lateral_recall": 0.3541666666666667,
+    "lateral_vs_not_accuracy": 0.7081081081081081,
+    "majority_class": "most common in the training participants of each fold",
+    "majority_baseline_accuracy": 0.4756756756756757,
+    "confusion": [
+     [
+      64,
+      10,
+      14
+     ],
+     [
+      22,
+      18,
+      9
+     ],
+     [
+      21,
+      10,
+      17
+     ]
+    ],
+    "classes": [
+     "forward",
+     "backward",
+     "lateral"
+    ],
+    "n_participants": 17
+   },
+   "-0.5s": {
+    "n": 196,
+    "accuracy": 0.5357142857142857,
+    "accuracy_ci95_wilson": [
+     0.46587875550092717,
+     0.6041767779335108
+    ],
+    "accuracy_ci95_participant_bootstrap": [
+     0.4720740596121307,
+     0.6030170180800911
+    ],
+    "balanced_accuracy": 0.4735614176942254,
+    "recall": {
+     "forward": 0.7319587628865979,
+     "backward": 0.3137254901960784,
+     "lateral": 0.375
+    },
+    "lateral_precision": 0.375,
+    "lateral_recall": 0.375,
+    "lateral_vs_not_accuracy": 0.6938775510204082,
+    "majority_class": "most common in the training participants of each fold",
+    "majority_baseline_accuracy": 0.49489795918367346,
+    "confusion": [
+     [
+      71,
+      9,
+      17
+     ],
+     [
+      22,
+      16,
+      13
+     ],
+     [
+      20,
+      10,
+      18
+     ]
+    ],
+    "classes": [
+     "forward",
+     "backward",
+     "lateral"
+    ],
+    "n_participants": 17
+   },
+   "-0.3s": {
+    "n": 200,
+    "accuracy": 0.585,
+    "accuracy_ci95_wilson": [
+     0.5157391490134403,
+     0.6510571455024242
+    ],
+    "accuracy_ci95_participant_bootstrap": [
+     0.5076923076923077,
+     0.6650246305418719
+    ],
+    "balanced_accuracy": 0.5335814325730293,
+    "recall": {
+     "forward": 0.74,
+     "backward": 0.4117647058823529,
+     "lateral": 0.4489795918367347
+    },
+    "lateral_precision": 0.4888888888888889,
+    "lateral_recall": 0.4489795918367347,
+    "lateral_vs_not_accuracy": 0.75,
+    "majority_class": "most common in the training participants of each fold",
+    "majority_baseline_accuracy": 0.5,
+    "confusion": [
+     [
+      74,
+      7,
+      19
+     ],
+     [
+      26,
+      21,
+      4
+     ],
+     [
+      18,
+      9,
+      22
+     ]
+    ],
+    "classes": [
+     "forward",
+     "backward",
+     "lateral"
+    ],
+    "n_participants": 17
+   },
+   "-0.2s": {
+    "n": 201,
+    "accuracy": 0.6169154228855721,
+    "accuracy_ci95_wilson": [
+     0.5481135932662352,
+     0.6813321462368257
+    ],
+    "accuracy_ci95_participant_bootstrap": [
+     0.5589705882352941,
+     0.6818181818181818
+    ],
+    "balanced_accuracy": 0.5787582359676544,
+    "recall": {
+     "forward": 0.7326732673267327,
+     "backward": 0.4117647058823529,
+     "lateral": 0.5918367346938775
+    },
+    "lateral_precision": 0.6041666666666666,
+    "lateral_recall": 0.5918367346938775,
+    "lateral_vs_not_accuracy": 0.8059701492537313,
+    "majority_class": "most common in the training participants of each fold",
+    "majority_baseline_accuracy": 0.5024875621890548,
+    "confusion": [
+     [
+      74,
+      16,
+      11
+     ],
+     [
+      22,
+      21,
+      8
+     ],
+     [
+      12,
+      8,
+      29
+     ]
+    ],
+    "classes": [
+     "forward",
+     "backward",
+     "lateral"
+    ],
+    "n_participants": 17
+   },
+   "-0.1s": {
+    "n": 202,
+    "accuracy": 0.7227722772277227,
+    "accuracy_ci95_wilson": [
+     0.6573230878307681,
+     0.7799066156294947
+    ],
+    "accuracy_ci95_participant_bootstrap": [
+     0.6482043301082527,
+     0.7970546993122957
+    ],
+    "balanced_accuracy": 0.6915432839802587,
+    "recall": {
+     "forward": 0.8137254901960784,
+     "backward": 0.6078431372549019,
+     "lateral": 0.6530612244897959
+    },
+    "lateral_precision": 0.6666666666666666,
+    "lateral_recall": 0.6530612244897959,
+    "lateral_vs_not_accuracy": 0.8366336633663366,
+    "majority_class": "most common in the training participants of each fold",
+    "majority_baseline_accuracy": 0.504950495049505,
+    "confusion": [
+     [
+      83,
+      10,
+      9
+     ],
+     [
+      13,
+      31,
+      7
+     ],
+     [
+      11,
+      6,
+      32
+     ]
+    ],
+    "classes": [
+     "forward",
+     "backward",
+     "lateral"
+    ],
+    "n_participants": 17
+   },
+   "+0.0s": {
+    "n": 202,
+    "accuracy": 0.8118811881188119,
+    "accuracy_ci95_wilson": [
+     0.7523564130708715,
+     0.8597651717734967
+    ],
+    "accuracy_ci95_participant_bootstrap": [
+     0.7227585258525853,
+     0.8900136815920398
+    ],
+    "balanced_accuracy": 0.7765106042416966,
+    "recall": {
+     "forward": 0.9117647058823529,
+     "backward": 0.7647058823529411,
+     "lateral": 0.6530612244897959
+    },
+    "lateral_precision": 0.7441860465116279,
+    "lateral_recall": 0.6530612244897959,
+    "lateral_vs_not_accuracy": 0.8613861386138614,
+    "majority_class": "most common in the training participants of each fold",
+    "majority_baseline_accuracy": 0.504950495049505,
+    "confusion": [
+     [
+      93,
+      5,
+      4
+     ],
+     [
+      5,
+      39,
+      7
+     ],
+     [
+      8,
+      9,
+      32
+     ]
+    ],
+    "classes": [
+     "forward",
+     "backward",
+     "lateral"
+    ],
+    "n_participants": 17
+   }
+  },
+  "camera": {
+   "-1.0s": {
+    "n": 145,
+    "accuracy": 0.4482758620689655,
+    "accuracy_ci95_wilson": [
+     0.36970462483994415,
+     0.5295170025288782
+    ],
+    "accuracy_ci95_participant_bootstrap": [
+     0.3885256034193765,
+     0.5102112173540745
+    ],
+    "balanced_accuracy": 0.3982894736842106,
+    "recall": {
+     "forward": 0.56,
+     "backward": 0.4473684210526316,
+     "lateral": 0.1875
+    },
+    "lateral_precision": 0.17142857142857143,
+    "lateral_recall": 0.1875,
+    "lateral_vs_not_accuracy": 0.6206896551724138,
+    "majority_class": "most common in the training participants of each fold",
+    "majority_baseline_accuracy": 0.5172413793103449,
+    "confusion": [
+     [
+      42,
+      14,
+      19
+     ],
+     [
+      11,
+      17,
+      10
+     ],
+     [
+      9,
+      17,
+      6
+     ]
+    ],
+    "classes": [
+     "forward",
+     "backward",
+     "lateral"
+    ],
+    "n_participants": 17
+   },
+   "-0.7s": {
+    "n": 185,
+    "accuracy": 0.41081081081081083,
+    "accuracy_ci95_wilson": [
+     0.3424322720249687,
+     0.48281796589374154
+    ],
+    "accuracy_ci95_participant_bootstrap": [
+     0.3507853403141361,
+     0.4725274725274725
+    ],
+    "balanced_accuracy": 0.37442022263450836,
+    "recall": {
+     "forward": 0.5454545454545454,
+     "backward": 0.2653061224489796,
+     "lateral": 0.3125
+    },
+    "lateral_precision": 0.3409090909090909,
+    "lateral_recall": 0.3125,
+    "lateral_vs_not_accuracy": 0.6648648648648648,
+    "majority_class": "most common in the training participants of each fold",
+    "majority_baseline_accuracy": 0.4756756756756757,
+    "confusion": [
+     [
+      48,
+      27,
+      13
+     ],
+     [
+      20,
+      13,
+      16
+     ],
+     [
+      14,
+      19,
+      15
+     ]
+    ],
+    "classes": [
+     "forward",
+     "backward",
+     "lateral"
+    ],
+    "n_participants": 17
+   },
+   "-0.5s": {
+    "n": 196,
+    "accuracy": 0.413265306122449,
+    "accuracy_ci95_wilson": [
+     0.3466405215129304,
+     0.4832246115748631
+    ],
+    "accuracy_ci95_participant_bootstrap": [
+     0.3366426203180853,
+     0.489798495155638
+    ],
+    "balanced_accuracy": 0.3747725894481504,
+    "recall": {
+     "forward": 0.5360824742268041,
+     "backward": 0.2549019607843137,
+     "lateral": 0.3333333333333333
+    },
+    "lateral_precision": 0.32,
+    "lateral_recall": 0.3333333333333333,
+    "lateral_vs_not_accuracy": 0.6632653061224489,
+    "majority_class": "most common in the training participants of each fold",
+    "majority_baseline_accuracy": 0.49489795918367346,
+    "confusion": [
+     [
+      52,
+      27,
+      18
+     ],
+     [
+      22,
+      13,
+      16
+     ],
+     [
+      16,
+      16,
+      16
+     ]
+    ],
+    "classes": [
+     "forward",
+     "backward",
+     "lateral"
+    ],
+    "n_participants": 17
+   },
+   "-0.3s": {
+    "n": 200,
+    "accuracy": 0.43,
+    "accuracy_ci95_wilson": [
+     0.36334322333434416,
+     0.4992951223584731
+    ],
+    "accuracy_ci95_participant_bootstrap": [
+     0.3768844221105528,
+     0.4875652525549592
+    ],
+    "balanced_accuracy": 0.39688808856876084,
+    "recall": {
+     "forward": 0.53,
+     "backward": 0.3137254901960784,
+     "lateral": 0.3469387755102041
+    },
+    "lateral_precision": 0.3469387755102041,
+    "lateral_recall": 0.3469387755102041,
+    "lateral_vs_not_accuracy": 0.68,
+    "majority_class": "most common in the training participants of each fold",
+    "majority_baseline_accuracy": 0.5,
+    "confusion": [
+     [
+      53,
+      26,
+      21
+     ],
+     [
+      24,
+      16,
+      11
+     ],
+     [
+      24,
+      8,
+      17
+     ]
+    ],
+    "classes": [
+     "forward",
+     "backward",
+     "lateral"
+    ],
+    "n_participants": 17
+   },
+   "-0.2s": {
+    "n": 201,
+    "accuracy": 0.4527363184079602,
+    "accuracy_ci95_wilson": [
+     0.3854521108094987,
+     0.5217932285403275
+    ],
+    "accuracy_ci95_participant_bootstrap": [
+     0.37623762376237624,
+     0.5245098039215687
+    ],
+    "balanced_accuracy": 0.4081381727608535,
+    "recall": {
+     "forward": 0.5841584158415841,
+     "backward": 0.3137254901960784,
+     "lateral": 0.32653061224489793
+    },
+    "lateral_precision": 0.3137254901960784,
+    "lateral_recall": 0.32653061224489793,
+    "lateral_vs_not_accuracy": 0.6616915422885572,
+    "majority_class": "most common in the training participants of each fold",
+    "majority_baseline_accuracy": 0.5024875621890548,
+    "confusion": [
+     [
+      59,
+      18,
+      24
+     ],
+     [
+      24,
+      16,
+      11
+     ],
+     [
+      23,
+      10,
+      16
+     ]
+    ],
+    "classes": [
+     "forward",
+     "backward",
+     "lateral"
+    ],
+    "n_participants": 17
+   },
+   "-0.1s": {
+    "n": 202,
+    "accuracy": 0.4405940594059406,
+    "accuracy_ci95_wilson": [
+     0.37387259362649167,
+     0.5095328187841048
+    ],
+    "accuracy_ci95_participant_bootstrap": [
+     0.3811411744622738,
+     0.5024630541871922
+    ],
+    "balanced_accuracy": 0.3838868880885688,
+    "recall": {
+     "forward": 0.6078431372549019,
+     "backward": 0.17647058823529413,
+     "lateral": 0.3673469387755102
+    },
+    "lateral_precision": 0.3673469387755102,
+    "lateral_recall": 0.3673469387755102,
+    "lateral_vs_not_accuracy": 0.693069306930693,
+    "majority_class": "most common in the training participants of each fold",
+    "majority_baseline_accuracy": 0.504950495049505,
+    "confusion": [
+     [
+      62,
+      22,
+      18
+     ],
+     [
+      29,
+      9,
+      13
+     ],
+     [
+      25,
+      6,
+      18
+     ]
+    ],
+    "classes": [
+     "forward",
+     "backward",
+     "lateral"
+    ],
+    "n_participants": 17
+   },
+   "+0.0s": {
+    "n": 202,
+    "accuracy": 0.47029702970297027,
+    "accuracy_ci95_wilson": [
+     0.40266486247887445,
+     0.5390378437264238
+    ],
+    "accuracy_ci95_participant_bootstrap": [
+     0.39215193615134497,
+     0.539660659415695
+    ],
+    "balanced_accuracy": 0.392890489529145,
+    "recall": {
+     "forward": 0.696078431372549,
+     "backward": 0.17647058823529413,
+     "lateral": 0.30612244897959184
+    },
+    "lateral_precision": 0.39473684210526316,
+    "lateral_recall": 0.30612244897959184,
+    "lateral_vs_not_accuracy": 0.7178217821782178,
+    "majority_class": "most common in the training participants of each fold",
+    "majority_baseline_accuracy": 0.504950495049505,
+    "confusion": [
+     [
+      71,
+      16,
+      15
+     ],
+     [
+      34,
+      9,
+      8
+     ],
+     [
+      30,
+      4,
+      15
+     ]
+    ],
+    "classes": [
+     "forward",
+     "backward",
+     "lateral"
+    ],
+    "n_participants": 17
+   }
+  }
+ }
+}

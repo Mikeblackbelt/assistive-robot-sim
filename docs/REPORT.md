@@ -39,6 +39,11 @@ named next to it. The viewer reads those files directly; nothing in it is typed 
 | 109765 | v2, small run | COMPLETED | 00:02:21 |
 | 109766 | v2, full (threshold-search bug, superseded) | COMPLETED | 00:14:48 |
 | 109767 | v2, full re-run (v2 results shown) | COMPLETED | 00:08:35 |
+| 109836 | v3, small run (no test or UMAFall scoring) | COMPLETED | 00:03:08 |
+| 109837 | v3, full (v3 results shown) | COMPLETED | 00:19:22 |
+| 109842 | UP-Fall, small run (held-out participants never scored) | COMPLETED | 00:01:49 |
+| 109843 | UP-Fall, full, leave-one-participant-out | COMPLETED | 00:17:11 |
+| 109844 | v3 part G, UP-Fall direction | COMPLETED | 00:00:52 |
 
 Source: `sacct --parsable2` output (`runs/sacct_jobs.txt` on the cluster), converted to `viewer/data/real/jobs.json` by `scripts/jobs_from_sacct.py`. The SisFall, direction and UMAFall results of 109755 are identical to 109484 (fixed seed). Commits are recorded in each
 `manifest.json`.
@@ -211,7 +216,8 @@ Fetched incrementally on the PC (`scripts/fetch_upfall.py`): 558 of 561 trials; 
 missing in the dataset paper. Raw files were deleted after compaction; SHA-256 of every raw file is in the local
 fetch manifest. The published camera "20x20 optical-flow grid" held one value per camera in every frame fetched
 (0 exceptions), so the camera row uses one motion value per camera (errors log: upfall-camera-grid).
-Results: `viewer/data/real/upfall/`.
+Results: `viewer/data/real/upfall/`; direction (job 109844): `viewer/data/real/v3/results_v3_upfall.json`.
+Disclosures: the pre-registered 400-round cap was reached in every outer fold of the waist-only and camera-only rows (the waist + camera row stopped earlier), so those two rows may be slightly under-fitted; the cap was not raised after seeing results. On UP-Fall most cues still come after the impact marker (see the report's UP-Fall table).
 
 ## 9. Design revision 3: staged cushions
 

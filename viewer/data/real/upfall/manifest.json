@@ -1,0 +1,5136 @@
+{
+ "seed": 20261217,
+ "config": {
+  "label": "PRE-REGISTRATION",
+  "written": "2026-12-17, before any UP-Fall window was scored (issue #3)",
+  "dataset": "UP-Fall Detection Dataset (Martinez-Villasenor et al., Sensors 2019, doi:10.3390/s19091988): 17 participants (young adults), 11 activities x 3 trials; fetched by scripts/fetch_upfall.py",
+  "seed": 20261217,
+  "signals": {
+   "waist": "belt IMU: accelerometer (g) and gyroscope (deg/s) at the dataset's consolidated frame rate (~18 Hz)",
+   "camera": "the dataset's published optical-flow value per frame, one per camera (2 cameras). The published 20x20 grid holds the same value in all 400 cells of a frame, so this is a single motion value per camera, not a pose or silhouette model"
+  },
+  "windows": {
+   "window_s": 1.0,
+   "hop_s": 0.25,
+   "min_frames": 12
+  },
+  "features": {
+   "waist": "arsim.motion.imu_window_features (fs = the trial's median frame rate)",
+   "camera": "per camera: mean, max, min, std, last value, last minus first"
+  },
+  "labels": {
+   "positive": "windows of fall trials (activities 1-5) in which the majority of frames carry the dataset's 'falling' tag (tag == activity id)",
+   "negative": "every window of the everyday activities 6-11 (walking, standing, sitting, picking up an object, jumping, lying down)",
+   "ignored": "the other windows of fall trials (standing before, lying after): not trained on and not counted as false prompts"
+  },
+  "rows": {
+   "waist_gbm": [
+    "waist"
+   ],
+   "camera_gbm": [
+    "camera"
+   ],
+   "waist_camera_gbm": [
+    "waist",
+    "camera"
+   ]
+  },
+  "gbm": {
+   "learning_rate": 0.05,
+   "max_leaf_nodes": 31,
+   "min_samples_leaf": 40,
+   "l2_regularization": 1.0,
+   "round_cap": 400
+  },
+  "evaluation": {
+   "outer": "leave-one-participant-out over all 17 participants: each participant is scored once, by a model and threshold chosen without them",
+   "inner_folds": 4,
+   "inner": "participant-grouped folds over the other 16: boosting rounds = minimum mean out-of-fold log loss; the Alert threshold is tuned on the inner out-of-fold scores",
+   "same_rows_same_windows": true
+  },
+  "decision": {
+   "fa_target_alert_per_hour": 1.0,
+   "fa_target_is_placeholder": true,
+   "sustain_windows": 2,
+   "threshold_rule": "the lowest threshold whose inner out-of-fold false prompts per hour stay at or below the target (coarse quantile grid, then every distinct everyday score in the bracket where the rate crosses the target)",
+   "false_prompt": "an Alert episode (rising edge) in an everyday trial; rate per hour of everyday trials",
+   "fall_detected": "an Alert episode that starts at or after the annotated start of 'falling' in that trial (window end time); Alerts earlier in a fall trial are reported separately"
+  },
+  "timing": {
+   "onset": "first frame tagged 'falling' (dataset annotation, ~18 Hz)",
+   "impact_marker": "frame of peak belt |a| between the onset and 1.0 s after the last 'falling' frame (automatic marker, not a visible-impact mark)",
+   "reported": [
+    "cue minus onset",
+    "cue minus impact marker",
+    "share of falls whose cue precedes the impact marker",
+    "onset to impact marker per fall type (model-free): median, IQR, 10th and 90th percentile, range"
+   ],
+   "resolution": "frames ~55 ms; windows every 0.25 s"
+  },
+  "intervals": "Wilson 95% for proportions; exact Poisson (Garwood) 95% for false prompts per hour",
+  "smoke": "outer folds for participants 1-3 only, round cap 40, inner folds 2; the smoke run never scores the held-out participant (no detections, false prompts or AUROC)",
+  "not_in_scope": [
+   "left vs right (UP-Fall's sideward falls are not split by side)",
+   "older adults (all participants are 18-24)",
+   "camera features computed from the raw video (about 170 GB for one camera; not fetched)"
+  ]
+ },
+ "config_hash": "f9238497bb9ed336",
+ "dataset_version": {
+  "label": "RECORDED",
+  "source": "UP-Fall Detection Dataset (Martinez-Villasenor et al., Sensors 2019, doi:10.3390/s19091988), public Google Drive folders of upstream jpnm561/HAR-UP",
+  "sensor_root": "1AItqj3Ue-iv7NSdR7Qta1Ez4spRjCo58",
+  "of_root": "1XDJELfyqXSgjQg-z-s5MHG_YxsSZO5vS",
+  "frames_sha256": "8f9ea01aaf8c73e14dcc367582a2d589e85bf258590b86d9d872affd41c13410",
+  "n_trials": 558,
+  "missing": [
+   "Subject6Activity10Trial2",
+   "Subject8Activity11Trial2",
+   "Subject8Activity11Trial3"
+  ],
+  "of_frames_not_constant": 0,
+  "trials": [
+   {
+    "trial": 0,
+    "key": "Subject1Activity1Trial1",
+    "subject": 1,
+    "activity": 1,
+    "rep": 1,
+    "n_frames": 194,
+    "duration_s": 9.83204698562622
+   },
+   {
+    "trial": 1,
+    "key": "Subject1Activity1Trial2",
+    "subject": 1,
+    "activity": 1,
+    "rep": 2,
+    "n_frames": 192,
+    "duration_s": 9.845553159713745
+   },
+   {
+    "trial": 2,
+    "key": "Subject1Activity1Trial3",
+    "subject": 1,
+    "activity": 1,
+    "rep": 3,
+    "n_frames": 193,
+    "duration_s": 9.842850923538208
+   },
+   {
+    "trial": 3,
+    "key": "Subject1Activity2Trial1",
+    "subject": 1,
+    "activity": 2,
+    "rep": 1,
+    "n_frames": 156,
+    "duration_s": 9.875279903411865
+   },
+   {
+    "trial": 4,
+    "key": "Subject1Activity2Trial2",
+    "subject": 1,
+    "activity": 2,
+    "rep": 2,
+    "n_frames": 194,
+    "duration_s": 9.85685396194458
+   },
+   {
+    "trial": 5,
+    "key": "Subject1Activity2Trial3",
+    "subject": 1,
+    "activity": 2,
+    "rep": 3,
+    "n_frames": 193,
+    "duration_s": 9.908153057098389
+   },
+   {
+    "trial": 6,
+    "key": "Subject1Activity3Trial1",
+    "subject": 1,
+    "activity": 3,
+    "rep": 1,
+    "n_frames": 191,
+    "duration_s": 9.861865997314453
+   },
+   {
+    "trial": 7,
+    "key": "Subject1Activity3Trial2",
+    "subject": 1,
+    "activity": 3,
+    "rep": 2,
+    "n_frames": 190,
+    "duration_s": 9.914265871047974
+   },
+   {
+    "trial": 8,
+    "key": "Subject1Activity3Trial3",
+    "subject": 1,
+    "activity": 3,
+    "rep": 3,
+    "n_frames": 189,
+    "duration_s": 9.872620105743408
+   },
+   {
+    "trial": 9,
+    "key": "Subject1Activity4Trial1",
+    "subject": 1,
+    "activity": 4,
+    "rep": 1,
+    "n_frames": 188,
+    "duration_s": 9.878045082092285
+   },
+   {
+    "trial": 10,
+    "key": "Subject1Activity4Trial2",
+    "subject": 1,
+    "activity": 4,
+    "rep": 2,
+    "n_frames": 190,
+    "duration_s": 9.859210968017578
+   },
+   {
+    "trial": 11,
+    "key": "Subject1Activity4Trial3",
+    "subject": 1,
+    "activity": 4,
+    "rep": 3,
+    "n_frames": 192,
+    "duration_s": 9.891884803771973
+   },
+   {
+    "trial": 12,
+    "key": "Subject1Activity5Trial1",
+    "subject": 1,
+    "activity": 5,
+    "rep": 1,
+    "n_frames": 188,
+    "duration_s": 9.893664836883545
+   },
+   {
+    "trial": 13,
+    "key": "Subject1Activity5Trial2",
+    "subject": 1,
+    "activity": 5,
+    "rep": 2,
+    "n_frames": 181,
+    "duration_s": 9.848004817962646
+   },
+   {
+    "trial": 14,
+    "key": "Subject1Activity5Trial3",
+    "subject": 1,
+    "activity": 5,
+    "rep": 3,
+    "n_frames": 186,
+    "duration_s": 9.883785009384155
+   },
+   {
+    "trial": 15,
+    "key": "Subject1Activity6Trial1",
+    "subject": 1,
+    "activity": 6,
+    "rep": 1,
+    "n_frames": 1132,
+    "duration_s": 59.84794616699219
+   },
+   {
+    "trial": 16,
+    "key": "Subject1Activity6Trial2",
+    "subject": 1,
+    "activity": 6,
+    "rep": 2,
+    "n_frames": 1123,
+    "duration_s": 59.8148889541626
+   },
+   {
+    "trial": 17,
+    "key": "Subject1Activity6Trial3",
+    "subject": 1,
+    "activity": 6,
+    "rep": 3,
+    "n_frames": 1114,
+    "duration_s": 59.8168580532074
+   },
+   {
+    "trial": 18,
+    "key": "Subject1Activity7Trial1",
+    "subject": 1,
+    "activity": 7,
+    "rep": 1,
+    "n_frames": 1120,
+    "duration_s": 59.92234516143799
+   },
+   {
+    "trial": 19,
+    "key": "Subject1Activity7Trial2",
+    "subject": 1,
+    "activity": 7,
+    "rep": 2,
+    "n_frames": 1100,
+    "duration_s": 59.74940204620361
+   },
+   {
+    "trial": 20,
+    "key": "Subject1Activity7Trial3",
+    "subject": 1,
+    "activity": 7,
+    "rep": 3,
+    "n_frames": 1083,
+    "duration_s": 59.89535999298096
+   },
+   {
+    "trial": 21,
+    "key": "Subject1Activity8Trial1",
+    "subject": 1,
+    "activity": 8,
+    "rep": 1,
+    "n_frames": 1078,
+    "duration_s": 59.8642680644989
+   },
+   {
+    "trial": 22,
+    "key": "Subject1Activity8Trial2",
+    "subject": 1,
+    "activity": 8,
+    "rep": 2,
+    "n_frames": 1087,
+    "duration_s": 59.753639936447144
+   },
+   {
+    "trial": 23,
+    "key": "Subject1Activity8Trial3",
+    "subject": 1,
+    "activity": 8,
+    "rep": 3,
+    "n_frames": 1053,
+    "duration_s": 59.840384006500244
+   },
+   {
+    "trial": 24,
+    "key": "Subject1Activity9Trial1",
+    "subject": 1,
+    "activity": 9,
+    "rep": 1,
+    "n_frames": 180,
+    "duration_s": 9.88124394416809
+   },
+   {
+    "trial": 25,
+    "key": "Subject1Activity9Trial2",
+    "subject": 1,
+    "activity": 9,
+    "rep": 2,
+    "n_frames": 176,
+    "duration_s": 9.609174966812134
+   },
+   {
+    "trial": 26,
+    "key": "Subject1Activity9Trial3",
+    "subject": 1,
+    "activity": 9,
+    "rep": 3,
+    "n_frames": 173,
+    "duration_s": 9.913908004760742
+   },
+   {
+    "trial": 27,
+    "key": "Subject1Activity10Trial1",
+    "subject": 1,
+    "activity": 10,
+    "rep": 1,
+    "n_frames": 529,
+    "duration_s": 29.89586114883423
+   },
+   {
+    "trial": 28,
+    "key": "Subject1Activity10Trial2",
+    "subject": 1,
+    "activity": 10,
+    "rep": 2,
+    "n_frames": 524,
+    "duration_s": 29.884273052215576
+   },
+   {
+    "trial": 29,
+    "key": "Subject1Activity10Trial3",
+    "subject": 1,
+    "activity": 10,
+    "rep": 3,
+    "n_frames": 498,
+    "duration_s": 29.876657009124756
+   },
+   {
+    "trial": 30,
+    "key": "Subject1Activity11Trial1",
+    "subject": 1,
+    "activity": 11,
+    "rep": 1,
+    "n_frames": 1061,
+    "duration_s": 59.879860162734985
+   },
+   {
+    "trial": 31,
+    "key": "Subject1Activity11Trial2",
+    "subject": 1,
+    "activity": 11,
+    "rep": 2,
+    "n_frames": 1038,
+    "duration_s": 59.79195690155029
+   },
+   {
+    "trial": 32,
+    "key": "Subject1Activity11Trial3",
+    "subject": 1,
+    "activity": 11,
+    "rep": 3,
+    "n_frames": 1013,
+    "duration_s": 59.88096618652344
+   },
+   {
+    "trial": 33,
+    "key": "Subject2Activity1Trial1",
+    "subject": 2,
+    "activity": 1,
+    "rep": 1,
+    "n_frames": 170,
+    "duration_s": 9.870142936706543
+   },
+   {
+    "trial": 34,
+    "key": "Subject2Activity1Trial2",
+    "subject": 2,
+    "activity": 1,
+    "rep": 2,
+    "n_frames": 170,
+    "duration_s": 9.847522974014282
+   },
+   {
+    "trial": 35,
+    "key": "Subject2Activity1Trial3",
+    "subject": 2,
+    "activity": 1,
+    "rep": 3,
+    "n_frames": 174,
+    "duration_s": 9.896136999130249
+   },
+   {
+    "trial": 36,
+    "key": "Subject2Activity2Trial1",
+    "subject": 2,
+    "activity": 2,
+    "rep": 1,
+    "n_frames": 173,
+    "duration_s": 9.87448000907898
+   },
+   {
+    "trial": 37,
+    "key": "Subject2Activity2Trial2",
+    "subject": 2,
+    "activity": 2,
+    "rep": 2,
+    "n_frames": 167,
+    "duration_s": 9.78679895401001
+   },
+   {
+    "trial": 38,
+    "key": "Subject2Activity2Trial3",
+    "subject": 2,
+    "activity": 2,
+    "rep": 3,
+    "n_frames": 174,
+    "duration_s": 9.920209884643555
+   },
+   {
+    "trial": 39,
+    "key": "Subject2Activity3Trial1",
+    "subject": 2,
+    "activity": 3,
+    "rep": 1,
+    "n_frames": 176,
+    "duration_s": 9.853477001190186
+   },
+   {
+    "trial": 40,
+    "key": "Subject2Activity3Trial2",
+    "subject": 2,
+    "activity": 3,
+    "rep": 2,
+    "n_frames": 172,
+    "duration_s": 9.877039909362793
+   },
+   {
+    "trial": 41,
+    "key": "Subject2Activity3Trial3",
+    "subject": 2,
+    "activity": 3,
+    "rep": 3,
+    "n_frames": 176,
+    "duration_s": 9.855003118515015
+   },
+   {
+    "trial": 42,
+    "key": "Subject2Activity4Trial1",
+    "subject": 2,
+    "activity": 4,
+    "rep": 1,
+    "n_frames": 179,
+    "duration_s": 9.880610942840576
+   },
+   {
+    "trial": 43,
+    "key": "Subject2Activity4Trial2",
+    "subject": 2,
+    "activity": 4,
+    "rep": 2,
+    "n_frames": 166,
+    "duration_s": 9.869417190551758
+   },
+   {
+    "trial": 44,
+    "key": "Subject2Activity4Trial3",
+    "subject": 2,
+    "activity": 4,
+    "rep": 3,
+    "n_frames": 167,
+    "duration_s": 9.842427015304565
+   },
+   {
+    "trial": 45,
+    "key": "Subject2Activity5Trial1",
+    "subject": 2,
+    "activity": 5,
+    "rep": 1,
+    "n_frames": 167,
+    "duration_s": 9.855831146240234
+   },
+   {
+    "trial": 46,
+    "key": "Subject2Activity5Trial2",
+    "subject": 2,
+    "activity": 5,
+    "rep": 2,
+    "n_frames": 139,
+    "duration_s": 9.870369911193848
+   },
+   {
+    "trial": 47,
+    "key": "Subject2Activity5Trial3",
+    "subject": 2,
+    "activity": 5,
+    "rep": 3,
+    "n_frames": 146,
+    "duration_s": 9.899339199066162
+   },
+   {
+    "trial": 48,
+    "key": "Subject2Activity6Trial1",
+    "subject": 2,
+    "activity": 6,
+    "rep": 1,
+    "n_frames": 1032,
+    "duration_s": 59.83361291885376
+   },
+   {
+    "trial": 49,
+    "key": "Subject2Activity6Trial2",
+    "subject": 2,
+    "activity": 6,
+    "rep": 2,
+    "n_frames": 1061,
+    "duration_s": 59.81567597389221
+   },
+   {
+    "trial": 50,
+    "key": "Subject2Activity6Trial3",
+    "subject": 2,
+    "activity": 6,
+    "rep": 3,
+    "n_frames": 1093,
+    "duration_s": 59.879075050354004
+   },
+   {
+    "trial": 51,
+    "key": "Subject2Activity7Trial1",
+    "subject": 2,
+    "activity": 7,
+    "rep": 1,
+    "n_frames": 1062,
+    "duration_s": 59.92398691177368
+   },
+   {
+    "trial": 52,
+    "key": "Subject2Activity7Trial2",
+    "subject": 2,
+    "activity": 7,
+    "rep": 2,
+    "n_frames": 1030,
+    "duration_s": 59.86587905883789
+   },
+   {
+    "trial": 53,
+    "key": "Subject2Activity7Trial3",
+    "subject": 2,
+    "activity": 7,
+    "rep": 3,
+    "n_frames": 1029,
+    "duration_s": 59.89906692504883
+   },
+   {
+    "trial": 54,
+    "key": "Subject2Activity8Trial1",
+    "subject": 2,
+    "activity": 8,
+    "rep": 1,
+    "n_frames": 1055,
+    "duration_s": 59.89202308654785
+   },
+   {
+    "trial": 55,
+    "key": "Subject2Activity8Trial2",
+    "subject": 2,
+    "activity": 8,
+    "rep": 2,
+    "n_frames": 1040,
+    "duration_s": 59.7626268863678
+   },
+   {
+    "trial": 56,
+    "key": "Subject2Activity8Trial3",
+    "subject": 2,
+    "activity": 8,
+    "rep": 3,
+    "n_frames": 1030,
+    "duration_s": 59.8948872089386
+   },
+   {
+    "trial": 57,
+    "key": "Subject2Activity9Trial1",
+    "subject": 2,
+    "activity": 9,
+    "rep": 1,
+    "n_frames": 161,
+    "duration_s": 9.842303991317749
+   },
+   {
+    "trial": 58,
+    "key": "Subject2Activity9Trial2",
+    "subject": 2,
+    "activity": 9,
+    "rep": 2,
+    "n_frames": 157,
+    "duration_s": 9.828804016113281
+   },
+   {
+    "trial": 59,
+    "key": "Subject2Activity9Trial3",
+    "subject": 2,
+    "activity": 9,
+    "rep": 3,
+    "n_frames": 165,
+    "duration_s": 9.81627893447876
+   },
+   {
+    "trial": 60,
+    "key": "Subject2Activity10Trial1",
+    "subject": 2,
+    "activity": 10,
+    "rep": 1,
+    "n_frames": 458,
+    "duration_s": 29.842413902282715
+   },
+   {
+    "trial": 61,
+    "key": "Subject2Activity10Trial2",
+    "subject": 2,
+    "activity": 10,
+    "rep": 2,
+    "n_frames": 469,
+    "duration_s": 29.827340126037598
+   },
+   {
+    "trial": 62,
+    "key": "Subject2Activity10Trial3",
+    "subject": 2,
+    "activity": 10,
+    "rep": 3,
+    "n_frames": 470,
+    "duration_s": 29.809566020965576
+   },
+   {
+    "trial": 63,
+    "key": "Subject2Activity11Trial1",
+    "subject": 2,
+    "activity": 11,
+    "rep": 1,
+    "n_frames": 981,
+    "duration_s": 59.82558012008667
+   },
+   {
+    "trial": 64,
+    "key": "Subject2Activity11Trial2",
+    "subject": 2,
+    "activity": 11,
+    "rep": 2,
+    "n_frames": 946,
+    "duration_s": 59.90561485290527
+   },
+   {
+    "trial": 65,
+    "key": "Subject2Activity11Trial3",
+    "subject": 2,
+    "activity": 11,
+    "rep": 3,
+    "n_frames": 935,
+    "duration_s": 59.82782196998596
+   },
+   {
+    "trial": 66,
+    "key": "Subject3Activity1Trial1",
+    "subject": 3,
+    "activity": 1,
+    "rep": 1,
+    "n_frames": 187,
+    "duration_s": 9.875108003616333
+   },
+   {
+    "trial": 67,
+    "key": "Subject3Activity1Trial2",
+    "subject": 3,
+    "activity": 1,
+    "rep": 2,
+    "n_frames": 186,
+    "duration_s": 9.882303953170776
+   },
+   {
+    "trial": 68,
+    "key": "Subject3Activity1Trial3",
+    "subject": 3,
+    "activity": 1,
+    "rep": 3,
+    "n_frames": 185,
+    "duration_s": 9.906944990158081
+   },
+   {
+    "trial": 69,
+    "key": "Subject3Activity2Trial1",
+    "subject": 3,
+    "activity": 2,
+    "rep": 1,
+    "n_frames": 186,
+    "duration_s": 9.849504947662354
+   },
+   {
+    "trial": 70,
+    "key": "Subject3Activity2Trial2",
+    "subject": 3,
+    "activity": 2,
+    "rep": 2,
+    "n_frames": 176,
+    "duration_s": 9.869769096374512
+   },
+   {
+    "trial": 71,
+    "key": "Subject3Activity2Trial3",
+    "subject": 3,
+    "activity": 2,
+    "rep": 3,
+    "n_frames": 184,
+    "duration_s": 9.859994888305664
+   },
+   {
+    "trial": 72,
+    "key": "Subject3Activity3Trial1",
+    "subject": 3,
+    "activity": 3,
+    "rep": 1,
+    "n_frames": 190,
+    "duration_s": 9.89151906967163
+   },
+   {
+    "trial": 73,
+    "key": "Subject3Activity3Trial2",
+    "subject": 3,
+    "activity": 3,
+    "rep": 2,
+    "n_frames": 180,
+    "duration_s": 9.865957975387573
+   },
+   {
+    "trial": 74,
+    "key": "Subject3Activity3Trial3",
+    "subject": 3,
+    "activity": 3,
+    "rep": 3,
+    "n_frames": 183,
+    "duration_s": 9.873173952102661
+   },
+   {
+    "trial": 75,
+    "key": "Subject3Activity4Trial1",
+    "subject": 3,
+    "activity": 4,
+    "rep": 1,
+    "n_frames": 190,
+    "duration_s": 9.85220980644226
+   },
+   {
+    "trial": 76,
+    "key": "Subject3Activity4Trial2",
+    "subject": 3,
+    "activity": 4,
+    "rep": 2,
+    "n_frames": 188,
+    "duration_s": 9.816884994506836
+   },
+   {
+    "trial": 77,
+    "key": "Subject3Activity4Trial3",
+    "subject": 3,
+    "activity": 4,
+    "rep": 3,
+    "n_frames": 188,
+    "duration_s": 9.871524095535278
+   },
+   {
+    "trial": 78,
+    "key": "Subject3Activity5Trial1",
+    "subject": 3,
+    "activity": 5,
+    "rep": 1,
+    "n_frames": 185,
+    "duration_s": 9.859974145889282
+   },
+   {
+    "trial": 79,
+    "key": "Subject3Activity5Trial2",
+    "subject": 3,
+    "activity": 5,
+    "rep": 2,
+    "n_frames": 178,
+    "duration_s": 9.820500135421753
+   },
+   {
+    "trial": 80,
+    "key": "Subject3Activity5Trial3",
+    "subject": 3,
+    "activity": 5,
+    "rep": 3,
+    "n_frames": 182,
+    "duration_s": 9.869704008102417
+   },
+   {
+    "trial": 81,
+    "key": "Subject3Activity6Trial1",
+    "subject": 3,
+    "activity": 6,
+    "rep": 1,
+    "n_frames": 1123,
+    "duration_s": 59.84837007522583
+   },
+   {
+    "trial": 82,
+    "key": "Subject3Activity6Trial2",
+    "subject": 3,
+    "activity": 6,
+    "rep": 2,
+    "n_frames": 1104,
+    "duration_s": 59.857856035232544
+   },
+   {
+    "trial": 83,
+    "key": "Subject3Activity6Trial3",
+    "subject": 3,
+    "activity": 6,
+    "rep": 3,
+    "n_frames": 1063,
+    "duration_s": 59.875251054763794
+   },
+   {
+    "trial": 84,
+    "key": "Subject3Activity7Trial1",
+    "subject": 3,
+    "activity": 7,
+    "rep": 1,
+    "n_frames": 1099,
+    "duration_s": 59.84738492965698
+   },
+   {
+    "trial": 85,
+    "key": "Subject3Activity7Trial2",
+    "subject": 3,
+    "activity": 7,
+    "rep": 2,
+    "n_frames": 1066,
+    "duration_s": 59.911498069763184
+   },
+   {
+    "trial": 86,
+    "key": "Subject3Activity7Trial3",
+    "subject": 3,
+    "activity": 7,
+    "rep": 3,
+    "n_frames": 1088,
+    "duration_s": 59.85739016532898
+   },
+   {
+    "trial": 87,
+    "key": "Subject3Activity8Trial1",
+    "subject": 3,
+    "activity": 8,
+    "rep": 1,
+    "n_frames": 1087,
+    "duration_s": 59.927680015563965
+   },
+   {
+    "trial": 88,
+    "key": "Subject3Activity8Trial2",
+    "subject": 3,
+    "activity": 8,
+    "rep": 2,
+    "n_frames": 1077,
+    "duration_s": 59.83105802536011
+   },
+   {
+    "trial": 89,
+    "key": "Subject3Activity8Trial3",
+    "subject": 3,
+    "activity": 8,
+    "rep": 3,
+    "n_frames": 1070,
+    "duration_s": 59.887006998062134
+   },
+   {
+    "trial": 90,
+    "key": "Subject3Activity9Trial1",
+    "subject": 3,
+    "activity": 9,
+    "rep": 1,
+    "n_frames": 175,
+    "duration_s": 9.910218000411987
+   },
+   {
+    "trial": 91,
+    "key": "Subject3Activity9Trial2",
+    "subject": 3,
+    "activity": 9,
+    "rep": 2,
+    "n_frames": 174,
+    "duration_s": 9.892313957214355
+   },
+   {
+    "trial": 92,
+    "key": "Subject3Activity9Trial3",
+    "subject": 3,
+    "activity": 9,
+    "rep": 3,
+    "n_frames": 168,
+    "duration_s": 9.889839887619019
+   },
+   {
+    "trial": 93,
+    "key": "Subject3Activity10Trial1",
+    "subject": 3,
+    "activity": 10,
+    "rep": 1,
+    "n_frames": 525,
+    "duration_s": 29.814836025238037
+   },
+   {
+    "trial": 94,
+    "key": "Subject3Activity10Trial2",
+    "subject": 3,
+    "activity": 10,
+    "rep": 2,
+    "n_frames": 516,
+    "duration_s": 29.869685888290405
+   },
+   {
+    "trial": 95,
+    "key": "Subject3Activity10Trial3",
+    "subject": 3,
+    "activity": 10,
+    "rep": 3,
+    "n_frames": 535,
+    "duration_s": 29.83949303627014
+   },
+   {
+    "trial": 96,
+    "key": "Subject3Activity11Trial1",
+    "subject": 3,
+    "activity": 11,
+    "rep": 1,
+    "n_frames": 1068,
+    "duration_s": 59.89146184921265
+   },
+   {
+    "trial": 97,
+    "key": "Subject3Activity11Trial2",
+    "subject": 3,
+    "activity": 11,
+    "rep": 2,
+    "n_frames": 1069,
+    "duration_s": 59.80658197402954
+   },
+   {
+    "trial": 98,
+    "key": "Subject3Activity11Trial3",
+    "subject": 3,
+    "activity": 11,
+    "rep": 3,
+    "n_frames": 1037,
+    "duration_s": 59.855973958969116
+   },
+   {
+    "trial": 99,
+    "key": "Subject4Activity1Trial1",
+    "subject": 4,
+    "activity": 1,
+    "rep": 1,
+    "n_frames": 182,
+    "duration_s": 9.850615978240967
+   },
+   {
+    "trial": 100,
+    "key": "Subject4Activity1Trial2",
+    "subject": 4,
+    "activity": 1,
+    "rep": 2,
+    "n_frames": 185,
+    "duration_s": 9.906169891357422
+   },
+   {
+    "trial": 101,
+    "key": "Subject4Activity1Trial3",
+    "subject": 4,
+    "activity": 1,
+    "rep": 3,
+    "n_frames": 184,
+    "duration_s": 9.890767097473145
+   },
+   {
+    "trial": 102,
+    "key": "Subject4Activity2Trial1",
+    "subject": 4,
+    "activity": 2,
+    "rep": 1,
+    "n_frames": 182,
+    "duration_s": 9.850582122802734
+   },
+   {
+    "trial": 103,
+    "key": "Subject4Activity2Trial2",
+    "subject": 4,
+    "activity": 2,
+    "rep": 2,
+    "n_frames": 188,
+    "duration_s": 9.838961839675903
+   },
+   {
+    "trial": 104,
+    "key": "Subject4Activity2Trial3",
+    "subject": 4,
+    "activity": 2,
+    "rep": 3,
+    "n_frames": 190,
+    "duration_s": 9.838287830352783
+   },
+   {
+    "trial": 105,
+    "key": "Subject4Activity3Trial1",
+    "subject": 4,
+    "activity": 3,
+    "rep": 1,
+    "n_frames": 180,
+    "duration_s": 9.864772081375122
+   },
+   {
+    "trial": 106,
+    "key": "Subject4Activity3Trial2",
+    "subject": 4,
+    "activity": 3,
+    "rep": 2,
+    "n_frames": 182,
+    "duration_s": 9.8249831199646
+   },
+   {
+    "trial": 107,
+    "key": "Subject4Activity3Trial3",
+    "subject": 4,
+    "activity": 3,
+    "rep": 3,
+    "n_frames": 185,
+    "duration_s": 9.845254898071289
+   },
+   {
+    "trial": 108,
+    "key": "Subject4Activity4Trial1",
+    "subject": 4,
+    "activity": 4,
+    "rep": 1,
+    "n_frames": 186,
+    "duration_s": 9.870888948440552
+   },
+   {
+    "trial": 109,
+    "key": "Subject4Activity4Trial2",
+    "subject": 4,
+    "activity": 4,
+    "rep": 2,
+    "n_frames": 192,
+    "duration_s": 9.901857852935791
+   },
+   {
+    "trial": 110,
+    "key": "Subject4Activity4Trial3",
+    "subject": 4,
+    "activity": 4,
+    "rep": 3,
+    "n_frames": 190,
+    "duration_s": 9.813448905944824
+   },
+   {
+    "trial": 111,
+    "key": "Subject4Activity5Trial1",
+    "subject": 4,
+    "activity": 5,
+    "rep": 1,
+    "n_frames": 181,
+    "duration_s": 9.890336036682129
+   },
+   {
+    "trial": 112,
+    "key": "Subject4Activity5Trial2",
+    "subject": 4,
+    "activity": 5,
+    "rep": 2,
+    "n_frames": 181,
+    "duration_s": 9.906748056411743
+   },
+   {
+    "trial": 113,
+    "key": "Subject4Activity5Trial3",
+    "subject": 4,
+    "activity": 5,
+    "rep": 3,
+    "n_frames": 179,
+    "duration_s": 9.917699098587036
+   },
+   {
+    "trial": 114,
+    "key": "Subject4Activity6Trial1",
+    "subject": 4,
+    "activity": 6,
+    "rep": 1,
+    "n_frames": 1088,
+    "duration_s": 59.813805103302
+   },
+   {
+    "trial": 115,
+    "key": "Subject4Activity6Trial2",
+    "subject": 4,
+    "activity": 6,
+    "rep": 2,
+    "n_frames": 1091,
+    "duration_s": 59.85790801048279
+   },
+   {
+    "trial": 116,
+    "key": "Subject4Activity6Trial3",
+    "subject": 4,
+    "activity": 6,
+    "rep": 3,
+    "n_frames": 1088,
+    "duration_s": 59.90737199783325
+   },
+   {
+    "trial": 117,
+    "key": "Subject4Activity7Trial1",
+    "subject": 4,
+    "activity": 7,
+    "rep": 1,
+    "n_frames": 1085,
+    "duration_s": 59.90668201446533
+   },
+   {
+    "trial": 118,
+    "key": "Subject4Activity7Trial2",
+    "subject": 4,
+    "activity": 7,
+    "rep": 2,
+    "n_frames": 1065,
+    "duration_s": 59.83003497123718
+   },
+   {
+    "trial": 119,
+    "key": "Subject4Activity7Trial3",
+    "subject": 4,
+    "activity": 7,
+    "rep": 3,
+    "n_frames": 1079,
+    "duration_s": 59.87664198875427
+   },
+   {
+    "trial": 120,
+    "key": "Subject4Activity8Trial1",
+    "subject": 4,
+    "activity": 8,
+    "rep": 1,
+    "n_frames": 1077,
+    "duration_s": 59.89094400405884
+   },
+   {
+    "trial": 121,
+    "key": "Subject4Activity8Trial2",
+    "subject": 4,
+    "activity": 8,
+    "rep": 2,
+    "n_frames": 1070,
+    "duration_s": 59.832120180130005
+   },
+   {
+    "trial": 122,
+    "key": "Subject4Activity8Trial3",
+    "subject": 4,
+    "activity": 8,
+    "rep": 3,
+    "n_frames": 1056,
+    "duration_s": 59.859803915023804
+   },
+   {
+    "trial": 123,
+    "key": "Subject4Activity9Trial1",
+    "subject": 4,
+    "activity": 9,
+    "rep": 1,
+    "n_frames": 177,
+    "duration_s": 9.915152072906494
+   },
+   {
+    "trial": 124,
+    "key": "Subject4Activity9Trial2",
+    "subject": 4,
+    "activity": 9,
+    "rep": 2,
+    "n_frames": 178,
+    "duration_s": 9.892215013504028
+   },
+   {
+    "trial": 125,
+    "key": "Subject4Activity9Trial3",
+    "subject": 4,
+    "activity": 9,
+    "rep": 3,
+    "n_frames": 179,
+    "duration_s": 9.907770872116089
+   },
+   {
+    "trial": 126,
+    "key": "Subject4Activity10Trial1",
+    "subject": 4,
+    "activity": 10,
+    "rep": 1,
+    "n_frames": 532,
+    "duration_s": 29.846333980560303
+   },
+   {
+    "trial": 127,
+    "key": "Subject4Activity10Trial2",
+    "subject": 4,
+    "activity": 10,
+    "rep": 2,
+    "n_frames": 528,
+    "duration_s": 29.891561031341553
+   },
+   {
+    "trial": 128,
+    "key": "Subject4Activity10Trial3",
+    "subject": 4,
+    "activity": 10,
+    "rep": 3,
+    "n_frames": 535,
+    "duration_s": 29.871845960617065
+   },
+   {
+    "trial": 129,
+    "key": "Subject4Activity11Trial1",
+    "subject": 4,
+    "activity": 11,
+    "rep": 1,
+    "n_frames": 1057,
+    "duration_s": 59.874746799468994
+   },
+   {
+    "trial": 130,
+    "key": "Subject4Activity11Trial2",
+    "subject": 4,
+    "activity": 11,
+    "rep": 2,
+    "n_frames": 1063,
+    "duration_s": 59.863337993621826
+   },
+   {
+    "trial": 131,
+    "key": "Subject4Activity11Trial3",
+    "subject": 4,
+    "activity": 11,
+    "rep": 3,
+    "n_frames": 1067,
+    "duration_s": 59.86108899116516
+   },
+   {
+    "trial": 132,
+    "key": "Subject5Activity1Trial1",
+    "subject": 5,
+    "activity": 1,
+    "rep": 1,
+    "n_frames": 184,
+    "duration_s": 9.846138954162598
+   },
+   {
+    "trial": 133,
+    "key": "Subject5Activity1Trial2",
+    "subject": 5,
+    "activity": 1,
+    "rep": 2,
+    "n_frames": 185,
+    "duration_s": 9.859660863876343
+   },
+   {
+    "trial": 134,
+    "key": "Subject5Activity1Trial3",
+    "subject": 5,
+    "activity": 1,
+    "rep": 3,
+    "n_frames": 182,
+    "duration_s": 9.814993858337402
+   },
+   {
+    "trial": 135,
+    "key": "Subject5Activity2Trial1",
+    "subject": 5,
+    "activity": 2,
+    "rep": 1,
+    "n_frames": 191,
+    "duration_s": 9.876338958740234
+   },
+   {
+    "trial": 136,
+    "key": "Subject5Activity2Trial2",
+    "subject": 5,
+    "activity": 2,
+    "rep": 2,
+    "n_frames": 187,
+    "duration_s": 9.793783903121948
+   },
+   {
+    "trial": 137,
+    "key": "Subject5Activity2Trial3",
+    "subject": 5,
+    "activity": 2,
+    "rep": 3,
+    "n_frames": 188,
+    "duration_s": 9.859626054763794
+   },
+   {
+    "trial": 138,
+    "key": "Subject5Activity3Trial1",
+    "subject": 5,
+    "activity": 3,
+    "rep": 1,
+    "n_frames": 191,
+    "duration_s": 9.815148115158081
+   },
+   {
+    "trial": 139,
+    "key": "Subject5Activity3Trial2",
+    "subject": 5,
+    "activity": 3,
+    "rep": 2,
+    "n_frames": 191,
+    "duration_s": 9.84661602973938
+   },
+   {
+    "trial": 140,
+    "key": "Subject5Activity3Trial3",
+    "subject": 5,
+    "activity": 3,
+    "rep": 3,
+    "n_frames": 190,
+    "duration_s": 9.890092849731445
+   },
+   {
+    "trial": 141,
+    "key": "Subject5Activity4Trial1",
+    "subject": 5,
+    "activity": 4,
+    "rep": 1,
+    "n_frames": 192,
+    "duration_s": 9.907735109329224
+   },
+   {
+    "trial": 142,
+    "key": "Subject5Activity4Trial2",
+    "subject": 5,
+    "activity": 4,
+    "rep": 2,
+    "n_frames": 192,
+    "duration_s": 9.87460207939148
+   },
+   {
+    "trial": 143,
+    "key": "Subject5Activity4Trial3",
+    "subject": 5,
+    "activity": 4,
+    "rep": 3,
+    "n_frames": 193,
+    "duration_s": 9.876245975494385
+   },
+   {
+    "trial": 144,
+    "key": "Subject5Activity5Trial1",
+    "subject": 5,
+    "activity": 5,
+    "rep": 1,
+    "n_frames": 193,
+    "duration_s": 9.889178037643433
+   },
+   {
+    "trial": 145,
+    "key": "Subject5Activity5Trial2",
+    "subject": 5,
+    "activity": 5,
+    "rep": 2,
+    "n_frames": 188,
+    "duration_s": 9.909252882003784
+   },
+   {
+    "trial": 146,
+    "key": "Subject5Activity5Trial3",
+    "subject": 5,
+    "activity": 5,
+    "rep": 3,
+    "n_frames": 191,
+    "duration_s": 9.860350131988525
+   },
+   {
+    "trial": 147,
+    "key": "Subject5Activity6Trial1",
+    "subject": 5,
+    "activity": 6,
+    "rep": 1,
+    "n_frames": 1095,
+    "duration_s": 59.81303310394287
+   },
+   {
+    "trial": 148,
+    "key": "Subject5Activity6Trial2",
+    "subject": 5,
+    "activity": 6,
+    "rep": 2,
+    "n_frames": 1116,
+    "duration_s": 59.89420199394226
+   },
+   {
+    "trial": 149,
+    "key": "Subject5Activity6Trial3",
+    "subject": 5,
+    "activity": 6,
+    "rep": 3,
+    "n_frames": 1111,
+    "duration_s": 59.89699411392212
+   },
+   {
+    "trial": 150,
+    "key": "Subject5Activity7Trial1",
+    "subject": 5,
+    "activity": 7,
+    "rep": 1,
+    "n_frames": 1074,
+    "duration_s": 59.781635999679565
+   },
+   {
+    "trial": 151,
+    "key": "Subject5Activity7Trial2",
+    "subject": 5,
+    "activity": 7,
+    "rep": 2,
+    "n_frames": 1125,
+    "duration_s": 59.863916873931885
+   },
+   {
+    "trial": 152,
+    "key": "Subject5Activity7Trial3",
+    "subject": 5,
+    "activity": 7,
+    "rep": 3,
+    "n_frames": 1125,
+    "duration_s": 59.89961290359497
+   },
+   {
+    "trial": 153,
+    "key": "Subject5Activity8Trial1",
+    "subject": 5,
+    "activity": 8,
+    "rep": 1,
+    "n_frames": 1092,
+    "duration_s": 59.8671190738678
+   },
+   {
+    "trial": 154,
+    "key": "Subject5Activity8Trial2",
+    "subject": 5,
+    "activity": 8,
+    "rep": 2,
+    "n_frames": 1089,
+    "duration_s": 59.89004111289978
+   },
+   {
+    "trial": 155,
+    "key": "Subject5Activity8Trial3",
+    "subject": 5,
+    "activity": 8,
+    "rep": 3,
+    "n_frames": 1108,
+    "duration_s": 59.908201932907104
+   },
+   {
+    "trial": 156,
+    "key": "Subject5Activity9Trial1",
+    "subject": 5,
+    "activity": 9,
+    "rep": 1,
+    "n_frames": 185,
+    "duration_s": 9.906666994094849
+   },
+   {
+    "trial": 157,
+    "key": "Subject5Activity9Trial2",
+    "subject": 5,
+    "activity": 9,
+    "rep": 2,
+    "n_frames": 192,
+    "duration_s": 9.90752911567688
+   },
+   {
+    "trial": 158,
+    "key": "Subject5Activity9Trial3",
+    "subject": 5,
+    "activity": 9,
+    "rep": 3,
+    "n_frames": 186,
+    "duration_s": 9.842323064804077
+   },
+   {
+    "trial": 159,
+    "key": "Subject5Activity10Trial1",
+    "subject": 5,
+    "activity": 10,
+    "rep": 1,
+    "n_frames": 565,
+    "duration_s": 29.888750076293945
+   },
+   {
+    "trial": 160,
+    "key": "Subject5Activity10Trial2",
+    "subject": 5,
+    "activity": 10,
+    "rep": 2,
+    "n_frames": 555,
+    "duration_s": 29.89080500602722
+   },
+   {
+    "trial": 161,
+    "key": "Subject5Activity10Trial3",
+    "subject": 5,
+    "activity": 10,
+    "rep": 3,
+    "n_frames": 562,
+    "duration_s": 29.842740058898926
+   },
+   {
+    "trial": 162,
+    "key": "Subject5Activity11Trial1",
+    "subject": 5,
+    "activity": 11,
+    "rep": 1,
+    "n_frames": 1091,
+    "duration_s": 59.88999104499817
+   },
+   {
+    "trial": 163,
+    "key": "Subject5Activity11Trial2",
+    "subject": 5,
+    "activity": 11,
+    "rep": 2,
+    "n_frames": 1087,
+    "duration_s": 59.886430978775024
+   },
+   {
+    "trial": 164,
+    "key": "Subject5Activity11Trial3",
+    "subject": 5,
+    "activity": 11,
+    "rep": 3,
+    "n_frames": 1064,
+    "duration_s": 59.83258104324341
+   },
+   {
+    "trial": 165,
+    "key": "Subject6Activity1Trial1",
+    "subject": 6,
+    "activity": 1,
+    "rep": 1,
+    "n_frames": 149,
+    "duration_s": 9.872051000595093
+   },
+   {
+    "trial": 166,
+    "key": "Subject6Activity1Trial2",
+    "subject": 6,
+    "activity": 1,
+    "rep": 2,
+    "n_frames": 148,
+    "duration_s": 9.789829969406128
+   },
+   {
+    "trial": 167,
+    "key": "Subject6Activity1Trial3",
+    "subject": 6,
+    "activity": 1,
+    "rep": 3,
+    "n_frames": 149,
+    "duration_s": 9.860891819000244
+   },
+   {
+    "trial": 168,
+    "key": "Subject6Activity2Trial1",
+    "subject": 6,
+    "activity": 2,
+    "rep": 1,
+    "n_frames": 148,
+    "duration_s": 9.79595398902893
+   },
+   {
+    "trial": 169,
+    "key": "Subject6Activity2Trial2",
+    "subject": 6,
+    "activity": 2,
+    "rep": 2,
+    "n_frames": 149,
+    "duration_s": 9.848870038986206
+   },
+   {
+    "trial": 170,
+    "key": "Subject6Activity2Trial3",
+    "subject": 6,
+    "activity": 2,
+    "rep": 3,
+    "n_frames": 148,
+    "duration_s": 9.84970998764038
+   },
+   {
+    "trial": 171,
+    "key": "Subject6Activity3Trial1",
+    "subject": 6,
+    "activity": 3,
+    "rep": 1,
+    "n_frames": 149,
+    "duration_s": 9.86985182762146
+   },
+   {
+    "trial": 172,
+    "key": "Subject6Activity3Trial2",
+    "subject": 6,
+    "activity": 3,
+    "rep": 2,
+    "n_frames": 149,
+    "duration_s": 9.918523073196411
+   },
+   {
+    "trial": 173,
+    "key": "Subject6Activity3Trial3",
+    "subject": 6,
+    "activity": 3,
+    "rep": 3,
+    "n_frames": 149,
+    "duration_s": 9.870038032531738
+   },
+   {
+    "trial": 174,
+    "key": "Subject6Activity4Trial1",
+    "subject": 6,
+    "activity": 4,
+    "rep": 1,
+    "n_frames": 149,
+    "duration_s": 9.871004819869995
+   },
+   {
+    "trial": 175,
+    "key": "Subject6Activity4Trial2",
+    "subject": 6,
+    "activity": 4,
+    "rep": 2,
+    "n_frames": 149,
+    "duration_s": 9.855366945266724
+   },
+   {
+    "trial": 176,
+    "key": "Subject6Activity4Trial3",
+    "subject": 6,
+    "activity": 4,
+    "rep": 3,
+    "n_frames": 149,
+    "duration_s": 9.867231130599976
+   },
+   {
+    "trial": 177,
+    "key": "Subject6Activity5Trial1",
+    "subject": 6,
+    "activity": 5,
+    "rep": 1,
+    "n_frames": 149,
+    "duration_s": 9.861905097961426
+   },
+   {
+    "trial": 178,
+    "key": "Subject6Activity5Trial2",
+    "subject": 6,
+    "activity": 5,
+    "rep": 2,
+    "n_frames": 148,
+    "duration_s": 9.796406984329224
+   },
+   {
+    "trial": 179,
+    "key": "Subject6Activity5Trial3",
+    "subject": 6,
+    "activity": 5,
+    "rep": 3,
+    "n_frames": 149,
+    "duration_s": 9.873723030090332
+   },
+   {
+    "trial": 180,
+    "key": "Subject6Activity6Trial1",
+    "subject": 6,
+    "activity": 6,
+    "rep": 1,
+    "n_frames": 898,
+    "duration_s": 59.873308181762695
+   },
+   {
+    "trial": 181,
+    "key": "Subject6Activity6Trial2",
+    "subject": 6,
+    "activity": 6,
+    "rep": 2,
+    "n_frames": 898,
+    "duration_s": 59.86870002746582
+   },
+   {
+    "trial": 182,
+    "key": "Subject6Activity6Trial3",
+    "subject": 6,
+    "activity": 6,
+    "rep": 3,
+    "n_frames": 897,
+    "duration_s": 59.80152201652527
+   },
+   {
+    "trial": 183,
+    "key": "Subject6Activity7Trial1",
+    "subject": 6,
+    "activity": 7,
+    "rep": 1,
+    "n_frames": 874,
+    "duration_s": 59.85821080207825
+   },
+   {
+    "trial": 184,
+    "key": "Subject6Activity7Trial2",
+    "subject": 6,
+    "activity": 7,
+    "rep": 2,
+    "n_frames": 869,
+    "duration_s": 59.86964702606201
+   },
+   {
+    "trial": 185,
+    "key": "Subject6Activity7Trial3",
+    "subject": 6,
+    "activity": 7,
+    "rep": 3,
+    "n_frames": 874,
+    "duration_s": 59.87361192703247
+   },
+   {
+    "trial": 186,
+    "key": "Subject6Activity8Trial1",
+    "subject": 6,
+    "activity": 8,
+    "rep": 1,
+    "n_frames": 865,
+    "duration_s": 59.867433071136475
+   },
+   {
+    "trial": 187,
+    "key": "Subject6Activity8Trial2",
+    "subject": 6,
+    "activity": 8,
+    "rep": 2,
+    "n_frames": 857,
+    "duration_s": 59.855026960372925
+   },
+   {
+    "trial": 188,
+    "key": "Subject6Activity8Trial3",
+    "subject": 6,
+    "activity": 8,
+    "rep": 3,
+    "n_frames": 862,
+    "duration_s": 59.85067415237427
+   },
+   {
+    "trial": 189,
+    "key": "Subject6Activity9Trial1",
+    "subject": 6,
+    "activity": 9,
+    "rep": 1,
+    "n_frames": 145,
+    "duration_s": 9.691781044006348
+   },
+   {
+    "trial": 190,
+    "key": "Subject6Activity9Trial2",
+    "subject": 6,
+    "activity": 9,
+    "rep": 2,
+    "n_frames": 140,
+    "duration_s": 9.872054815292358
+   },
+   {
+    "trial": 191,
+    "key": "Subject6Activity9Trial3",
+    "subject": 6,
+    "activity": 9,
+    "rep": 3,
+    "n_frames": 145,
+    "duration_s": 9.872069835662842
+   },
+   {
+    "trial": 192,
+    "key": "Subject6Activity10Trial1",
+    "subject": 6,
+    "activity": 10,
+    "rep": 1,
+    "n_frames": 439,
+    "duration_s": 29.867582082748413
+   },
+   {
+    "trial": 193,
+    "key": "Subject6Activity10Trial3",
+    "subject": 6,
+    "activity": 10,
+    "rep": 3,
+    "n_frames": 440,
+    "duration_s": 29.861219882965088
+   },
+   {
+    "trial": 194,
+    "key": "Subject6Activity11Trial1",
+    "subject": 6,
+    "activity": 11,
+    "rep": 1,
+    "n_frames": 878,
+    "duration_s": 59.855005979537964
+   },
+   {
+    "trial": 195,
+    "key": "Subject6Activity11Trial2",
+    "subject": 6,
+    "activity": 11,
+    "rep": 2,
+    "n_frames": 887,
+    "duration_s": 59.87095379829407
+   },
+   {
+    "trial": 196,
+    "key": "Subject6Activity11Trial3",
+    "subject": 6,
+    "activity": 11,
+    "rep": 3,
+    "n_frames": 892,
+    "duration_s": 59.870341062545776
+   },
+   {
+    "trial": 197,
+    "key": "Subject7Activity1Trial1",
+    "subject": 7,
+    "activity": 1,
+    "rep": 1,
+    "n_frames": 183,
+    "duration_s": 9.873324155807495
+   },
+   {
+    "trial": 198,
+    "key": "Subject7Activity1Trial2",
+    "subject": 7,
+    "activity": 1,
+    "rep": 2,
+    "n_frames": 190,
+    "duration_s": 9.907236814498901
+   },
+   {
+    "trial": 199,
+    "key": "Subject7Activity1Trial3",
+    "subject": 7,
+    "activity": 1,
+    "rep": 3,
+    "n_frames": 188,
+    "duration_s": 9.890488147735596
+   },
+   {
+    "trial": 200,
+    "key": "Subject7Activity2Trial1",
+    "subject": 7,
+    "activity": 2,
+    "rep": 1,
+    "n_frames": 187,
+    "duration_s": 9.889970064163208
+   },
+   {
+    "trial": 201,
+    "key": "Subject7Activity2Trial2",
+    "subject": 7,
+    "activity": 2,
+    "rep": 2,
+    "n_frames": 182,
+    "duration_s": 9.823038101196289
+   },
+   {
+    "trial": 202,
+    "key": "Subject7Activity2Trial3",
+    "subject": 7,
+    "activity": 2,
+    "rep": 3,
+    "n_frames": 185,
+    "duration_s": 9.864492893218994
+   },
+   {
+    "trial": 203,
+    "key": "Subject7Activity3Trial1",
+    "subject": 7,
+    "activity": 3,
+    "rep": 1,
+    "n_frames": 190,
+    "duration_s": 9.813087224960327
+   },
+   {
+    "trial": 204,
+    "key": "Subject7Activity3Trial2",
+    "subject": 7,
+    "activity": 3,
+    "rep": 2,
+    "n_frames": 183,
+    "duration_s": 9.910192966461182
+   },
+   {
+    "trial": 205,
+    "key": "Subject7Activity3Trial3",
+    "subject": 7,
+    "activity": 3,
+    "rep": 3,
+    "n_frames": 181,
+    "duration_s": 9.865351915359497
+   },
+   {
+    "trial": 206,
+    "key": "Subject7Activity4Trial1",
+    "subject": 7,
+    "activity": 4,
+    "rep": 1,
+    "n_frames": 189,
+    "duration_s": 9.855762958526611
+   },
+   {
+    "trial": 207,
+    "key": "Subject7Activity4Trial2",
+    "subject": 7,
+    "activity": 4,
+    "rep": 2,
+    "n_frames": 186,
+    "duration_s": 9.873298168182373
+   },
+   {
+    "trial": 208,
+    "key": "Subject7Activity4Trial3",
+    "subject": 7,
+    "activity": 4,
+    "rep": 3,
+    "n_frames": 187,
+    "duration_s": 9.790917158126831
+   },
+   {
+    "trial": 209,
+    "key": "Subject7Activity5Trial1",
+    "subject": 7,
+    "activity": 5,
+    "rep": 1,
+    "n_frames": 186,
+    "duration_s": 9.909024000167847
+   },
+   {
+    "trial": 210,
+    "key": "Subject7Activity5Trial2",
+    "subject": 7,
+    "activity": 5,
+    "rep": 2,
+    "n_frames": 183,
+    "duration_s": 9.827855110168457
+   },
+   {
+    "trial": 211,
+    "key": "Subject7Activity5Trial3",
+    "subject": 7,
+    "activity": 5,
+    "rep": 3,
+    "n_frames": 187,
+    "duration_s": 9.827924966812134
+   },
+   {
+    "trial": 212,
+    "key": "Subject7Activity6Trial1",
+    "subject": 7,
+    "activity": 6,
+    "rep": 1,
+    "n_frames": 1120,
+    "duration_s": 59.784199953079224
+   },
+   {
+    "trial": 213,
+    "key": "Subject7Activity6Trial2",
+    "subject": 7,
+    "activity": 6,
+    "rep": 2,
+    "n_frames": 1128,
+    "duration_s": 59.84373688697815
+   },
+   {
+    "trial": 214,
+    "key": "Subject7Activity6Trial3",
+    "subject": 7,
+    "activity": 6,
+    "rep": 3,
+    "n_frames": 1115,
+    "duration_s": 59.89190101623535
+   },
+   {
+    "trial": 215,
+    "key": "Subject7Activity7Trial1",
+    "subject": 7,
+    "activity": 7,
+    "rep": 1,
+    "n_frames": 1082,
+    "duration_s": 59.85988903045654
+   },
+   {
+    "trial": 216,
+    "key": "Subject7Activity7Trial2",
+    "subject": 7,
+    "activity": 7,
+    "rep": 2,
+    "n_frames": 1076,
+    "duration_s": 59.91997408866882
+   },
+   {
+    "trial": 217,
+    "key": "Subject7Activity7Trial3",
+    "subject": 7,
+    "activity": 7,
+    "rep": 3,
+    "n_frames": 1104,
+    "duration_s": 59.89637899398804
+   },
+   {
+    "trial": 218,
+    "key": "Subject7Activity8Trial1",
+    "subject": 7,
+    "activity": 8,
+    "rep": 1,
+    "n_frames": 1087,
+    "duration_s": 59.75277495384216
+   },
+   {
+    "trial": 219,
+    "key": "Subject7Activity8Trial2",
+    "subject": 7,
+    "activity": 8,
+    "rep": 2,
+    "n_frames": 1049,
+    "duration_s": 59.85929083824158
+   },
+   {
+    "trial": 220,
+    "key": "Subject7Activity8Trial3",
+    "subject": 7,
+    "activity": 8,
+    "rep": 3,
+    "n_frames": 1062,
+    "duration_s": 59.884562969207764
+   },
+   {
+    "trial": 221,
+    "key": "Subject7Activity9Trial1",
+    "subject": 7,
+    "activity": 9,
+    "rep": 1,
+    "n_frames": 188,
+    "duration_s": 9.889114141464233
+   },
+   {
+    "trial": 222,
+    "key": "Subject7Activity9Trial2",
+    "subject": 7,
+    "activity": 9,
+    "rep": 2,
+    "n_frames": 184,
+    "duration_s": 9.905802011489868
+   },
+   {
+    "trial": 223,
+    "key": "Subject7Activity9Trial3",
+    "subject": 7,
+    "activity": 9,
+    "rep": 3,
+    "n_frames": 191,
+    "duration_s": 9.87083101272583
+   },
+   {
+    "trial": 224,
+    "key": "Subject7Activity10Trial1",
+    "subject": 7,
+    "activity": 10,
+    "rep": 1,
+    "n_frames": 572,
+    "duration_s": 29.839502096176147
+   },
+   {
+    "trial": 225,
+    "key": "Subject7Activity10Trial2",
+    "subject": 7,
+    "activity": 10,
+    "rep": 2,
+    "n_frames": 561,
+    "duration_s": 29.891010999679565
+   },
+   {
+    "trial": 226,
+    "key": "Subject7Activity10Trial3",
+    "subject": 7,
+    "activity": 10,
+    "rep": 3,
+    "n_frames": 565,
+    "duration_s": 29.854192972183228
+   },
+   {
+    "trial": 227,
+    "key": "Subject7Activity11Trial1",
+    "subject": 7,
+    "activity": 11,
+    "rep": 1,
+    "n_frames": 1119,
+    "duration_s": 59.90966820716858
+   },
+   {
+    "trial": 228,
+    "key": "Subject7Activity11Trial2",
+    "subject": 7,
+    "activity": 11,
+    "rep": 2,
+    "n_frames": 1046,
+    "duration_s": 59.893681049346924
+   },
+   {
+    "trial": 229,
+    "key": "Subject7Activity11Trial3",
+    "subject": 7,
+    "activity": 11,
+    "rep": 3,
+    "n_frames": 1051,
+    "duration_s": 59.642234086990356
+   },
+   {
+    "trial": 230,
+    "key": "Subject8Activity1Trial1",
+    "subject": 8,
+    "activity": 1,
+    "rep": 1,
+    "n_frames": 186,
+    "duration_s": 9.89421796798706
+   },
+   {
+    "trial": 231,
+    "key": "Subject8Activity1Trial2",
+    "subject": 8,
+    "activity": 1,
+    "rep": 2,
+    "n_frames": 185,
+    "duration_s": 9.906056880950928
+   },
+   {
+    "trial": 232,
+    "key": "Subject8Activity1Trial3",
+    "subject": 8,
+    "activity": 1,
+    "rep": 3,
+    "n_frames": 188,
+    "duration_s": 9.860753059387207
+   },
+   {
+    "trial": 233,
+    "key": "Subject8Activity2Trial1",
+    "subject": 8,
+    "activity": 2,
+    "rep": 1,
+    "n_frames": 189,
+    "duration_s": 9.847887992858887
+   },
+   {
+    "trial": 234,
+    "key": "Subject8Activity2Trial2",
+    "subject": 8,
+    "activity": 2,
+    "rep": 2,
+    "n_frames": 188,
+    "duration_s": 9.810391902923584
+   },
+   {
+    "trial": 235,
+    "key": "Subject8Activity2Trial3",
+    "subject": 8,
+    "activity": 2,
+    "rep": 3,
+    "n_frames": 188,
+    "duration_s": 9.890213966369629
+   },
+   {
+    "trial": 236,
+    "key": "Subject8Activity3Trial1",
+    "subject": 8,
+    "activity": 3,
+    "rep": 1,
+    "n_frames": 181,
+    "duration_s": 9.884522914886475
+   },
+   {
+    "trial": 237,
+    "key": "Subject8Activity3Trial2",
+    "subject": 8,
+    "activity": 3,
+    "rep": 2,
+    "n_frames": 176,
+    "duration_s": 9.89426302909851
+   },
+   {
+    "trial": 238,
+    "key": "Subject8Activity3Trial3",
+    "subject": 8,
+    "activity": 3,
+    "rep": 3,
+    "n_frames": 177,
+    "duration_s": 9.838939905166626
+   },
+   {
+    "trial": 239,
+    "key": "Subject8Activity4Trial1",
+    "subject": 8,
+    "activity": 4,
+    "rep": 1,
+    "n_frames": 182,
+    "duration_s": 9.897264003753662
+   },
+   {
+    "trial": 240,
+    "key": "Subject8Activity4Trial2",
+    "subject": 8,
+    "activity": 4,
+    "rep": 2,
+    "n_frames": 177,
+    "duration_s": 9.875536918640137
+   },
+   {
+    "trial": 241,
+    "key": "Subject8Activity4Trial3",
+    "subject": 8,
+    "activity": 4,
+    "rep": 3,
+    "n_frames": 182,
+    "duration_s": 9.89724588394165
+   },
+   {
+    "trial": 242,
+    "key": "Subject8Activity5Trial1",
+    "subject": 8,
+    "activity": 5,
+    "rep": 1,
+    "n_frames": 189,
+    "duration_s": 9.878700971603394
+   },
+   {
+    "trial": 243,
+    "key": "Subject8Activity5Trial2",
+    "subject": 8,
+    "activity": 5,
+    "rep": 2,
+    "n_frames": 172,
+    "duration_s": 9.85824203491211
+   },
+   {
+    "trial": 244,
+    "key": "Subject8Activity5Trial3",
+    "subject": 8,
+    "activity": 5,
+    "rep": 3,
+    "n_frames": 179,
+    "duration_s": 9.761234045028687
+   },
+   {
+    "trial": 245,
+    "key": "Subject8Activity6Trial1",
+    "subject": 8,
+    "activity": 6,
+    "rep": 1,
+    "n_frames": 1045,
+    "duration_s": 59.8532600402832
+   },
+   {
+    "trial": 246,
+    "key": "Subject8Activity6Trial2",
+    "subject": 8,
+    "activity": 6,
+    "rep": 2,
+    "n_frames": 1060,
+    "duration_s": 59.8760449886322
+   },
+   {
+    "trial": 247,
+    "key": "Subject8Activity6Trial3",
+    "subject": 8,
+    "activity": 6,
+    "rep": 3,
+    "n_frames": 1039,
+    "duration_s": 59.836589097976685
+   },
+   {
+    "trial": 248,
+    "key": "Subject8Activity7Trial1",
+    "subject": 8,
+    "activity": 7,
+    "rep": 1,
+    "n_frames": 1072,
+    "duration_s": 59.86168599128723
+   },
+   {
+    "trial": 249,
+    "key": "Subject8Activity7Trial2",
+    "subject": 8,
+    "activity": 7,
+    "rep": 2,
+    "n_frames": 1083,
+    "duration_s": 59.92532205581665
+   },
+   {
+    "trial": 250,
+    "key": "Subject8Activity7Trial3",
+    "subject": 8,
+    "activity": 7,
+    "rep": 3,
+    "n_frames": 1074,
+    "duration_s": 59.89854407310486
+   },
+   {
+    "trial": 251,
+    "key": "Subject8Activity8Trial1",
+    "subject": 8,
+    "activity": 8,
+    "rep": 1,
+    "n_frames": 1065,
+    "duration_s": 59.93138289451599
+   },
+   {
+    "trial": 252,
+    "key": "Subject8Activity8Trial2",
+    "subject": 8,
+    "activity": 8,
+    "rep": 2,
+    "n_frames": 1064,
+    "duration_s": 59.87805795669556
+   },
+   {
+    "trial": 253,
+    "key": "Subject8Activity8Trial3",
+    "subject": 8,
+    "activity": 8,
+    "rep": 3,
+    "n_frames": 1092,
+    "duration_s": 59.8916540145874
+   },
+   {
+    "trial": 254,
+    "key": "Subject8Activity9Trial1",
+    "subject": 8,
+    "activity": 9,
+    "rep": 1,
+    "n_frames": 168,
+    "duration_s": 9.351812839508057
+   },
+   {
+    "trial": 255,
+    "key": "Subject8Activity9Trial2",
+    "subject": 8,
+    "activity": 9,
+    "rep": 2,
+    "n_frames": 184,
+    "duration_s": 9.763753890991211
+   },
+   {
+    "trial": 256,
+    "key": "Subject8Activity9Trial3",
+    "subject": 8,
+    "activity": 9,
+    "rep": 3,
+    "n_frames": 180,
+    "duration_s": 9.891634941101074
+   },
+   {
+    "trial": 257,
+    "key": "Subject8Activity10Trial1",
+    "subject": 8,
+    "activity": 10,
+    "rep": 1,
+    "n_frames": 542,
+    "duration_s": 29.788909912109375
+   },
+   {
+    "trial": 258,
+    "key": "Subject8Activity10Trial2",
+    "subject": 8,
+    "activity": 10,
+    "rep": 2,
+    "n_frames": 545,
+    "duration_s": 29.875613927841187
+   },
+   {
+    "trial": 259,
+    "key": "Subject8Activity10Trial3",
+    "subject": 8,
+    "activity": 10,
+    "rep": 3,
+    "n_frames": 549,
+    "duration_s": 29.855525970458984
+   },
+   {
+    "trial": 260,
+    "key": "Subject8Activity11Trial1",
+    "subject": 8,
+    "activity": 11,
+    "rep": 1,
+    "n_frames": 1078,
+    "duration_s": 59.90259599685669
+   },
+   {
+    "trial": 261,
+    "key": "Subject9Activity1Trial1",
+    "subject": 9,
+    "activity": 1,
+    "rep": 1,
+    "n_frames": 180,
+    "duration_s": 9.90346097946167
+   },
+   {
+    "trial": 262,
+    "key": "Subject9Activity1Trial2",
+    "subject": 9,
+    "activity": 1,
+    "rep": 2,
+    "n_frames": 179,
+    "duration_s": 9.840478897094727
+   },
+   {
+    "trial": 263,
+    "key": "Subject9Activity1Trial3",
+    "subject": 9,
+    "activity": 1,
+    "rep": 3,
+    "n_frames": 178,
+    "duration_s": 9.915527105331421
+   },
+   {
+    "trial": 264,
+    "key": "Subject9Activity2Trial1",
+    "subject": 9,
+    "activity": 2,
+    "rep": 1,
+    "n_frames": 176,
+    "duration_s": 9.794471979141235
+   },
+   {
+    "trial": 265,
+    "key": "Subject9Activity2Trial2",
+    "subject": 9,
+    "activity": 2,
+    "rep": 2,
+    "n_frames": 176,
+    "duration_s": 9.852903842926025
+   },
+   {
+    "trial": 266,
+    "key": "Subject9Activity2Trial3",
+    "subject": 9,
+    "activity": 2,
+    "rep": 3,
+    "n_frames": 180,
+    "duration_s": 9.679133892059326
+   },
+   {
+    "trial": 267,
+    "key": "Subject9Activity3Trial1",
+    "subject": 9,
+    "activity": 3,
+    "rep": 1,
+    "n_frames": 175,
+    "duration_s": 9.885903120040894
+   },
+   {
+    "trial": 268,
+    "key": "Subject9Activity3Trial2",
+    "subject": 9,
+    "activity": 3,
+    "rep": 2,
+    "n_frames": 175,
+    "duration_s": 9.8424711227417
+   },
+   {
+    "trial": 269,
+    "key": "Subject9Activity3Trial3",
+    "subject": 9,
+    "activity": 3,
+    "rep": 3,
+    "n_frames": 180,
+    "duration_s": 9.906395196914673
+   },
+   {
+    "trial": 270,
+    "key": "Subject9Activity4Trial1",
+    "subject": 9,
+    "activity": 4,
+    "rep": 1,
+    "n_frames": 177,
+    "duration_s": 9.850971937179565
+   },
+   {
+    "trial": 271,
+    "key": "Subject9Activity4Trial2",
+    "subject": 9,
+    "activity": 4,
+    "rep": 2,
+    "n_frames": 175,
+    "duration_s": 9.86854600906372
+   },
+   {
+    "trial": 272,
+    "key": "Subject9Activity4Trial3",
+    "subject": 9,
+    "activity": 4,
+    "rep": 3,
+    "n_frames": 167,
+    "duration_s": 9.882328033447266
+   },
+   {
+    "trial": 273,
+    "key": "Subject9Activity5Trial1",
+    "subject": 9,
+    "activity": 5,
+    "rep": 1,
+    "n_frames": 174,
+    "duration_s": 9.902117013931274
+   },
+   {
+    "trial": 274,
+    "key": "Subject9Activity5Trial2",
+    "subject": 9,
+    "activity": 5,
+    "rep": 2,
+    "n_frames": 171,
+    "duration_s": 9.908092021942139
+   },
+   {
+    "trial": 275,
+    "key": "Subject9Activity5Trial3",
+    "subject": 9,
+    "activity": 5,
+    "rep": 3,
+    "n_frames": 179,
+    "duration_s": 9.796962022781372
+   },
+   {
+    "trial": 276,
+    "key": "Subject9Activity6Trial1",
+    "subject": 9,
+    "activity": 6,
+    "rep": 1,
+    "n_frames": 1073,
+    "duration_s": 59.882802963256836
+   },
+   {
+    "trial": 277,
+    "key": "Subject9Activity6Trial2",
+    "subject": 9,
+    "activity": 6,
+    "rep": 2,
+    "n_frames": 1093,
+    "duration_s": 59.84437799453735
+   },
+   {
+    "trial": 278,
+    "key": "Subject9Activity6Trial3",
+    "subject": 9,
+    "activity": 6,
+    "rep": 3,
+    "n_frames": 1054,
+    "duration_s": 59.89496994018555
+   },
+   {
+    "trial": 279,
+    "key": "Subject9Activity7Trial1",
+    "subject": 9,
+    "activity": 7,
+    "rep": 1,
+    "n_frames": 1092,
+    "duration_s": 59.81475806236267
+   },
+   {
+    "trial": 280,
+    "key": "Subject9Activity7Trial2",
+    "subject": 9,
+    "activity": 7,
+    "rep": 2,
+    "n_frames": 1073,
+    "duration_s": 59.8844051361084
+   },
+   {
+    "trial": 281,
+    "key": "Subject9Activity7Trial3",
+    "subject": 9,
+    "activity": 7,
+    "rep": 3,
+    "n_frames": 1036,
+    "duration_s": 59.89513802528381
+   },
+   {
+    "trial": 282,
+    "key": "Subject9Activity8Trial1",
+    "subject": 9,
+    "activity": 8,
+    "rep": 1,
+    "n_frames": 1068,
+    "duration_s": 59.861701011657715
+   },
+   {
+    "trial": 283,
+    "key": "Subject9Activity8Trial2",
+    "subject": 9,
+    "activity": 8,
+    "rep": 2,
+    "n_frames": 1096,
+    "duration_s": 59.91045093536377
+   },
+   {
+    "trial": 284,
+    "key": "Subject9Activity8Trial3",
+    "subject": 9,
+    "activity": 8,
+    "rep": 3,
+    "n_frames": 1068,
+    "duration_s": 59.875346183776855
+   },
+   {
+    "trial": 285,
+    "key": "Subject9Activity9Trial1",
+    "subject": 9,
+    "activity": 9,
+    "rep": 1,
+    "n_frames": 184,
+    "duration_s": 9.82693099975586
+   },
+   {
+    "trial": 286,
+    "key": "Subject9Activity9Trial2",
+    "subject": 9,
+    "activity": 9,
+    "rep": 2,
+    "n_frames": 180,
+    "duration_s": 9.905478954315186
+   },
+   {
+    "trial": 287,
+    "key": "Subject9Activity9Trial3",
+    "subject": 9,
+    "activity": 9,
+    "rep": 3,
+    "n_frames": 177,
+    "duration_s": 9.893149852752686
+   },
+   {
+    "trial": 288,
+    "key": "Subject9Activity10Trial1",
+    "subject": 9,
+    "activity": 10,
+    "rep": 1,
+    "n_frames": 556,
+    "duration_s": 29.88137197494507
+   },
+   {
+    "trial": 289,
+    "key": "Subject9Activity10Trial2",
+    "subject": 9,
+    "activity": 10,
+    "rep": 2,
+    "n_frames": 536,
+    "duration_s": 29.853310108184814
+   },
+   {
+    "trial": 290,
+    "key": "Subject9Activity10Trial3",
+    "subject": 9,
+    "activity": 10,
+    "rep": 3,
+    "n_frames": 553,
+    "duration_s": 29.88753914833069
+   },
+   {
+    "trial": 291,
+    "key": "Subject9Activity11Trial1",
+    "subject": 9,
+    "activity": 11,
+    "rep": 1,
+    "n_frames": 1093,
+    "duration_s": 59.88284611701965
+   },
+   {
+    "trial": 292,
+    "key": "Subject9Activity11Trial2",
+    "subject": 9,
+    "activity": 11,
+    "rep": 2,
+    "n_frames": 1097,
+    "duration_s": 59.87118101119995
+   },
+   {
+    "trial": 293,
+    "key": "Subject9Activity11Trial3",
+    "subject": 9,
+    "activity": 11,
+    "rep": 3,
+    "n_frames": 1112,
+    "duration_s": 59.86276316642761
+   },
+   {
+    "trial": 294,
+    "key": "Subject10Activity1Trial1",
+    "subject": 10,
+    "activity": 1,
+    "rep": 1,
+    "n_frames": 177,
+    "duration_s": 9.857685089111328
+   },
+   {
+    "trial": 295,
+    "key": "Subject10Activity1Trial2",
+    "subject": 10,
+    "activity": 1,
+    "rep": 2,
+    "n_frames": 174,
+    "duration_s": 9.841223955154419
+   },
+   {
+    "trial": 296,
+    "key": "Subject10Activity1Trial3",
+    "subject": 10,
+    "activity": 1,
+    "rep": 3,
+    "n_frames": 176,
+    "duration_s": 9.812036037445068
+   },
+   {
+    "trial": 297,
+    "key": "Subject10Activity2Trial1",
+    "subject": 10,
+    "activity": 2,
+    "rep": 1,
+    "n_frames": 171,
+    "duration_s": 9.87774395942688
+   },
+   {
+    "trial": 298,
+    "key": "Subject10Activity2Trial2",
+    "subject": 10,
+    "activity": 2,
+    "rep": 2,
+    "n_frames": 179,
+    "duration_s": 9.819211959838867
+   },
+   {
+    "trial": 299,
+    "key": "Subject10Activity2Trial3",
+    "subject": 10,
+    "activity": 2,
+    "rep": 3,
+    "n_frames": 174,
+    "duration_s": 9.903652906417847
+   },
+   {
+    "trial": 300,
+    "key": "Subject10Activity3Trial1",
+    "subject": 10,
+    "activity": 3,
+    "rep": 1,
+    "n_frames": 173,
+    "duration_s": 9.861639976501465
+   },
+   {
+    "trial": 301,
+    "key": "Subject10Activity3Trial2",
+    "subject": 10,
+    "activity": 3,
+    "rep": 2,
+    "n_frames": 179,
+    "duration_s": 9.897503852844238
+   },
+   {
+    "trial": 302,
+    "key": "Subject10Activity3Trial3",
+    "subject": 10,
+    "activity": 3,
+    "rep": 3,
+    "n_frames": 183,
+    "duration_s": 9.853657960891724
+   },
+   {
+    "trial": 303,
+    "key": "Subject10Activity4Trial1",
+    "subject": 10,
+    "activity": 4,
+    "rep": 1,
+    "n_frames": 184,
+    "duration_s": 9.862643003463745
+   },
+   {
+    "trial": 304,
+    "key": "Subject10Activity4Trial2",
+    "subject": 10,
+    "activity": 4,
+    "rep": 2,
+    "n_frames": 185,
+    "duration_s": 9.841651201248169
+   },
+   {
+    "trial": 305,
+    "key": "Subject10Activity4Trial3",
+    "subject": 10,
+    "activity": 4,
+    "rep": 3,
+    "n_frames": 187,
+    "duration_s": 9.87387490272522
+   },
+   {
+    "trial": 306,
+    "key": "Subject10Activity5Trial1",
+    "subject": 10,
+    "activity": 5,
+    "rep": 1,
+    "n_frames": 183,
+    "duration_s": 9.895583868026733
+   },
+   {
+    "trial": 307,
+    "key": "Subject10Activity5Trial2",
+    "subject": 10,
+    "activity": 5,
+    "rep": 2,
+    "n_frames": 184,
+    "duration_s": 9.889294147491455
+   },
+   {
+    "trial": 308,
+    "key": "Subject10Activity5Trial3",
+    "subject": 10,
+    "activity": 5,
+    "rep": 3,
+    "n_frames": 187,
+    "duration_s": 9.895870923995972
+   },
+   {
+    "trial": 309,
+    "key": "Subject10Activity6Trial1",
+    "subject": 10,
+    "activity": 6,
+    "rep": 1,
+    "n_frames": 1126,
+    "duration_s": 59.84457802772522
+   },
+   {
+    "trial": 310,
+    "key": "Subject10Activity6Trial2",
+    "subject": 10,
+    "activity": 6,
+    "rep": 2,
+    "n_frames": 1118,
+    "duration_s": 59.857322216033936
+   },
+   {
+    "trial": 311,
+    "key": "Subject10Activity6Trial3",
+    "subject": 10,
+    "activity": 6,
+    "rep": 3,
+    "n_frames": 1128,
+    "duration_s": 59.89765906333923
+   },
+   {
+    "trial": 312,
+    "key": "Subject10Activity7Trial1",
+    "subject": 10,
+    "activity": 7,
+    "rep": 1,
+    "n_frames": 1054,
+    "duration_s": 59.924540996551514
+   },
+   {
+    "trial": 313,
+    "key": "Subject10Activity7Trial2",
+    "subject": 10,
+    "activity": 7,
+    "rep": 2,
+    "n_frames": 1037,
+    "duration_s": 59.91451811790466
+   },
+   {
+    "trial": 314,
+    "key": "Subject10Activity7Trial3",
+    "subject": 10,
+    "activity": 7,
+    "rep": 3,
+    "n_frames": 1043,
+    "duration_s": 59.91487503051758
+   },
+   {
+    "trial": 315,
+    "key": "Subject10Activity8Trial1",
+    "subject": 10,
+    "activity": 8,
+    "rep": 1,
+    "n_frames": 1022,
+    "duration_s": 59.86510610580444
+   },
+   {
+    "trial": 316,
+    "key": "Subject10Activity8Trial2",
+    "subject": 10,
+    "activity": 8,
+    "rep": 2,
+    "n_frames": 1019,
+    "duration_s": 59.87132382392883
+   },
+   {
+    "trial": 317,
+    "key": "Subject10Activity8Trial3",
+    "subject": 10,
+    "activity": 8,
+    "rep": 3,
+    "n_frames": 1049,
+    "duration_s": 59.86378312110901
+   },
+   {
+    "trial": 318,
+    "key": "Subject10Activity9Trial1",
+    "subject": 10,
+    "activity": 9,
+    "rep": 1,
+    "n_frames": 161,
+    "duration_s": 9.825582027435303
+   },
+   {
+    "trial": 319,
+    "key": "Subject10Activity9Trial2",
+    "subject": 10,
+    "activity": 9,
+    "rep": 2,
+    "n_frames": 167,
+    "duration_s": 9.891687870025635
+   },
+   {
+    "trial": 320,
+    "key": "Subject10Activity9Trial3",
+    "subject": 10,
+    "activity": 9,
+    "rep": 3,
+    "n_frames": 167,
+    "duration_s": 9.670817136764526
+   },
+   {
+    "trial": 321,
+    "key": "Subject10Activity10Trial1",
+    "subject": 10,
+    "activity": 10,
+    "rep": 1,
+    "n_frames": 527,
+    "duration_s": 29.85954999923706
+   },
+   {
+    "trial": 322,
+    "key": "Subject10Activity10Trial2",
+    "subject": 10,
+    "activity": 10,
+    "rep": 2,
+    "n_frames": 527,
+    "duration_s": 29.872087001800537
+   },
+   {
+    "trial": 323,
+    "key": "Subject10Activity10Trial3",
+    "subject": 10,
+    "activity": 10,
+    "rep": 3,
+    "n_frames": 535,
+    "duration_s": 29.889302015304565
+   },
+   {
+    "trial": 324,
+    "key": "Subject10Activity11Trial1",
+    "subject": 10,
+    "activity": 11,
+    "rep": 1,
+    "n_frames": 1054,
+    "duration_s": 59.87141799926758
+   },
+   {
+    "trial": 325,
+    "key": "Subject10Activity11Trial2",
+    "subject": 10,
+    "activity": 11,
+    "rep": 2,
+    "n_frames": 1070,
+    "duration_s": 59.85567307472229
+   },
+   {
+    "trial": 326,
+    "key": "Subject10Activity11Trial3",
+    "subject": 10,
+    "activity": 11,
+    "rep": 3,
+    "n_frames": 1068,
+    "duration_s": 59.91089701652527
+   },
+   {
+    "trial": 327,
+    "key": "Subject11Activity1Trial1",
+    "subject": 11,
+    "activity": 1,
+    "rep": 1,
+    "n_frames": 176,
+    "duration_s": 9.854810953140259
+   },
+   {
+    "trial": 328,
+    "key": "Subject11Activity1Trial2",
+    "subject": 11,
+    "activity": 1,
+    "rep": 2,
+    "n_frames": 178,
+    "duration_s": 9.936180114746094
+   },
+   {
+    "trial": 329,
+    "key": "Subject11Activity1Trial3",
+    "subject": 11,
+    "activity": 1,
+    "rep": 3,
+    "n_frames": 169,
+    "duration_s": 9.762825965881348
+   },
+   {
+    "trial": 330,
+    "key": "Subject11Activity2Trial1",
+    "subject": 11,
+    "activity": 2,
+    "rep": 1,
+    "n_frames": 187,
+    "duration_s": 9.900397062301636
+   },
+   {
+    "trial": 331,
+    "key": "Subject11Activity2Trial2",
+    "subject": 11,
+    "activity": 2,
+    "rep": 2,
+    "n_frames": 184,
+    "duration_s": 9.873553991317749
+   },
+   {
+    "trial": 332,
+    "key": "Subject11Activity2Trial3",
+    "subject": 11,
+    "activity": 2,
+    "rep": 3,
+    "n_frames": 185,
+    "duration_s": 9.884301900863647
+   },
+   {
+    "trial": 333,
+    "key": "Subject11Activity3Trial1",
+    "subject": 11,
+    "activity": 3,
+    "rep": 1,
+    "n_frames": 189,
+    "duration_s": 9.889497995376587
+   },
+   {
+    "trial": 334,
+    "key": "Subject11Activity3Trial2",
+    "subject": 11,
+    "activity": 3,
+    "rep": 2,
+    "n_frames": 186,
+    "duration_s": 9.907419919967651
+   },
+   {
+    "trial": 335,
+    "key": "Subject11Activity3Trial3",
+    "subject": 11,
+    "activity": 3,
+    "rep": 3,
+    "n_frames": 188,
+    "duration_s": 9.864825963973999
+   },
+   {
+    "trial": 336,
+    "key": "Subject11Activity4Trial1",
+    "subject": 11,
+    "activity": 4,
+    "rep": 1,
+    "n_frames": 187,
+    "duration_s": 9.87177300453186
+   },
+   {
+    "trial": 337,
+    "key": "Subject11Activity4Trial2",
+    "subject": 11,
+    "activity": 4,
+    "rep": 2,
+    "n_frames": 188,
+    "duration_s": 9.832128047943115
+   },
+   {
+    "trial": 338,
+    "key": "Subject11Activity4Trial3",
+    "subject": 11,
+    "activity": 4,
+    "rep": 3,
+    "n_frames": 184,
+    "duration_s": 9.900559186935425
+   },
+   {
+    "trial": 339,
+    "key": "Subject11Activity5Trial1",
+    "subject": 11,
+    "activity": 5,
+    "rep": 1,
+    "n_frames": 188,
+    "duration_s": 9.857470989227295
+   },
+   {
+    "trial": 340,
+    "key": "Subject11Activity5Trial2",
+    "subject": 11,
+    "activity": 5,
+    "rep": 2,
+    "n_frames": 185,
+    "duration_s": 9.905014038085938
+   },
+   {
+    "trial": 341,
+    "key": "Subject11Activity5Trial3",
+    "subject": 11,
+    "activity": 5,
+    "rep": 3,
+    "n_frames": 186,
+    "duration_s": 9.841219902038574
+   },
+   {
+    "trial": 342,
+    "key": "Subject11Activity6Trial1",
+    "subject": 11,
+    "activity": 6,
+    "rep": 1,
+    "n_frames": 1137,
+    "duration_s": 59.89170503616333
+   },
+   {
+    "trial": 343,
+    "key": "Subject11Activity6Trial2",
+    "subject": 11,
+    "activity": 6,
+    "rep": 2,
+    "n_frames": 1140,
+    "duration_s": 59.906233072280884
+   },
+   {
+    "trial": 344,
+    "key": "Subject11Activity6Trial3",
+    "subject": 11,
+    "activity": 6,
+    "rep": 3,
+    "n_frames": 1143,
+    "duration_s": 59.90558385848999
+   },
+   {
+    "trial": 345,
+    "key": "Subject11Activity7Trial1",
+    "subject": 11,
+    "activity": 7,
+    "rep": 1,
+    "n_frames": 1109,
+    "duration_s": 59.86591100692749
+   },
+   {
+    "trial": 346,
+    "key": "Subject11Activity7Trial2",
+    "subject": 11,
+    "activity": 7,
+    "rep": 2,
+    "n_frames": 1070,
+    "duration_s": 59.9230420589447
+   },
+   {
+    "trial": 347,
+    "key": "Subject11Activity7Trial3",
+    "subject": 11,
+    "activity": 7,
+    "rep": 3,
+    "n_frames": 1058,
+    "duration_s": 59.734042167663574
+   },
+   {
+    "trial": 348,
+    "key": "Subject11Activity8Trial1",
+    "subject": 11,
+    "activity": 8,
+    "rep": 1,
+    "n_frames": 1038,
+    "duration_s": 59.753329038619995
+   },
+   {
+    "trial": 349,
+    "key": "Subject11Activity8Trial2",
+    "subject": 11,
+    "activity": 8,
+    "rep": 2,
+    "n_frames": 1096,
+    "duration_s": 59.857518911361694
+   },
+   {
+    "trial": 350,
+    "key": "Subject11Activity8Trial3",
+    "subject": 11,
+    "activity": 8,
+    "rep": 3,
+    "n_frames": 1070,
+    "duration_s": 59.8763530254364
+   },
+   {
+    "trial": 351,
+    "key": "Subject11Activity9Trial1",
+    "subject": 11,
+    "activity": 9,
+    "rep": 1,
+    "n_frames": 179,
+    "duration_s": 9.845292091369629
+   },
+   {
+    "trial": 352,
+    "key": "Subject11Activity9Trial2",
+    "subject": 11,
+    "activity": 9,
+    "rep": 2,
+    "n_frames": 185,
+    "duration_s": 9.924565076828003
+   },
+   {
+    "trial": 353,
+    "key": "Subject11Activity9Trial3",
+    "subject": 11,
+    "activity": 9,
+    "rep": 3,
+    "n_frames": 181,
+    "duration_s": 9.806719064712524
+   },
+   {
+    "trial": 354,
+    "key": "Subject11Activity10Trial1",
+    "subject": 11,
+    "activity": 10,
+    "rep": 1,
+    "n_frames": 553,
+    "duration_s": 29.85663890838623
+   },
+   {
+    "trial": 355,
+    "key": "Subject11Activity10Trial2",
+    "subject": 11,
+    "activity": 10,
+    "rep": 2,
+    "n_frames": 553,
+    "duration_s": 29.873249053955078
+   },
+   {
+    "trial": 356,
+    "key": "Subject11Activity10Trial3",
+    "subject": 11,
+    "activity": 10,
+    "rep": 3,
+    "n_frames": 564,
+    "duration_s": 29.814486026763916
+   },
+   {
+    "trial": 357,
+    "key": "Subject11Activity11Trial1",
+    "subject": 11,
+    "activity": 11,
+    "rep": 1,
+    "n_frames": 1083,
+    "duration_s": 59.90684986114502
+   },
+   {
+    "trial": 358,
+    "key": "Subject11Activity11Trial2",
+    "subject": 11,
+    "activity": 11,
+    "rep": 2,
+    "n_frames": 1090,
+    "duration_s": 59.879252910614014
+   },
+   {
+    "trial": 359,
+    "key": "Subject11Activity11Trial3",
+    "subject": 11,
+    "activity": 11,
+    "rep": 3,
+    "n_frames": 1084,
+    "duration_s": 59.8815438747406
+   },
+   {
+    "trial": 360,
+    "key": "Subject12Activity1Trial1",
+    "subject": 12,
+    "activity": 1,
+    "rep": 1,
+    "n_frames": 192,
+    "duration_s": 9.848783016204834
+   },
+   {
+    "trial": 361,
+    "key": "Subject12Activity1Trial2",
+    "subject": 12,
+    "activity": 1,
+    "rep": 2,
+    "n_frames": 192,
+    "duration_s": 9.889135122299194
+   },
+   {
+    "trial": 362,
+    "key": "Subject12Activity1Trial3",
+    "subject": 12,
+    "activity": 1,
+    "rep": 3,
+    "n_frames": 190,
+    "duration_s": 9.861867904663086
+   },
+   {
+    "trial": 363,
+    "key": "Subject12Activity2Trial1",
+    "subject": 12,
+    "activity": 2,
+    "rep": 1,
+    "n_frames": 194,
+    "duration_s": 9.891621112823486
+   },
+   {
+    "trial": 364,
+    "key": "Subject12Activity2Trial2",
+    "subject": 12,
+    "activity": 2,
+    "rep": 2,
+    "n_frames": 195,
+    "duration_s": 9.889380931854248
+   },
+   {
+    "trial": 365,
+    "key": "Subject12Activity2Trial3",
+    "subject": 12,
+    "activity": 2,
+    "rep": 3,
+    "n_frames": 199,
+    "duration_s": 9.912875890731812
+   },
+   {
+    "trial": 366,
+    "key": "Subject12Activity3Trial1",
+    "subject": 12,
+    "activity": 3,
+    "rep": 1,
+    "n_frames": 192,
+    "duration_s": 9.853523015975952
+   },
+   {
+    "trial": 367,
+    "key": "Subject12Activity3Trial2",
+    "subject": 12,
+    "activity": 3,
+    "rep": 2,
+    "n_frames": 191,
+    "duration_s": 9.903337001800537
+   },
+   {
+    "trial": 368,
+    "key": "Subject12Activity3Trial3",
+    "subject": 12,
+    "activity": 3,
+    "rep": 3,
+    "n_frames": 191,
+    "duration_s": 9.885728120803833
+   },
+   {
+    "trial": 369,
+    "key": "Subject12Activity4Trial1",
+    "subject": 12,
+    "activity": 4,
+    "rep": 1,
+    "n_frames": 191,
+    "duration_s": 9.869396924972534
+   },
+   {
+    "trial": 370,
+    "key": "Subject12Activity4Trial2",
+    "subject": 12,
+    "activity": 4,
+    "rep": 2,
+    "n_frames": 187,
+    "duration_s": 9.859992980957031
+   },
+   {
+    "trial": 371,
+    "key": "Subject12Activity4Trial3",
+    "subject": 12,
+    "activity": 4,
+    "rep": 3,
+    "n_frames": 188,
+    "duration_s": 9.916459083557129
+   },
+   {
+    "trial": 372,
+    "key": "Subject12Activity5Trial1",
+    "subject": 12,
+    "activity": 5,
+    "rep": 1,
+    "n_frames": 190,
+    "duration_s": 9.910055875778198
+   },
+   {
+    "trial": 373,
+    "key": "Subject12Activity5Trial2",
+    "subject": 12,
+    "activity": 5,
+    "rep": 2,
+    "n_frames": 189,
+    "duration_s": 9.896685123443604
+   },
+   {
+    "trial": 374,
+    "key": "Subject12Activity5Trial3",
+    "subject": 12,
+    "activity": 5,
+    "rep": 3,
+    "n_frames": 191,
+    "duration_s": 9.892636060714722
+   },
+   {
+    "trial": 375,
+    "key": "Subject12Activity6Trial1",
+    "subject": 12,
+    "activity": 6,
+    "rep": 1,
+    "n_frames": 1144,
+    "duration_s": 59.79633092880249
+   },
+   {
+    "trial": 376,
+    "key": "Subject12Activity6Trial2",
+    "subject": 12,
+    "activity": 6,
+    "rep": 2,
+    "n_frames": 1133,
+    "duration_s": 59.89685106277466
+   },
+   {
+    "trial": 377,
+    "key": "Subject12Activity6Trial3",
+    "subject": 12,
+    "activity": 6,
+    "rep": 3,
+    "n_frames": 1129,
+    "duration_s": 59.68964600563049
+   },
+   {
+    "trial": 378,
+    "key": "Subject12Activity7Trial1",
+    "subject": 12,
+    "activity": 7,
+    "rep": 1,
+    "n_frames": 1110,
+    "duration_s": 59.833842039108276
+   },
+   {
+    "trial": 379,
+    "key": "Subject12Activity7Trial2",
+    "subject": 12,
+    "activity": 7,
+    "rep": 2,
+    "n_frames": 1122,
+    "duration_s": 59.86095190048218
+   },
+   {
+    "trial": 380,
+    "key": "Subject12Activity7Trial3",
+    "subject": 12,
+    "activity": 7,
+    "rep": 3,
+    "n_frames": 1118,
+    "duration_s": 59.843806982040405
+   },
+   {
+    "trial": 381,
+    "key": "Subject12Activity8Trial1",
+    "subject": 12,
+    "activity": 8,
+    "rep": 1,
+    "n_frames": 1068,
+    "duration_s": 59.92947316169739
+   },
+   {
+    "trial": 382,
+    "key": "Subject12Activity8Trial2",
+    "subject": 12,
+    "activity": 8,
+    "rep": 2,
+    "n_frames": 1105,
+    "duration_s": 59.84310483932495
+   },
+   {
+    "trial": 383,
+    "key": "Subject12Activity8Trial3",
+    "subject": 12,
+    "activity": 8,
+    "rep": 3,
+    "n_frames": 1131,
+    "duration_s": 59.85947608947754
+   },
+   {
+    "trial": 384,
+    "key": "Subject12Activity9Trial1",
+    "subject": 12,
+    "activity": 9,
+    "rep": 1,
+    "n_frames": 186,
+    "duration_s": 9.852848052978516
+   },
+   {
+    "trial": 385,
+    "key": "Subject12Activity9Trial2",
+    "subject": 12,
+    "activity": 9,
+    "rep": 2,
+    "n_frames": 185,
+    "duration_s": 9.917515993118286
+   },
+   {
+    "trial": 386,
+    "key": "Subject12Activity9Trial3",
+    "subject": 12,
+    "activity": 9,
+    "rep": 3,
+    "n_frames": 182,
+    "duration_s": 9.894526958465576
+   },
+   {
+    "trial": 387,
+    "key": "Subject12Activity10Trial1",
+    "subject": 12,
+    "activity": 10,
+    "rep": 1,
+    "n_frames": 562,
+    "duration_s": 29.878814935684204
+   },
+   {
+    "trial": 388,
+    "key": "Subject12Activity10Trial2",
+    "subject": 12,
+    "activity": 10,
+    "rep": 2,
+    "n_frames": 568,
+    "duration_s": 29.882242918014526
+   },
+   {
+    "trial": 389,
+    "key": "Subject12Activity10Trial3",
+    "subject": 12,
+    "activity": 10,
+    "rep": 3,
+    "n_frames": 554,
+    "duration_s": 29.89928889274597
+   },
+   {
+    "trial": 390,
+    "key": "Subject12Activity11Trial1",
+    "subject": 12,
+    "activity": 11,
+    "rep": 1,
+    "n_frames": 1129,
+    "duration_s": 59.889487981796265
+   },
+   {
+    "trial": 391,
+    "key": "Subject12Activity11Trial2",
+    "subject": 12,
+    "activity": 11,
+    "rep": 2,
+    "n_frames": 1114,
+    "duration_s": 59.876370906829834
+   },
+   {
+    "trial": 392,
+    "key": "Subject12Activity11Trial3",
+    "subject": 12,
+    "activity": 11,
+    "rep": 3,
+    "n_frames": 1136,
+    "duration_s": 59.8658549785614
+   },
+   {
+    "trial": 393,
+    "key": "Subject13Activity1Trial1",
+    "subject": 13,
+    "activity": 1,
+    "rep": 1,
+    "n_frames": 175,
+    "duration_s": 9.843134880065918
+   },
+   {
+    "trial": 394,
+    "key": "Subject13Activity1Trial2",
+    "subject": 13,
+    "activity": 1,
+    "rep": 2,
+    "n_frames": 185,
+    "duration_s": 9.888897895812988
+   },
+   {
+    "trial": 395,
+    "key": "Subject13Activity1Trial3",
+    "subject": 13,
+    "activity": 1,
+    "rep": 3,
+    "n_frames": 183,
+    "duration_s": 9.904850006103516
+   },
+   {
+    "trial": 396,
+    "key": "Subject13Activity2Trial1",
+    "subject": 13,
+    "activity": 2,
+    "rep": 1,
+    "n_frames": 180,
+    "duration_s": 9.874792098999023
+   },
+   {
+    "trial": 397,
+    "key": "Subject13Activity2Trial2",
+    "subject": 13,
+    "activity": 2,
+    "rep": 2,
+    "n_frames": 177,
+    "duration_s": 9.80347990989685
+   },
+   {
+    "trial": 398,
+    "key": "Subject13Activity2Trial3",
+    "subject": 13,
+    "activity": 2,
+    "rep": 3,
+    "n_frames": 184,
+    "duration_s": 9.846308946609497
+   },
+   {
+    "trial": 399,
+    "key": "Subject13Activity3Trial1",
+    "subject": 13,
+    "activity": 3,
+    "rep": 1,
+    "n_frames": 183,
+    "duration_s": 9.895589113235474
+   },
+   {
+    "trial": 400,
+    "key": "Subject13Activity3Trial2",
+    "subject": 13,
+    "activity": 3,
+    "rep": 2,
+    "n_frames": 174,
+    "duration_s": 9.85691213607788
+   },
+   {
+    "trial": 401,
+    "key": "Subject13Activity3Trial3",
+    "subject": 13,
+    "activity": 3,
+    "rep": 3,
+    "n_frames": 183,
+    "duration_s": 9.917641162872314
+   },
+   {
+    "trial": 402,
+    "key": "Subject13Activity4Trial1",
+    "subject": 13,
+    "activity": 4,
+    "rep": 1,
+    "n_frames": 182,
+    "duration_s": 9.875460863113403
+   },
+   {
+    "trial": 403,
+    "key": "Subject13Activity4Trial2",
+    "subject": 13,
+    "activity": 4,
+    "rep": 2,
+    "n_frames": 167,
+    "duration_s": 9.80638599395752
+   },
+   {
+    "trial": 404,
+    "key": "Subject13Activity4Trial3",
+    "subject": 13,
+    "activity": 4,
+    "rep": 3,
+    "n_frames": 184,
+    "duration_s": 9.896147966384888
+   },
+   {
+    "trial": 405,
+    "key": "Subject13Activity5Trial1",
+    "subject": 13,
+    "activity": 5,
+    "rep": 1,
+    "n_frames": 174,
+    "duration_s": 9.818646907806396
+   },
+   {
+    "trial": 406,
+    "key": "Subject13Activity5Trial2",
+    "subject": 13,
+    "activity": 5,
+    "rep": 2,
+    "n_frames": 169,
+    "duration_s": 9.871762990951538
+   },
+   {
+    "trial": 407,
+    "key": "Subject13Activity5Trial3",
+    "subject": 13,
+    "activity": 5,
+    "rep": 3,
+    "n_frames": 177,
+    "duration_s": 9.90066409111023
+   },
+   {
+    "trial": 408,
+    "key": "Subject13Activity6Trial1",
+    "subject": 13,
+    "activity": 6,
+    "rep": 1,
+    "n_frames": 1042,
+    "duration_s": 59.79704189300537
+   },
+   {
+    "trial": 409,
+    "key": "Subject13Activity6Trial2",
+    "subject": 13,
+    "activity": 6,
+    "rep": 2,
+    "n_frames": 1019,
+    "duration_s": 59.9079430103302
+   },
+   {
+    "trial": 410,
+    "key": "Subject13Activity6Trial3",
+    "subject": 13,
+    "activity": 6,
+    "rep": 3,
+    "n_frames": 964,
+    "duration_s": 59.92143702507019
+   },
+   {
+    "trial": 411,
+    "key": "Subject13Activity7Trial1",
+    "subject": 13,
+    "activity": 7,
+    "rep": 1,
+    "n_frames": 1132,
+    "duration_s": 59.90515398979187
+   },
+   {
+    "trial": 412,
+    "key": "Subject13Activity7Trial2",
+    "subject": 13,
+    "activity": 7,
+    "rep": 2,
+    "n_frames": 1126,
+    "duration_s": 59.853270053863525
+   },
+   {
+    "trial": 413,
+    "key": "Subject13Activity7Trial3",
+    "subject": 13,
+    "activity": 7,
+    "rep": 3,
+    "n_frames": 1099,
+    "duration_s": 59.652398109436035
+   },
+   {
+    "trial": 414,
+    "key": "Subject13Activity8Trial1",
+    "subject": 13,
+    "activity": 8,
+    "rep": 1,
+    "n_frames": 1089,
+    "duration_s": 59.85488510131836
+   },
+   {
+    "trial": 415,
+    "key": "Subject13Activity8Trial2",
+    "subject": 13,
+    "activity": 8,
+    "rep": 2,
+    "n_frames": 1085,
+    "duration_s": 59.81467604637146
+   },
+   {
+    "trial": 416,
+    "key": "Subject13Activity8Trial3",
+    "subject": 13,
+    "activity": 8,
+    "rep": 3,
+    "n_frames": 1072,
+    "duration_s": 59.9020631313324
+   },
+   {
+    "trial": 417,
+    "key": "Subject13Activity9Trial1",
+    "subject": 13,
+    "activity": 9,
+    "rep": 1,
+    "n_frames": 176,
+    "duration_s": 9.93529200553894
+   },
+   {
+    "trial": 418,
+    "key": "Subject13Activity9Trial2",
+    "subject": 13,
+    "activity": 9,
+    "rep": 2,
+    "n_frames": 177,
+    "duration_s": 9.865786075592041
+   },
+   {
+    "trial": 419,
+    "key": "Subject13Activity9Trial3",
+    "subject": 13,
+    "activity": 9,
+    "rep": 3,
+    "n_frames": 179,
+    "duration_s": 9.862264156341553
+   },
+   {
+    "trial": 420,
+    "key": "Subject13Activity10Trial1",
+    "subject": 13,
+    "activity": 10,
+    "rep": 1,
+    "n_frames": 505,
+    "duration_s": 29.891571044921875
+   },
+   {
+    "trial": 421,
+    "key": "Subject13Activity10Trial2",
+    "subject": 13,
+    "activity": 10,
+    "rep": 2,
+    "n_frames": 503,
+    "duration_s": 29.855756044387817
+   },
+   {
+    "trial": 422,
+    "key": "Subject13Activity10Trial3",
+    "subject": 13,
+    "activity": 10,
+    "rep": 3,
+    "n_frames": 524,
+    "duration_s": 29.8121440410614
+   },
+   {
+    "trial": 423,
+    "key": "Subject13Activity11Trial1",
+    "subject": 13,
+    "activity": 11,
+    "rep": 1,
+    "n_frames": 1039,
+    "duration_s": 59.872884035110474
+   },
+   {
+    "trial": 424,
+    "key": "Subject13Activity11Trial2",
+    "subject": 13,
+    "activity": 11,
+    "rep": 2,
+    "n_frames": 1037,
+    "duration_s": 59.84400200843811
+   },
+   {
+    "trial": 425,
+    "key": "Subject13Activity11Trial3",
+    "subject": 13,
+    "activity": 11,
+    "rep": 3,
+    "n_frames": 1024,
+    "duration_s": 59.910531997680664
+   },
+   {
+    "trial": 426,
+    "key": "Subject14Activity1Trial1",
+    "subject": 14,
+    "activity": 1,
+    "rep": 1,
+    "n_frames": 184,
+    "duration_s": 9.835390090942383
+   },
+   {
+    "trial": 427,
+    "key": "Subject14Activity1Trial2",
+    "subject": 14,
+    "activity": 1,
+    "rep": 2,
+    "n_frames": 182,
+    "duration_s": 9.861630916595459
+   },
+   {
+    "trial": 428,
+    "key": "Subject14Activity1Trial3",
+    "subject": 14,
+    "activity": 1,
+    "rep": 3,
+    "n_frames": 182,
+    "duration_s": 9.862555980682373
+   },
+   {
+    "trial": 429,
+    "key": "Subject14Activity2Trial1",
+    "subject": 14,
+    "activity": 2,
+    "rep": 1,
+    "n_frames": 177,
+    "duration_s": 9.848143100738525
+   },
+   {
+    "trial": 430,
+    "key": "Subject14Activity2Trial2",
+    "subject": 14,
+    "activity": 2,
+    "rep": 2,
+    "n_frames": 168,
+    "duration_s": 9.882807970046997
+   },
+   {
+    "trial": 431,
+    "key": "Subject14Activity2Trial3",
+    "subject": 14,
+    "activity": 2,
+    "rep": 3,
+    "n_frames": 168,
+    "duration_s": 9.890681028366089
+   },
+   {
+    "trial": 432,
+    "key": "Subject14Activity3Trial1",
+    "subject": 14,
+    "activity": 3,
+    "rep": 1,
+    "n_frames": 180,
+    "duration_s": 9.898473978042603
+   },
+   {
+    "trial": 433,
+    "key": "Subject14Activity3Trial2",
+    "subject": 14,
+    "activity": 3,
+    "rep": 2,
+    "n_frames": 167,
+    "duration_s": 9.642352104187012
+   },
+   {
+    "trial": 434,
+    "key": "Subject14Activity3Trial3",
+    "subject": 14,
+    "activity": 3,
+    "rep": 3,
+    "n_frames": 182,
+    "duration_s": 9.922152996063232
+   },
+   {
+    "trial": 435,
+    "key": "Subject14Activity4Trial1",
+    "subject": 14,
+    "activity": 4,
+    "rep": 1,
+    "n_frames": 176,
+    "duration_s": 9.845921039581299
+   },
+   {
+    "trial": 436,
+    "key": "Subject14Activity4Trial2",
+    "subject": 14,
+    "activity": 4,
+    "rep": 2,
+    "n_frames": 176,
+    "duration_s": 9.796814918518066
+   },
+   {
+    "trial": 437,
+    "key": "Subject14Activity4Trial3",
+    "subject": 14,
+    "activity": 4,
+    "rep": 3,
+    "n_frames": 181,
+    "duration_s": 9.864090919494629
+   },
+   {
+    "trial": 438,
+    "key": "Subject14Activity5Trial1",
+    "subject": 14,
+    "activity": 5,
+    "rep": 1,
+    "n_frames": 180,
+    "duration_s": 9.921831130981445
+   },
+   {
+    "trial": 439,
+    "key": "Subject14Activity5Trial2",
+    "subject": 14,
+    "activity": 5,
+    "rep": 2,
+    "n_frames": 183,
+    "duration_s": 9.881700992584229
+   },
+   {
+    "trial": 440,
+    "key": "Subject14Activity5Trial3",
+    "subject": 14,
+    "activity": 5,
+    "rep": 3,
+    "n_frames": 178,
+    "duration_s": 9.905897855758667
+   },
+   {
+    "trial": 441,
+    "key": "Subject14Activity6Trial1",
+    "subject": 14,
+    "activity": 6,
+    "rep": 1,
+    "n_frames": 1035,
+    "duration_s": 59.81106209754944
+   },
+   {
+    "trial": 442,
+    "key": "Subject14Activity6Trial2",
+    "subject": 14,
+    "activity": 6,
+    "rep": 2,
+    "n_frames": 998,
+    "duration_s": 59.84573197364807
+   },
+   {
+    "trial": 443,
+    "key": "Subject14Activity6Trial3",
+    "subject": 14,
+    "activity": 6,
+    "rep": 3,
+    "n_frames": 1077,
+    "duration_s": 59.8894989490509
+   },
+   {
+    "trial": 444,
+    "key": "Subject14Activity7Trial1",
+    "subject": 14,
+    "activity": 7,
+    "rep": 1,
+    "n_frames": 1107,
+    "duration_s": 59.86158490180969
+   },
+   {
+    "trial": 445,
+    "key": "Subject14Activity7Trial2",
+    "subject": 14,
+    "activity": 7,
+    "rep": 2,
+    "n_frames": 1054,
+    "duration_s": 59.90234899520874
+   },
+   {
+    "trial": 446,
+    "key": "Subject14Activity7Trial3",
+    "subject": 14,
+    "activity": 7,
+    "rep": 3,
+    "n_frames": 1086,
+    "duration_s": 59.89120411872864
+   },
+   {
+    "trial": 447,
+    "key": "Subject14Activity8Trial1",
+    "subject": 14,
+    "activity": 8,
+    "rep": 1,
+    "n_frames": 1077,
+    "duration_s": 59.904608964920044
+   },
+   {
+    "trial": 448,
+    "key": "Subject14Activity8Trial2",
+    "subject": 14,
+    "activity": 8,
+    "rep": 2,
+    "n_frames": 1042,
+    "duration_s": 59.7392201423645
+   },
+   {
+    "trial": 449,
+    "key": "Subject14Activity8Trial3",
+    "subject": 14,
+    "activity": 8,
+    "rep": 3,
+    "n_frames": 1068,
+    "duration_s": 59.87892699241638
+   },
+   {
+    "trial": 450,
+    "key": "Subject14Activity9Trial1",
+    "subject": 14,
+    "activity": 9,
+    "rep": 1,
+    "n_frames": 161,
+    "duration_s": 9.84959888458252
+   },
+   {
+    "trial": 451,
+    "key": "Subject14Activity9Trial2",
+    "subject": 14,
+    "activity": 9,
+    "rep": 2,
+    "n_frames": 178,
+    "duration_s": 9.878400087356567
+   },
+   {
+    "trial": 452,
+    "key": "Subject14Activity9Trial3",
+    "subject": 14,
+    "activity": 9,
+    "rep": 3,
+    "n_frames": 172,
+    "duration_s": 9.896052122116089
+   },
+   {
+    "trial": 453,
+    "key": "Subject14Activity10Trial1",
+    "subject": 14,
+    "activity": 10,
+    "rep": 1,
+    "n_frames": 506,
+    "duration_s": 29.87224292755127
+   },
+   {
+    "trial": 454,
+    "key": "Subject14Activity10Trial2",
+    "subject": 14,
+    "activity": 10,
+    "rep": 2,
+    "n_frames": 503,
+    "duration_s": 29.861933946609497
+   },
+   {
+    "trial": 455,
+    "key": "Subject14Activity10Trial3",
+    "subject": 14,
+    "activity": 10,
+    "rep": 3,
+    "n_frames": 517,
+    "duration_s": 29.872035026550293
+   },
+   {
+    "trial": 456,
+    "key": "Subject14Activity11Trial1",
+    "subject": 14,
+    "activity": 11,
+    "rep": 1,
+    "n_frames": 1020,
+    "duration_s": 59.83724117279053
+   },
+   {
+    "trial": 457,
+    "key": "Subject14Activity11Trial2",
+    "subject": 14,
+    "activity": 11,
+    "rep": 2,
+    "n_frames": 934,
+    "duration_s": 59.81332087516785
+   },
+   {
+    "trial": 458,
+    "key": "Subject14Activity11Trial3",
+    "subject": 14,
+    "activity": 11,
+    "rep": 3,
+    "n_frames": 982,
+    "duration_s": 59.825785875320435
+   },
+   {
+    "trial": 459,
+    "key": "Subject15Activity1Trial1",
+    "subject": 15,
+    "activity": 1,
+    "rep": 1,
+    "n_frames": 181,
+    "duration_s": 9.86005187034607
+   },
+   {
+    "trial": 460,
+    "key": "Subject15Activity1Trial2",
+    "subject": 15,
+    "activity": 1,
+    "rep": 2,
+    "n_frames": 176,
+    "duration_s": 9.879772901535034
+   },
+   {
+    "trial": 461,
+    "key": "Subject15Activity1Trial3",
+    "subject": 15,
+    "activity": 1,
+    "rep": 3,
+    "n_frames": 178,
+    "duration_s": 9.847965002059937
+   },
+   {
+    "trial": 462,
+    "key": "Subject15Activity2Trial1",
+    "subject": 15,
+    "activity": 2,
+    "rep": 1,
+    "n_frames": 179,
+    "duration_s": 9.91951608657837
+   },
+   {
+    "trial": 463,
+    "key": "Subject15Activity2Trial2",
+    "subject": 15,
+    "activity": 2,
+    "rep": 2,
+    "n_frames": 174,
+    "duration_s": 9.890652894973755
+   },
+   {
+    "trial": 464,
+    "key": "Subject15Activity2Trial3",
+    "subject": 15,
+    "activity": 2,
+    "rep": 3,
+    "n_frames": 174,
+    "duration_s": 9.828460216522217
+   },
+   {
+    "trial": 465,
+    "key": "Subject15Activity3Trial1",
+    "subject": 15,
+    "activity": 3,
+    "rep": 1,
+    "n_frames": 183,
+    "duration_s": 9.869263887405396
+   },
+   {
+    "trial": 466,
+    "key": "Subject15Activity3Trial2",
+    "subject": 15,
+    "activity": 3,
+    "rep": 2,
+    "n_frames": 179,
+    "duration_s": 9.859161853790283
+   },
+   {
+    "trial": 467,
+    "key": "Subject15Activity3Trial3",
+    "subject": 15,
+    "activity": 3,
+    "rep": 3,
+    "n_frames": 186,
+    "duration_s": 9.890099048614502
+   },
+   {
+    "trial": 468,
+    "key": "Subject15Activity4Trial1",
+    "subject": 15,
+    "activity": 4,
+    "rep": 1,
+    "n_frames": 183,
+    "duration_s": 9.832842111587524
+   },
+   {
+    "trial": 469,
+    "key": "Subject15Activity4Trial2",
+    "subject": 15,
+    "activity": 4,
+    "rep": 2,
+    "n_frames": 173,
+    "duration_s": 9.890991926193237
+   },
+   {
+    "trial": 470,
+    "key": "Subject15Activity4Trial3",
+    "subject": 15,
+    "activity": 4,
+    "rep": 3,
+    "n_frames": 175,
+    "duration_s": 9.902950048446655
+   },
+   {
+    "trial": 471,
+    "key": "Subject15Activity5Trial1",
+    "subject": 15,
+    "activity": 5,
+    "rep": 1,
+    "n_frames": 180,
+    "duration_s": 9.792083978652954
+   },
+   {
+    "trial": 472,
+    "key": "Subject15Activity5Trial2",
+    "subject": 15,
+    "activity": 5,
+    "rep": 2,
+    "n_frames": 176,
+    "duration_s": 9.870066165924072
+   },
+   {
+    "trial": 473,
+    "key": "Subject15Activity5Trial3",
+    "subject": 15,
+    "activity": 5,
+    "rep": 3,
+    "n_frames": 174,
+    "duration_s": 9.816612958908081
+   },
+   {
+    "trial": 474,
+    "key": "Subject15Activity6Trial1",
+    "subject": 15,
+    "activity": 6,
+    "rep": 1,
+    "n_frames": 1068,
+    "duration_s": 59.90234589576721
+   },
+   {
+    "trial": 475,
+    "key": "Subject15Activity6Trial2",
+    "subject": 15,
+    "activity": 6,
+    "rep": 2,
+    "n_frames": 1072,
+    "duration_s": 59.747089862823486
+   },
+   {
+    "trial": 476,
+    "key": "Subject15Activity6Trial3",
+    "subject": 15,
+    "activity": 6,
+    "rep": 3,
+    "n_frames": 1064,
+    "duration_s": 59.90913510322571
+   },
+   {
+    "trial": 477,
+    "key": "Subject15Activity7Trial1",
+    "subject": 15,
+    "activity": 7,
+    "rep": 1,
+    "n_frames": 1040,
+    "duration_s": 59.631773948669434
+   },
+   {
+    "trial": 478,
+    "key": "Subject15Activity7Trial2",
+    "subject": 15,
+    "activity": 7,
+    "rep": 2,
+    "n_frames": 1039,
+    "duration_s": 59.884596824645996
+   },
+   {
+    "trial": 479,
+    "key": "Subject15Activity7Trial3",
+    "subject": 15,
+    "activity": 7,
+    "rep": 3,
+    "n_frames": 1059,
+    "duration_s": 59.867931842803955
+   },
+   {
+    "trial": 480,
+    "key": "Subject15Activity8Trial1",
+    "subject": 15,
+    "activity": 8,
+    "rep": 1,
+    "n_frames": 1056,
+    "duration_s": 59.894760847091675
+   },
+   {
+    "trial": 481,
+    "key": "Subject15Activity8Trial2",
+    "subject": 15,
+    "activity": 8,
+    "rep": 2,
+    "n_frames": 1082,
+    "duration_s": 59.88938879966736
+   },
+   {
+    "trial": 482,
+    "key": "Subject15Activity8Trial3",
+    "subject": 15,
+    "activity": 8,
+    "rep": 3,
+    "n_frames": 1050,
+    "duration_s": 59.91934108734131
+   },
+   {
+    "trial": 483,
+    "key": "Subject15Activity9Trial1",
+    "subject": 15,
+    "activity": 9,
+    "rep": 1,
+    "n_frames": 169,
+    "duration_s": 9.880620002746582
+   },
+   {
+    "trial": 484,
+    "key": "Subject15Activity9Trial2",
+    "subject": 15,
+    "activity": 9,
+    "rep": 2,
+    "n_frames": 171,
+    "duration_s": 9.844743967056274
+   },
+   {
+    "trial": 485,
+    "key": "Subject15Activity9Trial3",
+    "subject": 15,
+    "activity": 9,
+    "rep": 3,
+    "n_frames": 174,
+    "duration_s": 9.8160080909729
+   },
+   {
+    "trial": 486,
+    "key": "Subject15Activity10Trial1",
+    "subject": 15,
+    "activity": 10,
+    "rep": 1,
+    "n_frames": 491,
+    "duration_s": 29.848793983459473
+   },
+   {
+    "trial": 487,
+    "key": "Subject15Activity10Trial2",
+    "subject": 15,
+    "activity": 10,
+    "rep": 2,
+    "n_frames": 497,
+    "duration_s": 29.906301021575928
+   },
+   {
+    "trial": 488,
+    "key": "Subject15Activity10Trial3",
+    "subject": 15,
+    "activity": 10,
+    "rep": 3,
+    "n_frames": 506,
+    "duration_s": 29.881972074508667
+   },
+   {
+    "trial": 489,
+    "key": "Subject15Activity11Trial1",
+    "subject": 15,
+    "activity": 11,
+    "rep": 1,
+    "n_frames": 1009,
+    "duration_s": 59.83145308494568
+   },
+   {
+    "trial": 490,
+    "key": "Subject15Activity11Trial2",
+    "subject": 15,
+    "activity": 11,
+    "rep": 2,
+    "n_frames": 1004,
+    "duration_s": 59.87859296798706
+   },
+   {
+    "trial": 491,
+    "key": "Subject15Activity11Trial3",
+    "subject": 15,
+    "activity": 11,
+    "rep": 3,
+    "n_frames": 1110,
+    "duration_s": 59.87977600097656
+   },
+   {
+    "trial": 492,
+    "key": "Subject16Activity1Trial1",
+    "subject": 16,
+    "activity": 1,
+    "rep": 1,
+    "n_frames": 187,
+    "duration_s": 9.8419771194458
+   },
+   {
+    "trial": 493,
+    "key": "Subject16Activity1Trial2",
+    "subject": 16,
+    "activity": 1,
+    "rep": 2,
+    "n_frames": 173,
+    "duration_s": 9.85927700996399
+   },
+   {
+    "trial": 494,
+    "key": "Subject16Activity1Trial3",
+    "subject": 16,
+    "activity": 1,
+    "rep": 3,
+    "n_frames": 176,
+    "duration_s": 9.85526704788208
+   },
+   {
+    "trial": 495,
+    "key": "Subject16Activity2Trial1",
+    "subject": 16,
+    "activity": 2,
+    "rep": 1,
+    "n_frames": 170,
+    "duration_s": 9.904461145401001
+   },
+   {
+    "trial": 496,
+    "key": "Subject16Activity2Trial2",
+    "subject": 16,
+    "activity": 2,
+    "rep": 2,
+    "n_frames": 175,
+    "duration_s": 9.861847877502441
+   },
+   {
+    "trial": 497,
+    "key": "Subject16Activity2Trial3",
+    "subject": 16,
+    "activity": 2,
+    "rep": 3,
+    "n_frames": 170,
+    "duration_s": 9.85181999206543
+   },
+   {
+    "trial": 498,
+    "key": "Subject16Activity3Trial1",
+    "subject": 16,
+    "activity": 3,
+    "rep": 1,
+    "n_frames": 168,
+    "duration_s": 9.86686086654663
+   },
+   {
+    "trial": 499,
+    "key": "Subject16Activity3Trial2",
+    "subject": 16,
+    "activity": 3,
+    "rep": 2,
+    "n_frames": 176,
+    "duration_s": 9.918999910354614
+   },
+   {
+    "trial": 500,
+    "key": "Subject16Activity3Trial3",
+    "subject": 16,
+    "activity": 3,
+    "rep": 3,
+    "n_frames": 171,
+    "duration_s": 9.910522937774658
+   },
+   {
+    "trial": 501,
+    "key": "Subject16Activity4Trial1",
+    "subject": 16,
+    "activity": 4,
+    "rep": 1,
+    "n_frames": 167,
+    "duration_s": 9.842543840408325
+   },
+   {
+    "trial": 502,
+    "key": "Subject16Activity4Trial2",
+    "subject": 16,
+    "activity": 4,
+    "rep": 2,
+    "n_frames": 171,
+    "duration_s": 9.922008991241455
+   },
+   {
+    "trial": 503,
+    "key": "Subject16Activity4Trial3",
+    "subject": 16,
+    "activity": 4,
+    "rep": 3,
+    "n_frames": 173,
+    "duration_s": 9.880599021911621
+   },
+   {
+    "trial": 504,
+    "key": "Subject16Activity5Trial1",
+    "subject": 16,
+    "activity": 5,
+    "rep": 1,
+    "n_frames": 163,
+    "duration_s": 9.805208921432495
+   },
+   {
+    "trial": 505,
+    "key": "Subject16Activity5Trial2",
+    "subject": 16,
+    "activity": 5,
+    "rep": 2,
+    "n_frames": 169,
+    "duration_s": 9.865875005722046
+   },
+   {
+    "trial": 506,
+    "key": "Subject16Activity5Trial3",
+    "subject": 16,
+    "activity": 5,
+    "rep": 3,
+    "n_frames": 150,
+    "duration_s": 9.834752082824707
+   },
+   {
+    "trial": 507,
+    "key": "Subject16Activity6Trial1",
+    "subject": 16,
+    "activity": 6,
+    "rep": 1,
+    "n_frames": 982,
+    "duration_s": 59.888309955596924
+   },
+   {
+    "trial": 508,
+    "key": "Subject16Activity6Trial2",
+    "subject": 16,
+    "activity": 6,
+    "rep": 2,
+    "n_frames": 957,
+    "duration_s": 59.87991690635681
+   },
+   {
+    "trial": 509,
+    "key": "Subject16Activity6Trial3",
+    "subject": 16,
+    "activity": 6,
+    "rep": 3,
+    "n_frames": 936,
+    "duration_s": 59.872761964797974
+   },
+   {
+    "trial": 510,
+    "key": "Subject16Activity7Trial1",
+    "subject": 16,
+    "activity": 7,
+    "rep": 1,
+    "n_frames": 986,
+    "duration_s": 59.904500007629395
+   },
+   {
+    "trial": 511,
+    "key": "Subject16Activity7Trial2",
+    "subject": 16,
+    "activity": 7,
+    "rep": 2,
+    "n_frames": 992,
+    "duration_s": 59.89195799827576
+   },
+   {
+    "trial": 512,
+    "key": "Subject16Activity7Trial3",
+    "subject": 16,
+    "activity": 7,
+    "rep": 3,
+    "n_frames": 990,
+    "duration_s": 59.887956857681274
+   },
+   {
+    "trial": 513,
+    "key": "Subject16Activity8Trial1",
+    "subject": 16,
+    "activity": 8,
+    "rep": 1,
+    "n_frames": 1004,
+    "duration_s": 59.54044485092163
+   },
+   {
+    "trial": 514,
+    "key": "Subject16Activity8Trial2",
+    "subject": 16,
+    "activity": 8,
+    "rep": 2,
+    "n_frames": 977,
+    "duration_s": 59.885716915130615
+   },
+   {
+    "trial": 515,
+    "key": "Subject16Activity8Trial3",
+    "subject": 16,
+    "activity": 8,
+    "rep": 3,
+    "n_frames": 976,
+    "duration_s": 59.91747212409973
+   },
+   {
+    "trial": 516,
+    "key": "Subject16Activity9Trial1",
+    "subject": 16,
+    "activity": 9,
+    "rep": 1,
+    "n_frames": 157,
+    "duration_s": 9.84077000617981
+   },
+   {
+    "trial": 517,
+    "key": "Subject16Activity9Trial2",
+    "subject": 16,
+    "activity": 9,
+    "rep": 2,
+    "n_frames": 148,
+    "duration_s": 9.8875150680542
+   },
+   {
+    "trial": 518,
+    "key": "Subject16Activity9Trial3",
+    "subject": 16,
+    "activity": 9,
+    "rep": 3,
+    "n_frames": 140,
+    "duration_s": 9.797377109527588
+   },
+   {
+    "trial": 519,
+    "key": "Subject16Activity10Trial1",
+    "subject": 16,
+    "activity": 10,
+    "rep": 1,
+    "n_frames": 481,
+    "duration_s": 29.858503103256226
+   },
+   {
+    "trial": 520,
+    "key": "Subject16Activity10Trial2",
+    "subject": 16,
+    "activity": 10,
+    "rep": 2,
+    "n_frames": 484,
+    "duration_s": 29.895950078964233
+   },
+   {
+    "trial": 521,
+    "key": "Subject16Activity10Trial3",
+    "subject": 16,
+    "activity": 10,
+    "rep": 3,
+    "n_frames": 495,
+    "duration_s": 29.867688179016113
+   },
+   {
+    "trial": 522,
+    "key": "Subject16Activity11Trial1",
+    "subject": 16,
+    "activity": 11,
+    "rep": 1,
+    "n_frames": 959,
+    "duration_s": 59.847177028656006
+   },
+   {
+    "trial": 523,
+    "key": "Subject16Activity11Trial2",
+    "subject": 16,
+    "activity": 11,
+    "rep": 2,
+    "n_frames": 987,
+    "duration_s": 59.802428007125854
+   },
+   {
+    "trial": 524,
+    "key": "Subject16Activity11Trial3",
+    "subject": 16,
+    "activity": 11,
+    "rep": 3,
+    "n_frames": 924,
+    "duration_s": 59.426584005355835
+   },
+   {
+    "trial": 525,
+    "key": "Subject17Activity1Trial1",
+    "subject": 17,
+    "activity": 1,
+    "rep": 1,
+    "n_frames": 167,
+    "duration_s": 9.857303857803345
+   },
+   {
+    "trial": 526,
+    "key": "Subject17Activity1Trial2",
+    "subject": 17,
+    "activity": 1,
+    "rep": 2,
+    "n_frames": 176,
+    "duration_s": 9.904108047485352
+   },
+   {
+    "trial": 527,
+    "key": "Subject17Activity1Trial3",
+    "subject": 17,
+    "activity": 1,
+    "rep": 3,
+    "n_frames": 168,
+    "duration_s": 9.871706008911133
+   },
+   {
+    "trial": 528,
+    "key": "Subject17Activity2Trial1",
+    "subject": 17,
+    "activity": 2,
+    "rep": 1,
+    "n_frames": 181,
+    "duration_s": 9.880054950714111
+   },
+   {
+    "trial": 529,
+    "key": "Subject17Activity2Trial2",
+    "subject": 17,
+    "activity": 2,
+    "rep": 2,
+    "n_frames": 183,
+    "duration_s": 9.910523891448975
+   },
+   {
+    "trial": 530,
+    "key": "Subject17Activity2Trial3",
+    "subject": 17,
+    "activity": 2,
+    "rep": 3,
+    "n_frames": 184,
+    "duration_s": 9.920675992965698
+   },
+   {
+    "trial": 531,
+    "key": "Subject17Activity3Trial1",
+    "subject": 17,
+    "activity": 3,
+    "rep": 1,
+    "n_frames": 185,
+    "duration_s": 9.900985956192017
+   },
+   {
+    "trial": 532,
+    "key": "Subject17Activity3Trial2",
+    "subject": 17,
+    "activity": 3,
+    "rep": 2,
+    "n_frames": 183,
+    "duration_s": 9.887456893920898
+   },
+   {
+    "trial": 533,
+    "key": "Subject17Activity3Trial3",
+    "subject": 17,
+    "activity": 3,
+    "rep": 3,
+    "n_frames": 183,
+    "duration_s": 9.90289306640625
+   },
+   {
+    "trial": 534,
+    "key": "Subject17Activity4Trial1",
+    "subject": 17,
+    "activity": 4,
+    "rep": 1,
+    "n_frames": 187,
+    "duration_s": 9.878412008285522
+   },
+   {
+    "trial": 535,
+    "key": "Subject17Activity4Trial2",
+    "subject": 17,
+    "activity": 4,
+    "rep": 2,
+    "n_frames": 184,
+    "duration_s": 9.882403135299683
+   },
+   {
+    "trial": 536,
+    "key": "Subject17Activity4Trial3",
+    "subject": 17,
+    "activity": 4,
+    "rep": 3,
+    "n_frames": 175,
+    "duration_s": 9.899947881698608
+   },
+   {
+    "trial": 537,
+    "key": "Subject17Activity5Trial1",
+    "subject": 17,
+    "activity": 5,
+    "rep": 1,
+    "n_frames": 181,
+    "duration_s": 9.902955055236816
+   },
+   {
+    "trial": 538,
+    "key": "Subject17Activity5Trial2",
+    "subject": 17,
+    "activity": 5,
+    "rep": 2,
+    "n_frames": 179,
+    "duration_s": 9.876386880874634
+   },
+   {
+    "trial": 539,
+    "key": "Subject17Activity5Trial3",
+    "subject": 17,
+    "activity": 5,
+    "rep": 3,
+    "n_frames": 176,
+    "duration_s": 9.849313974380493
+   },
+   {
+    "trial": 540,
+    "key": "Subject17Activity6Trial1",
+    "subject": 17,
+    "activity": 6,
+    "rep": 1,
+    "n_frames": 1090,
+    "duration_s": 59.86272692680359
+   },
+   {
+    "trial": 541,
+    "key": "Subject17Activity6Trial2",
+    "subject": 17,
+    "activity": 6,
+    "rep": 2,
+    "n_frames": 1084,
+    "duration_s": 59.8758430480957
+   },
+   {
+    "trial": 542,
+    "key": "Subject17Activity6Trial3",
+    "subject": 17,
+    "activity": 6,
+    "rep": 3,
+    "n_frames": 1077,
+    "duration_s": 59.805859088897705
+   },
+   {
+    "trial": 543,
+    "key": "Subject17Activity7Trial1",
+    "subject": 17,
+    "activity": 7,
+    "rep": 1,
+    "n_frames": 1017,
+    "duration_s": 59.91024708747864
+   },
+   {
+    "trial": 544,
+    "key": "Subject17Activity7Trial2",
+    "subject": 17,
+    "activity": 7,
+    "rep": 2,
+    "n_frames": 995,
+    "duration_s": 59.84363293647766
+   },
+   {
+    "trial": 545,
+    "key": "Subject17Activity7Trial3",
+    "subject": 17,
+    "activity": 7,
+    "rep": 3,
+    "n_frames": 999,
+    "duration_s": 59.871448040008545
+   },
+   {
+    "trial": 546,
+    "key": "Subject17Activity8Trial1",
+    "subject": 17,
+    "activity": 8,
+    "rep": 1,
+    "n_frames": 1042,
+    "duration_s": 59.88774394989014
+   },
+   {
+    "trial": 547,
+    "key": "Subject17Activity8Trial2",
+    "subject": 17,
+    "activity": 8,
+    "rep": 2,
+    "n_frames": 1056,
+    "duration_s": 59.87405300140381
+   },
+   {
+    "trial": 548,
+    "key": "Subject17Activity8Trial3",
+    "subject": 17,
+    "activity": 8,
+    "rep": 3,
+    "n_frames": 1060,
+    "duration_s": 59.86327600479126
+   },
+   {
+    "trial": 549,
+    "key": "Subject17Activity9Trial1",
+    "subject": 17,
+    "activity": 9,
+    "rep": 1,
+    "n_frames": 181,
+    "duration_s": 9.90738582611084
+   },
+   {
+    "trial": 550,
+    "key": "Subject17Activity9Trial2",
+    "subject": 17,
+    "activity": 9,
+    "rep": 2,
+    "n_frames": 178,
+    "duration_s": 9.877355098724365
+   },
+   {
+    "trial": 551,
+    "key": "Subject17Activity9Trial3",
+    "subject": 17,
+    "activity": 9,
+    "rep": 3,
+    "n_frames": 175,
+    "duration_s": 9.861357927322388
+   },
+   {
+    "trial": 552,
+    "key": "Subject17Activity10Trial1",
+    "subject": 17,
+    "activity": 10,
+    "rep": 1,
+    "n_frames": 543,
+    "duration_s": 29.88171100616455
+   },
+   {
+    "trial": 553,
+    "key": "Subject17Activity10Trial2",
+    "subject": 17,
+    "activity": 10,
+    "rep": 2,
+    "n_frames": 522,
+    "duration_s": 29.840742111206055
+   },
+   {
+    "trial": 554,
+    "key": "Subject17Activity10Trial3",
+    "subject": 17,
+    "activity": 10,
+    "rep": 3,
+    "n_frames": 531,
+    "duration_s": 29.42005205154419
+   },
+   {
+    "trial": 555,
+    "key": "Subject17Activity11Trial1",
+    "subject": 17,
+    "activity": 11,
+    "rep": 1,
+    "n_frames": 1053,
+    "duration_s": 59.85921883583069
+   },
+   {
+    "trial": 556,
+    "key": "Subject17Activity11Trial2",
+    "subject": 17,
+    "activity": 11,
+    "rep": 2,
+    "n_frames": 1048,
+    "duration_s": 59.87044906616211
+   },
+   {
+    "trial": 557,
+    "key": "Subject17Activity11Trial3",
+    "subject": 17,
+    "activity": 11,
+    "rep": 3,
+    "n_frames": 1035,
+    "duration_s": 59.92989802360535
+   }
+  ]
+ },
+ "git_commit": "0e71d48485fbd9a847ed6f26dc8db64ca819c48d",
+ "hardware": {
+  "slurm_job_id": "109843",
+  "slurm_job_name": "arsim-upfall",
+  "partition": "partnsf",
+  "cpus": "8",
+  "gpu_count": 0,
+  "gpu_type": "none (CPU job: gradient boosting needs no GPU)",
+  "cpu_model": "Intel(R) Xeon(R) Gold 6148 CPU @ 2.40GHz"
+ },
+ "software": {
+  "python": "3.10.13",
+  "numpy": "2.2.6",
+  "scipy": "1.15.3",
+  "sklearn": "1.7.2"
+ },
+ "started_unix": 1797524925.0,
+ "duration_s": 1030.1,
+ "status": "completed"
+}
