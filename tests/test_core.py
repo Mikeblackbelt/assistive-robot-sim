@@ -86,6 +86,41 @@ def test_levels_sustain_and_act_gate():
     assert R.classify_timing(9.0, 10.0)[0] == "before" and R.classify_timing(11.0, 10.0)[0] == "after"
 
 
+def _launcher_inputs(roll_rate, lat, fwd, level=2, assist=1):
+    t_imu = np.arange(0, 3, 1 / 200.0)
+    t_cam = np.arange(0, 3, 1 / 30.0)
+    t_ticks = np.array([0.0, 1.0, 2.0])
+    cfg = dict(fast_trigger=dict(roll_rate_dps=60.0, hold_s=0.1, camera_side_lean_deg=20.0), latch_delay_s=0.02, deploy_s=0.5)
+    rr = np.where(t_imu > 1.5, roll_rate, 0.0)
+    la = np.where(t_cam > 1.5, lat, 0.0)
+    fw = np.where(t_cam > 1.5, fwd, 4.0)
+    return (t_imu, rr, t_cam, la, fw, t_ticks, np.full(3, level), np.full(3, assist), cfg)
+
+
+def test_launcher_rules():
+    # sideways fall to the right (positive roll rate, camera lean toward -y): launches on the right
+    out = R.launcher(*_launcher_inputs(100.0, -30.0, 5.0))
+    assert out["side"] == "right" and 1.6 <= out["trigger_s"] < 1.7
+    assert abs(out["in_place_s"] - (out["trigger_s"] + 0.52)) < 1e-9
+    # mirror: left
+    assert R.launcher(*_launcher_inputs(-100.0, 30.0, 5.0))["side"] == "left"
+    # forward fall (forward lean larger than sideways lean): cue only, no launch
+    assert R.launcher(*_launcher_inputs(100.0, -25.0, 50.0))["trigger_s"] is None
+    # camera lean on the other side from the roll rate: no launch
+    assert R.launcher(*_launcher_inputs(100.0, 30.0, 5.0))["trigger_s"] is None
+    # not armed (level below Alert), or assist mode off: no launch
+    assert R.launcher(*_launcher_inputs(100.0, -30.0, 5.0, level=1))["trigger_s"] is None
+    off = R.launcher(*_launcher_inputs(100.0, -30.0, 5.0, assist=0))
+    assert off["trigger_s"] is None and sum(off["armed"]) == 0
+    # landing zone blocked: no launch
+    args = _launcher_inputs(100.0, -30.0, 5.0)
+    assert R.launcher(*args, zone_clear=False)["trigger_s"] is None
+    # roll rate too brief (shorter than the hold): no launch
+    t_imu, rr, *rest = args
+    rr = np.where((t_imu > 1.5) & (t_imu < 1.55), 100.0, 0.0)
+    assert R.launcher(t_imu, rr, *rest)["trigger_s"] is None
+
+
 if __name__ == "__main__":
     fails = 0
     for name, fn in list(globals().items()):

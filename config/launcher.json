@@ -1,0 +1,36 @@
+{
+  "label": "SIMULATED design values for the revision 2.1 cushion launcher. None of these is measured; all are PLACEHOLDERS until bench tests and validation tuning.",
+  "fast_trigger": {
+    "roll_rate_dps": 60.0,
+    "hold_s": 0.10,
+    "camera_side_lean_deg": 20.0,
+    "note": "Sensor-rate trigger, evaluated on every IMU sample (200 Hz) with the latest camera frame (30 fps). Values set by hand from fall physics before running the scenarios, not tuned on them; real values are chosen on the validation group and locked."
+  },
+  "latch_delay_s": 0.02,
+  "deploy_s": 0.50,
+  "timing_note": "Latch delay and deployment time are PLACEHOLDERS: the proposal measures them on the bench (trigger to cushion flat in the landing zone). In-time placement in the simulated fall depends entirely on them.",
+  "geometry": {
+    "frame": "metres, data frame: x forward from the chair, y to the person's left, z up; the person stands at about x = 0.3, y = 0",
+    "robot_center": [2.8, 0.0],
+    "robot_half_size": [0.36, 0.32],
+    "robot_heading": "faces -x (toward the chair)",
+    "bay": {"left": [2.40, 0.24], "right": [2.40, -0.24]},
+    "cushion_target": {"left": [0.35, 1.05], "right": [0.35, -1.05]},
+    "cushion_size_full": [1.0, 1.3],
+    "cushion_size_folded": [0.30, 0.40],
+    "cushion_thickness_m": 0.12,
+    "sled_height_m": 0.15,
+    "chair_box": [[-0.35, -0.315], [0.21, 0.315]],
+    "note": "Robot placed in front of the chair, beyond a forward fall of a 1.65 m person standing at x = 0.3 (head at about x = 1.95). Cushion footprint sized to cover the simulated sideways landing; real coverage is measured against staged-fall landing points (TBD)."
+  },
+  "choices_not_in_proposal": {
+    "roll_rate_dps": "PLACEHOLDER: fast-trigger waist roll-rate threshold (60 deg/s)",
+    "hold_s": "PLACEHOLDER: 'short hold' = 0.10 s",
+    "camera_side_lean_deg": "PLACEHOLDER: camera-confirmed sideways lean > 20 deg, same side as the roll rate",
+    "latch_delay_s": "PLACEHOLDER: solenoid latch delay 0.02 s (to be measured)",
+    "deploy_s": "PLACEHOLDER: deployment time 0.50 s (to be measured on the bench)",
+    "geometry": "PLACEHOLDER: robot position, bay positions, cushion size and landing targets",
+    "lateral_rule": "OUR CHOICE: a lean counts as sideways when the camera's sideways trunk lean is larger than its forward lean",
+    "armed_side": "OUR CHOICE: the armed side follows the sign of the camera's sideways lean over the last 1 s"
+  }
+}

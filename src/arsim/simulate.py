@@ -12,10 +12,14 @@ sampling rates of the proposal:
 All streams are evaluated from one analytic body model on their own
 timestamps, so rates and threshold crossings can be checked numerically.
 
-Two scenarios share the same person, room and seed:
-    "ordinary": a normal chair rise (forward lean up to ~40 deg), then a short walk
-    "unsteady": a slow rise with growing sideways sway; a sideways lean
-                (first visible loss of balance, defined below) and a recovery
+Three scenarios share the same person, room and seed:
+    "ordinary": a normal chair rise (forward lean up to ~40 deg), then three short steps
+                with a rollator (kept short so the walk stays clear of the parked robot)
+    "unsteady": a slow rise with growing sideways sway; a sideways lean to the person's
+                right (first visible loss of balance, defined below) and a recovery
+    "fall":     the same slow rise, sway and lean, but no recovery: the body topples to the
+                person's right like a rigid body pivoting at the feet, and lies on its side.
+                Impact = first floor contact (by construction, see FALL_CONTACT_DEG).
 """
 from __future__ import annotations
 
@@ -40,15 +44,27 @@ BONES = [
 SHANK, THIGH, TRUNK, NECK_HEAD, UPPER_ARM, FOREARM = 0.42, 0.43, 0.50, 0.22, 0.29, 0.26
 HIP_HALF, SHOULDER_HALF, ANKLE_Z = 0.13, 0.19, 0.08
 
+STEP_M = 0.35  # step length with a rollator (m)
+
 SCENARIOS = {
     # t_rise: rise start; dur: rise duration; flex: peak trunk flexion (deg)
-    "ordinary": dict(duration=24.0, t_rise=6.0, dur=2.0, flex=40.0, walk=(10.0, 18.5),
+    "ordinary": dict(duration=24.0, t_rise=6.0, dur=2.0, flex=40.0, walk=(10.0, 12.2),
                      sway_start=None, onset=None, lean_deg=0.0, hip_occlusion=(15.0, 15.6)),
-    # unsteady: slow rise, weak flexion momentum, sway grows, lean to the left
+    # unsteady: slow rise, weak flexion momentum, sway grows, lean to the person's RIGHT
+    # (positive roll), then recovery
     "unsteady": dict(duration=24.0, t_rise=6.0, dur=3.2, flex=24.0, walk=None,
                      sway_start=6.8, onset=None, lean_deg=13.0, hip_occlusion=None,
                      lean_t=10.6, recover_t=13.0),
+    # fall: identical to "unsteady" until the lean reaches its plateau (lean_t + 0.9 s), then
+    # the body keeps rotating to the right under gravity instead of recovering
+    "fall": dict(duration=24.0, t_rise=6.0, dur=3.2, flex=24.0, walk=None,
+                 sway_start=6.8, onset=None, lean_deg=13.0, hip_occlusion=None,
+                 lean_t=10.6, recover_t=None, fall_t=11.5),
 }
+# rigid body of height 1.65 m pivoting at the feet: theta'' = (3 g / (2 L)) sin(theta)
+FALL_K = 3 * G / (2 * 1.65)
+FALL_CONTACT_DEG = 74.0  # first floor contact (hip and shoulder reach the floor): impact mark
+FALL_STOP_DEG = 80.0  # lying on the side (short of 90 deg because of body thickness)
 ONSET_LEAN_DEG = 5.0  # "first visible loss of balance" in the simulator: |roll| > 5 deg
 
 
@@ -57,16 +73,48 @@ def smoothstep(x):
     return x * x * (3 - 2 * x)
 
 
+def fall_profile(theta0_deg):
+    """Roll (deg) after the fall starts, as (tau, theta) on a 0.1 ms grid, plus the time of
+    first floor contact. Starts at rest at theta0, rotates under gravity until FALL_CONTACT_DEG,
+    then decelerates uniformly to rest at FALL_STOP_DEG (the impact)."""
+    dt = 1e-4
+    th, w = np.radians(theta0_deg), 0.0
+    taus, ths = [0.0], [th]
+    while th < np.radians(FALL_CONTACT_DEG):
+        w += FALL_K * np.sin(th) * dt
+        th += w * dt
+        taus.append(taus[-1] + dt)
+        ths.append(th)
+    t_contact, th_c, w_c = taus[-1], th, w
+    t_stop = 2 * np.radians(FALL_STOP_DEG - FALL_CONTACT_DEG) / w_c
+    u = np.arange(dt, t_stop + dt, dt)
+    u = np.minimum(u, t_stop)
+    taus += list(t_contact + u)
+    ths += list(th_c + w_c * u - 0.5 * (w_c / t_stop) * u ** 2)
+    return np.array(taus), np.degrees(np.array(ths)), t_contact, t_stop
+
+
 def _roll_deg(t, sc, rng_phase):
     """Lateral roll of the body about the floor x-axis (deg). Positive roll tilts the body
     toward -y, i.e. to the person's right (x forward, y left, z up)."""
-    roll = 0.4 * np.sin(2 * np.pi * 0.25 * t + rng_phase)  # quiet postural sway
-    if sc["sway_start"] is not None:
-        grow = smoothstep((t - sc["sway_start"]) / 3.0) * (1 - smoothstep((t - sc["recover_t"]) / 1.5))
-        roll = roll + 3.2 * grow * np.sin(2 * np.pi * 0.9 * (t - sc["sway_start"]))
-        lean = sc["lean_deg"] * smoothstep((t - sc["lean_t"]) / 0.9) * (1 - smoothstep((t - sc["recover_t"]) / 1.6))
-        roll = roll + lean
-    return roll
+    quiet = 0.4 * np.sin(2 * np.pi * 0.25 * t + rng_phase)  # quiet postural sway
+    if sc["sway_start"] is None:
+        return quiet
+    rec = sc.get("recover_t")
+    grow = smoothstep((t - sc["sway_start"]) / 3.0)
+    lean = sc["lean_deg"] * smoothstep((t - sc["lean_t"]) / 0.9)
+    if rec is not None:
+        grow = grow * (1 - smoothstep((t - rec) / 1.5))
+        lean = lean * (1 - smoothstep((t - rec) / 1.6))
+    sway = 3.2 * grow * np.sin(2 * np.pi * 0.9 * (t - sc["sway_start"]))
+    if sc.get("fall_t") is None:
+        return quiet + sway + lean
+    # fall: the lean is at its plateau (zero rate) at fall_t; from there the pendulum takes over
+    tau, th, t_contact, _ = fall_profile(sc["lean_deg"])
+    after = t >= sc["fall_t"]
+    still = 1 - smoothstep((t - sc["fall_t"] - t_contact) / 0.4)  # sway fades once lying
+    fall = np.interp(t - sc["fall_t"], tau, th)
+    return np.where(after, (quiet + sway) * still + fall, quiet + sway + lean)
 
 
 def body_state(t, sc, rng_phase=0.3, steps=None):
@@ -93,7 +141,7 @@ def body_state(t, sc, rng_phase=0.3, steps=None):
         pos = {"L": 0.38, "R": 0.38}
         for k, (ts, side) in enumerate(steps):
             other = "R" if side == "L" else "L"
-            target = pos[other] + 0.50 if k > 0 else pos[side] + 0.25
+            target = pos[other] + STEP_M if k > 0 else pos[side] + STEP_M / 2
             ph = np.clip((t - ts) / 0.36, 0, 1)
             moving = (t >= ts)
             fx[side] = np.where(moving, pos[side] + (target - pos[side]) * smoothstep(ph), fx[side])
@@ -244,7 +292,8 @@ def eeg(t, sc, rng):
     if sc["walk"]:
         moving += ((t > sc["walk"][0]) & (t < sc["walk"][1])).astype(float)
     if sc.get("lean_t"):
-        moving += ((t > sc["lean_t"]) & (t < sc["recover_t"] + 1.5)).astype(float)
+        end = sc["recover_t"] + 1.5 if sc.get("recover_t") else sc["fall_t"] + 2.5
+        moving += ((t > sc["lean_t"]) & (t < end)).astype(float)
     moving = np.clip(moving, 0, 1)
     alpha_amp = 7.0 * (1 - 0.5 * moving)  # alpha drops with activity
     out = []
@@ -328,5 +377,18 @@ def simulate(name: str, seed: int = 7):
         onset_rule=f"first time |sideways lean| > {ONSET_LEAN_DEG} deg (first visible loss of balance, by construction)",
         imu_latency_s=IMU_LATENCY_S, steps=[(float(a), s) for a, s in steps] if steps else [],
         hip_occlusion=sc["hip_occlusion"], max_pitch=float(bf["pitch"].max()), max_roll=float(np.abs(bf["roll"]).max()),
+        impact_mark=None, fall_side=None,
     )
+    if sc.get("fall_t") is not None:
+        _, _, t_contact, t_stop = fall_profile(sc["lean_deg"])
+        roll_end = float(bf["roll"][-1])
+        Kend, _ = keypoints(np.array([T - 0.01]), sc, steps)
+        out["truth"].update(
+            impact_mark=float(sc["fall_t"] + t_contact),
+            impact_rule=f"first floor contact: body roll reaches {FALL_CONTACT_DEG} deg (by construction)",
+            impact_stop_s=float(t_stop),
+            fall_side="right" if roll_end > 0 else "left",
+            fall_side_rule="sign of the final roll: positive roll tilts the body toward -y, the person's right",
+            landing_points={k: [round(float(v), 3) for v in Kend[0, i, :2]] for k, i in
+                            (("pelvis", 8), ("neck", 1), ("nose", 0), ("right_shoulder", 2), ("left_shoulder", 5))})
     return out

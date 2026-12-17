@@ -24,6 +24,53 @@ from arsim import simulate as S  # noqa: E402
 OUT = os.path.join(ROOT, "viewer", "data")
 SIM_THRESHOLDS = dict(monitor=0.3, alert=0.5, act=0.75)  # illustrative, SIMULATED only
 SEED = 7
+SCENARIOS = ("ordinary", "unsteady", "fall")
+LAUNCHER = json.load(open(os.path.join(ROOT, "config", "launcher.json"), encoding="utf-8"))
+
+
+def walker_x(hip_x):
+    """Rollator position used by the 3D scene: ahead of the hips, parked at 0.62 m until reached."""
+    return np.maximum(np.asarray(hip_x) + 0.32, 0.62)
+
+
+def cam_lean(cam):
+    fwd, lat = M.trunk_angles(np.where(np.isfinite(cam["kp"]), cam["kp"], 0.0))
+    bad = cam["conf"][:, 8] < 0.5
+    return np.where(bad, np.nan, fwd), np.where(bad, np.nan, lat)
+
+
+def zone_check(sim, margin=0.05, floor_z=0.25):
+    """SIMULATED landing-zone check: the camera must see no floor-level object (keypoints below
+    floor_z, or the rollator) inside the sled path and cushion footprint of that side."""
+    cam = sim["streams"]["cam"]
+    sweep = cushion_sweep(LAUNCHER["geometry"])
+    walks = sim["truth"]["steps"]
+
+    def clear(side, t):
+        j = max(0, int(np.searchsorted(cam["t"], t, side="right") - 1))
+        pts = cam["kp"][j]
+        pts = pts[np.isfinite(pts).all(1) & (pts[:, 2] < floor_z)][:, :2]
+        boxes = []
+        if walks:
+            hx = cam["kp"][j, 8, 0]
+            w = float(walker_x(hx if np.isfinite(hx) else 0.3))
+            boxes.append((w - 0.10, -0.27, w + 0.60, 0.27))
+        for _, (x0, y0, x1, y1) in sweep[side]:
+            x0, y0, x1, y1 = x0 - margin, y0 - margin, x1 + margin, y1 + margin
+            if len(pts) and np.any((pts[:, 0] > x0) & (pts[:, 0] < x1) & (pts[:, 1] > y0) & (pts[:, 1] < y1)):
+                return False
+            if any(box_gap((x0, y0, x1, y1), b) == 0 for b in boxes):
+                return False
+        return True
+    return clear
+
+
+def run_launcher(sim, rk, lvl, assist, zone_clear=None):
+    imu, cam = sim["streams"]["imu"], sim["streams"]["cam"]
+    fwd, lat = cam_lean(cam)
+    if zone_clear is None:
+        zone_clear = zone_check(sim)
+    return R.launcher(imu["t"], imu["gyro"][:, 0], cam["t"], lat, fwd, rk["t"], lvl, assist, LAUNCHER, zone_clear)
 
 
 def r(x, d=4):
@@ -36,6 +83,20 @@ def scenario(name):
     sim = S.simulate(name, SEED)
     rk = R.illustrative_risk(sim)
     lvl, care = R.levels(rk["risk"], rk["instability"], SIM_THRESHOLDS)
+    imu_s, cam_s = sim["streams"]["imu"], sim["streams"]["cam"]
+    fall_det = R.detect_fall(imu_s["t"], imu_s["acc"], cam_s["t"], cam_s["kp"][:, 8, 2])
+    if fall_det is not None:
+        care = care | (rk["t"] >= fall_det)
+    assist = np.ones(len(rk["t"]), int)
+    lau = run_launcher(sim, rk, lvl, assist)
+    imp = sim["truth"].get("impact_mark")
+    lau.update(
+        label="SIMULATED", config=LAUNCHER, impact_mark_s=imp,
+        budget_s=(imp - lau["trigger_s"]) if (imp is not None and lau["trigger_s"] is not None) else None,
+        margin_s=(imp - lau["in_place_s"]) if (imp is not None and lau["in_place_s"] is not None) else None,
+        in_time_with_placeholders=(lau["in_place_s"] < imp) if (imp is not None and lau["in_place_s"] is not None) else None,
+        in_time_note="Uses the PLACEHOLDER latch delay and deployment time; the real values come from bench tests. "
+                     "budget_s = impact mark - fast-trigger time: the most time latch + deployment may take in this simulated fall.")
     cue = R.first_cue(rk["t"], lvl)
     timing, lead = R.classify_timing(cue, sim["truth"]["onset_mark"])
     st = sim["streams"]
@@ -58,8 +119,11 @@ def scenario(name):
                   thresholds=SIM_THRESHOLDS, thresholds_note="illustrative values for the SIMULATED rule; real thresholds come from validation tuning",
                   rule="risk = 1 - exp(-(lean/7)^2 - (max(0, sway-1)/4)^2), from the latest 2 s of waist IMU, updated every 1 s",
                   cue_s=cue, timing=timing, lead_s=lead, naive_rule="camera forward trunk lean > 30 deg", naive_cue_s=naive_cue),
-        robot=dict(assist_mode=[1] * len(rk["t"]), base_speed_mps=[0.0] * len(rk["t"]), arm="folded (not used in the first demo)",
-                   prompt="Would you like me to call someone?" if cue is not None else None),
+        robot=dict(assist_mode=assist.tolist(), base_speed_mps=[0.0] * len(rk["t"]), arm="folded (not used in the first demo)",
+                   prompt="Would you like me to call someone?" if cue is not None else None,
+                   launcher=lau, fall_detected_s=fall_det,
+                   fall_detected_rule="full design: acceleration peak > 3 g, then hips below 0.4 m for 2 s (SIMULATED)",
+                   caregiver_message=dict(fields=["time", "check-in request"], excluded=["video", "EEG", "clips"])),
     )
     return sim, rk, lvl, out
 
@@ -125,6 +189,32 @@ def motion_export(sims):
     return out
 
 
+def cushion_sweep(geo, n=60):
+    """Cushion footprint (axis-aligned box) along each sled path. It stays folded for the
+    first half of the travel, then unfolds linearly to the full size (illustrative)."""
+    out = {}
+    f, F = np.array(geo["cushion_size_folded"]), np.array(geo["cushion_size_full"])
+    for side in ("left", "right"):
+        a, b = np.array(geo["bay"][side]), np.array(geo["cushion_target"][side])
+        rows = []
+        for u in np.linspace(0, 1, n):
+            c = a + (b - a) * u
+            h = (f + (F - f) * unfold(u)) / 2
+            rows.append((float(u), (c[0] - h[0], c[1] - h[1], c[0] + h[0], c[1] + h[1])))
+        out[side] = rows
+    return out
+
+
+def unfold(u):
+    return float(np.clip((u - 0.5) / 0.5, 0, 1))
+
+
+def box_gap(a, b):
+    dx = max(0.0, max(a[0] - b[2], b[0] - a[2]))
+    dy = max(0.0, max(a[1] - b[3], b[1] - a[3]))
+    return float(np.hypot(dx, dy))
+
+
 def checks(sims, outs, eeg_x, mot):
     c = []
 
@@ -136,8 +226,9 @@ def checks(sims, outs, eeg_x, mot):
             t = v["t"]
             rate = (len(t) - 1) / (t[-1] - t[0])
             add(f"{name}: {k} sampling rate (Hz)", round(rate, 4), v["rate_hz"], abs(rate - v["rate_hz"]) < 1e-6)
-        add(f"{name}: estimated IMU latency (s)", round(mot["scenarios"][name]["lag_est_s"], 4),
-            f"{S.IMU_LATENCY_S} +- 0.015", abs(mot["scenarios"][name]["lag_est_s"] - S.IMU_LATENCY_S) < 0.015)
+        if name in mot["scenarios"]:
+            add(f"{name}: estimated IMU latency (s)", round(mot["scenarios"][name]["lag_est_s"], 4),
+                f"{S.IMU_LATENCY_S} +- 0.015", abs(mot["scenarios"][name]["lag_est_s"] - S.IMU_LATENCY_S) < 0.015)
         o = outs[name]["risk"]
         peak = max(v for v in o["risk"] if v is not None)
         add(f"{name}: peak illustrative risk", round(peak, 3), "below Alert (0.5)" if name == "ordinary" else "crosses Alert (0.5)",
@@ -145,6 +236,76 @@ def checks(sims, outs, eeg_x, mot):
         add(f"{name}: robot base speed (m/s)", max(outs[name]["robot"]["base_speed_mps"]), 0.0,
             max(outs[name]["robot"]["base_speed_mps"]) == 0.0)
         add(f"{name}: assist mode on in every frame", min(outs[name]["robot"]["assist_mode"]), 1, min(outs[name]["robot"]["assist_mode"]) == 1)
+    # ---- revision 2.1 launcher
+    for name in sims:
+        la = outs[name]["robot"]["launcher"]
+        if la["trigger_s"] is not None:
+            k = int(np.searchsorted(outs[name]["risk"]["t"], la["trigger_s"], side="right") - 1)
+            ok = k >= 0 and la["armed"][k] == 1 and outs[name]["robot"]["assist_mode"][k] == 1
+            add(f"{name}: launch only while armed with assist mode on", f"armed at {la['armed_s']} s, trigger {round(la['trigger_s'], 3)} s",
+                "armed_s <= trigger_s, assist on", ok and la["armed_s"] <= la["trigger_s"])
+    lo = outs["ordinary"]["robot"]["launcher"]
+    add("ordinary: launches", 0 if lo["trigger_s"] is None else 1, 0, lo["trigger_s"] is None)
+    add("ordinary: launcher armed", sum(lo["armed"]), 0, sum(lo["armed"]) == 0)
+    lu = outs["unsteady"]["robot"]["launcher"]
+    add("unsteady (recovers): launches", 0 if lu["trigger_s"] is None else 1, "0 (thresholds set before the run, not tuned to it)", lu["trigger_s"] is None)
+    lf = outs["fall"]["robot"]["launcher"]
+    tf = sims["fall"]["truth"]
+    add("fall: launch side vs simulated fall side", f"{lf['side']} vs {tf['fall_side']}", "same side", lf["side"] == tf["fall_side"])
+    add("fall: fast trigger before impact mark", f"trigger {None if lf['trigger_s'] is None else round(lf['trigger_s'], 3)} s, impact {round(tf['impact_mark'], 3)} s",
+        "trigger < impact", lf["trigger_s"] is not None and lf["trigger_s"] < tf["impact_mark"])
+    sim_f, rk_f = sims["fall"], R.illustrative_risk(sims["fall"])
+    lvl_f = np.array(outs["fall"]["risk"]["level"])
+    off = run_launcher(sim_f, rk_f, lvl_f, np.zeros(len(lvl_f), int))
+    add("fall with assist mode OFF: launches", 0 if off["trigger_s"] is None else 1, 0, off["trigger_s"] is None and sum(off["armed"]) == 0)
+    blk = run_launcher(sim_f, rk_f, lvl_f, np.ones(len(lvl_f), int), zone_clear=False)
+    add("fall with landing zone blocked: launches", 0 if blk["trigger_s"] is None else 1, 0, blk["trigger_s"] is None)
+    geo = LAUNCHER["geometry"]
+    sweep = cushion_sweep(geo)
+    # obstacles: chair box, feet before any fall, robot body (excluding the bay opening), rollator
+    (cx0, cy0), (cx1, cy1) = geo["chair_box"]
+    feet = []
+    for name, sim in sims.items():
+        cam = sim["streams"]["cam"]
+        first_step = sim["truth"]["steps"][0][0] if sim["truth"]["steps"] else 1e9
+        keep = cam["t"] < min(sim["truth"]["onset_mark"] or 1e9, first_step)
+        feet.append(cam["kp"][keep][:, [11, 14, 19, 20, 21, 22, 23, 24], :2].reshape(-1, 2))
+    feet = np.concatenate(feet)
+    feet = feet[np.all(np.isfinite(feet), 1)]
+    hipx = sims["ordinary"]["streams"]["cam"]["kp"][:, 8, 0]
+    wx = walker_x(hipx[np.isfinite(hipx)])
+    rc, rh = np.array(geo["robot_center"]), np.array(geo["robot_half_size"])
+    d_chair = d_feet = d_walk = d_robot = 1e9
+    for side in ("left", "right"):
+        for u, (x0, y0, x1, y1) in sweep[side]:
+            d_chair = min(d_chair, box_gap((x0, y0, x1, y1), (cx0, cy0, cx1, cy1)))
+            inside = (feet[:, 0] > x0) & (feet[:, 0] < x1) & (feet[:, 1] > y0) & (feet[:, 1] < y1)
+            dx = np.maximum(0, np.maximum(x0 - feet[:, 0], feet[:, 0] - x1))
+            dy = np.maximum(0, np.maximum(y0 - feet[:, 1], feet[:, 1] - y1))
+            d_feet = min(d_feet, 0.0 if inside.any() else float(np.min(np.hypot(dx, dy))))
+            d_walk = min(d_walk, box_gap((x0, y0, x1, y1), (wx.min() - 0.10, -0.27, wx.min() + 0.60, 0.27)))
+            if u > 0.08:
+                d_robot = min(d_robot, box_gap((x0, y0, x1, y1), (*(rc - rh), *(rc + rh))))
+    add("cushion path: gap to chair (m)", round(d_chair, 3), "> 0", d_chair > 0)
+    add("cushion path: gap to feet while at the chair, all scenarios (m)", round(d_feet, 3), "> 0", d_feet > 0)
+    add("cushion path: gap to the rollator parked in front of the chair (m)", round(d_walk, 3), "> 0", d_walk > 0)
+    zc = zone_check(sims["ordinary"])
+    blocked = [float(t) for t in np.arange(0, 24, 0.1) if not (zc("left", t) and zc("right", t))]
+    add("ordinary: landing-zone check sees the walking person or rollator in a sled path",
+        f"blocked {round(blocked[0], 1)}-{round(blocked[-1], 1)} s" if blocked else "never", "blocked while walking toward the robot",
+        bool(blocked) and blocked[0] >= sims["ordinary"]["truth"]["steps"][0][0] - 0.5)
+    add("cushion path: gap to robot body after leaving the bay (m)", round(d_robot, 3), "> 0", d_robot > 0)
+    knee = float(np.nanmedian(sims["unsteady"]["streams"]["cam"]["kp"][-300:, 10, 2]))
+    hgt = geo["sled_height_m"] + geo["cushion_thickness_m"]
+    add("sled + folded cushion height vs standing knee height (m)", f"{round(hgt, 2)} vs {round(knee, 2)}", "below knee", hgt < knee)
+    lp = tf["landing_points"]
+    tx, ty = geo["cushion_target"][tf["fall_side"]]
+    sx, sy = geo["cushion_size_full"]
+    cov = [k for k in ("pelvis", "neck", "right_shoulder", "left_shoulder", "nose") if abs(lp[k][0] - tx) <= sx / 2 and abs(lp[k][1] - ty) <= sy / 2]
+    add("fall: simulated landing points on the cushion footprint", f"{len(cov)} of 5 ({', '.join(cov)})", "pelvis and shoulders (footprint is a placeholder)",
+        all(k in cov for k in ("pelvis", "right_shoulder", "left_shoulder")))
+    add("fall: caregiver flag after detected fall (full design)", outs["fall"]["robot"]["fall_detected_s"], "set after impact",
+        outs["fall"]["robot"]["fall_detected_s"] is not None and outs["fall"]["robot"]["fall_detected_s"] > tf["impact_mark"])
     u = outs["unsteady"]["risk"]
     add("unsteady: Alert cue vs onset mark", f"cue {u['cue_s']} s, mark {round(sims['unsteady']['truth']['onset_mark'], 3)} s",
         "cue before mark (by construction of the scenario)", u["timing"] == "before")
@@ -166,16 +327,17 @@ def checks(sims, outs, eeg_x, mot):
 def main():
     os.makedirs(OUT, exist_ok=True)
     sims, outs = {}, {}
-    for name in ("ordinary", "unsteady"):
+    for name in SCENARIOS:
         sim, rk, lvl, out = scenario(name)
         sims[name], outs[name] = sim, out
         json.dump(out, open(os.path.join(OUT, f"sim_{name}.json"), "w"))
     eeg_x = eeg_export(sims["unsteady"])
     json.dump(eeg_x, open(os.path.join(OUT, "sim_eeg.json"), "w"))
-    mot = motion_export(sims)
+    two = {k: sims[k] for k in ("ordinary", "unsteady")}  # signal stages use the two original scenarios
+    mot = motion_export(two)
     json.dump(mot, open(os.path.join(OUT, "sim_motion.json"), "w"), default=float)
     feats = {}
-    for name, sim in sims.items():
+    for name, sim in two.items():
         rows, _ = F.fuse_windows(sim, mot["scenarios"][name]["lag_est_s"])
         feats[name] = [{k: (None if isinstance(v, float) and not np.isfinite(v) else v) for k, v in row.items()} for row in rows]
     json.dump(dict(label="SIMULATED", window_s=4.0, hop_s=1.0, defs=F.FEATURE_DEFS, event_defs=F.EVENT_FEATURE_DEFS,
