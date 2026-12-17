@@ -269,8 +269,14 @@ def main():
                 per.append(dict(participant=int(s), rounds=best, threshold=thr, threshold_search=how, **{
                     k: v for k, v in d.items() if k in ("false_prompts", "hours")},
                     detected=dict(d["detected"]), early=dict(d["early"]), cue=dict(d["cue"])))
+                if a.smoke:   # a smoke run checks the pipeline only: no held-out outcome is logged or written
+                    run.log(event="outer_fold_smoke", row=row, participant=int(s), rounds=best, search=how)
+                    continue
                 run.log(event="outer_fold", row=row, participant=int(s), rounds=best, threshold=thr, search=how,
                         falls=len(d["detected"]), detected=int(sum(d["detected"].values())), false_prompts=d["false_prompts"])
+            if a.smoke:
+                results["rows"][row] = dict(inputs=parts, smoke="pipeline ran; held-out outcomes not computed")
+                continue
             pooled = dict(false_prompts=sum(p["false_prompts"] for p in per), hours=sum(p["hours"] for p in per),
                           detected={k: v for p in per for k, v in p["detected"].items()},
                           early={k: v for p in per for k, v in p["early"].items()},

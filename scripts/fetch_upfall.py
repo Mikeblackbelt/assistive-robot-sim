@@ -78,12 +78,15 @@ def download(fid):
 
 def build_index(out):
     path = os.path.join(out, "index.json")
+    part = path + ".partial"
     if os.path.exists(path):
         return json.load(open(path))
-    idx = {}
+    idx = json.load(open(part)) if os.path.exists(part) else {}   # resume after an interruption
     sens, of = listing(SENSOR_ROOT), listing(OF_ROOT)
     for s in range(1, 18):
         sub = f"Subject{s}"
+        if any(v["subject"] == s for v in idx.values()):
+            continue
         acts_s, acts_o = listing(sens[sub]), listing(of[sub])
         for a in range(1, 12):
             act = f"Activity{a}"
@@ -96,8 +99,10 @@ def build_index(out):
                 tf = listing(trials[f"Trial{t}"]) if f"Trial{t}" in trials else {}
                 idx[key] = dict(subject=s, activity=a, trial=t, sensor_id=tf.get(key + ".csv"),
                                 of_id=ofs.get(key + "CameraResizedOF.csv"))
+        json.dump(idx, open(part, "w"), indent=1)
         print(f"indexed {sub}", flush=True)
     json.dump(idx, open(path, "w"), indent=1)
+    os.remove(part)
     return idx
 
 

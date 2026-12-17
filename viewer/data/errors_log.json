@@ -77,6 +77,13 @@
    "observed": "The small run, meant only to check the pipeline, also scored the 9 test participants with 25-round models.",
    "cause": "The small run executes the whole job, including the final test scoring.",
    "change": "No choice used those numbers: every v2 choice is made automatically inside the job from the committed plan. Disclosed here and in the report; a future small run should skip test scoring."
+  },
+  {
+   "id": "upfall-camera-grid",
+   "where": "inspection of UP-Fall's published camera features before the plan was fixed (issue #3)",
+   "observed": "Features_1&0.5_Vision.csv and every CameraResizedOF.csv are documented as a 20x20 optical-flow grid per camera (800 values), but all 400 cells of each camera hold the same number in every window and frame.",
+   "cause": "The published grid is one value per camera, repeated; the paper does not say how it was computed.",
+   "change": "The camera row uses one optical-flow value per camera per frame and says so wherever it is shown. Features from the raw video (about 170 GB for one camera) were not fetched. The fetch script checks every frame and counts any that differ."
   }
  ]
 }

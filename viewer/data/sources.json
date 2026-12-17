@@ -9,6 +9,8 @@
      "citation": "Kwolek B, Kepski M. Human fall detection on embedded platform using depth maps and wireless accelerometer. Comput Methods Programs Biomed 2014;117(3):489-501.", "url": "https://fenix.ur.edu.pl/~mkepski/ds/uf.html"},
     {"name": "UMAFall", "use": "waist sensor (about 20 Hz); external cross-dataset check",
      "citation": "Casilari E, Santoyo-Ramon JA, Cano-Garcia JM. UMAFall: A Multisensor Dataset for the Research on Automatic Fall Detection. Procedia Comput Sci 2017;110:32-39.", "url": "https://figshare.com/articles/dataset/UMA_ADL_FALL_Dataset_zip/4214283"},
+    {"name": "UP-Fall Detection Dataset", "use": "belt (waist) IMU and the published per-frame optical-flow value of 2 cameras; 17 young adults, 5 fall types, 6 everyday activities; waist vs camera vs both rows",
+     "citation": "Martinez-Villasenor L, Ponce H, Brieva J, Moya-Albor E, Nunez-Martinez J, Penafort-Asturiano C. UP-Fall Detection Dataset: A Multimodal Approach. Sensors 2019;19(9):1988.", "url": "https://sites.google.com/up.edu.mx/har-up/"},
     {"name": "EEG Motor Movement/Imagery Dataset (PhysioNet)", "use": "real AF7/AF8 EEG at rest (eyes open / closed) to exercise the EEG preprocessing; NOT fall data",
      "citation": "Schalk G, et al. BCI2000: A General-Purpose Brain-Computer Interface System. IEEE TBME 2004;51(6):1034-1043. Goldberger A, et al. PhysioBank, PhysioToolkit, and PhysioNet. Circulation 2000;101(23):e215-e220.", "url": "https://physionet.org/content/eegmmidb/1.0.0/"}
   ]
