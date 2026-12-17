@@ -64,7 +64,12 @@ fall. It has three parts:
 ## Models and results
 
 - The model code is `scripts/train.py`, which uses `src/arsim/`. The settings are in
-  `config/train.json`.
+  `config/train.json`. That baseline (run 109755) is frozen: the videos quote it.
+- The v2 models are in `scripts/train_v2.py` and `scripts/prep_preimpact.py`.
+  - The plan was registered in advance in `config/train_v2.json`.
+  - The results (run 109767) are in `viewer/data/real/v2/`.
+  - A new version means a new config and a new run. Never tune on the test participants;
+    they have already been scored.
 - Fitted model files are **not** saved or committed. Results are reproduced by re-running
   the jobs with the fixed seed.
 - The commit each run used is recorded in its `manifest.json`. See docs/REPORT.md

@@ -1,6 +1,6 @@
 """Build viewer/data/real/jobs.json from the cluster's job accounting.
 
-On the cluster:  sacct -u $USER -S <start> --name=arsim-prep,arsim-train -X --parsable2 \
+On the cluster:  sacct -u $USER -S <start> --name=arsim-prep,arsim-train,arsim-v2 -X --parsable2 \
                    --format=JobID,JobName,State,Elapsed,ExitCode,Partition,AllocCPUS,ReqTRES > runs/sacct_jobs.txt
 Here:            python scripts/jobs_from_sacct.py <sacct_jobs.txt> <run dirs...>
 
@@ -19,7 +19,7 @@ def main():
     src, run_dirs = sys.argv[1], sys.argv[2:]
     smoke = {}
     for d in run_dirs:
-        m = re.search(r"(prep|train)(-smoke)?-(\d+)$", os.path.basename(os.path.normpath(d)))
+        m = re.search(r"(prep|train|v2)(-smoke)?-(\d+)$", os.path.basename(os.path.normpath(d)))
         if m:
             smoke[m.group(3)] = bool(m.group(2))
     lines = [l.rstrip("\n").split("|") for l in open(src) if l.strip()]
@@ -28,7 +28,9 @@ def main():
     for r in rows:
         x = dict(zip(head, r))
         gpu = re.search(r"gres/gpu(?::[^=]+)?=(\d+)", x.get("ReqTRES", ""))
-        kind = ("preprocessing" if x["JobName"].endswith("prep") else "training + evaluation")
+        kind = ("preprocessing" if x["JobName"].endswith("prep") else
+                "v2: pre-impact windows + grouped-CV training + evaluation" if x["JobName"].endswith("v2") else
+                "training + evaluation")
         if x["JobID"] in smoke:
             kind += " (small run)" if smoke[x["JobID"]] else " (full run)"
         jobs.append(dict(id=x["JobID"], name=x["JobName"], kind=kind, status=x["State"], elapsed=x["Elapsed"],

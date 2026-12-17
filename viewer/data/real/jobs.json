@@ -17,7 +17,7 @@
   {
    "id": "109480",
    "name": "arsim-train",
-   "kind": "training + evaluation",
+   "kind": "training + evaluation (small run)",
    "status": "FAILED",
    "elapsed": "00:00:20",
    "exit_code": "1:0",
@@ -73,6 +73,42 @@
    "cpus": 8,
    "gpus": 0,
    "requested": "billing=8,cpu=8,mem=16G,node=1"
+  },
+  {
+   "id": "109765",
+   "name": "arsim-v2",
+   "kind": "v2: pre-impact windows + grouped-CV training + evaluation (small run)",
+   "status": "COMPLETED",
+   "elapsed": "00:02:21",
+   "exit_code": "0:0",
+   "partition": "partnsf",
+   "cpus": 8,
+   "gpus": 0,
+   "requested": "billing=8,cpu=8,mem=24G,node=1"
+  },
+  {
+   "id": "109766",
+   "name": "arsim-v2",
+   "kind": "v2: pre-impact windows + grouped-CV training + evaluation (full run)",
+   "status": "COMPLETED",
+   "elapsed": "00:14:48",
+   "exit_code": "0:0",
+   "partition": "partnsf",
+   "cpus": 8,
+   "gpus": 0,
+   "requested": "billing=8,cpu=8,mem=24G,node=1"
+  },
+  {
+   "id": "109767",
+   "name": "arsim-v2",
+   "kind": "v2: pre-impact windows + grouped-CV training + evaluation (full run)",
+   "status": "COMPLETED",
+   "elapsed": "00:08:35",
+   "exit_code": "0:0",
+   "partition": "partnsf",
+   "cpus": 8,
+   "gpus": 0,
+   "requested": "billing=8,cpu=8,mem=24G,node=1"
   }
  ]
 }

@@ -1,0 +1,34 @@
+{
+ "label": "RECORDED",
+ "source": "results.json of run 109755 (baseline, frozen)",
+ "rows": {
+  "waist_threshold": {
+   "sensitivity_fall_ci95": [
+    0.2713261477982106,
+    0.35686202148027946
+   ],
+   "sensitivity_near_fall_ci95": [
+    0.005908590381612455,
+    0.16670390991409173
+   ],
+   "false_prompts_per_hour_ci95": [
+    3.7589643341788324,
+    10.023876063258626
+   ]
+  },
+  "waist_gbm": {
+   "sensitivity_fall_ci95": [
+    0.9427779361459961,
+    0.977898978021552
+   ],
+   "sensitivity_near_fall_ci95": [
+    0.6269430358685175,
+    0.9049489282271013
+   ],
+   "false_prompts_per_hour_ci95": [
+    0.7758612591581575,
+    4.601646942395591
+   ]
+  }
+ }
+}

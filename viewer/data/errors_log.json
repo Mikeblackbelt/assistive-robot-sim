@@ -63,6 +63,20 @@
    "observed": "A safety-scene callout title read 'Consent Â· Delete my data' in the storyboard file.",
    "cause": "A middle dot had been encoded twice (UTF-8 read as Latin-1) when the storyboard was first written.",
    "change": "The storyboard was rewritten as UTF-8 and the callout replaced; the re-rendered videos no longer contain it."
+  },
+  {
+   "id": "v2-threshold-grid",
+   "where": "cluster job 109766 (first full v2 run)",
+   "observed": "The pre-impact model's chosen threshold caught 5 of 448 test falls before impact. Its tuning curve on the non-test participants jumped from 0 to more than 4 false triggers per hour between two neighbouring candidate thresholds, and the tilt-rate rule's curve had the same kind of gap.",
+   "cause": "The candidate thresholds were 300 quantiles of the top tenth of everyday-activity scores, so neighbouring candidates were about a hundred windows apart. For these triggers every candidate inside the region where the 1/h target is met was skipped, and the search fell back to an almost unreachable threshold.",
+   "change": "The search now tries every distinct everyday score between the two candidates where the false-trigger rate crosses the target. The rule itself (lowest threshold with non-test false triggers at or below the target) is unchanged. The job was re-run as 109767. The first run's test numbers are kept in real/v2/superseded_109766_results_v2.json, and the test participants were therefore scored a second time by the two triggers."
+  },
+  {
+   "id": "v2-smoke-scored-test",
+   "where": "cluster job 109765 (v2 small run)",
+   "observed": "The small run, meant only to check the pipeline, also scored the 9 test participants with 25-round models.",
+   "cause": "The small run executes the whole job, including the final test scoring.",
+   "change": "No choice used those numbers: every v2 choice is made automatically inside the job from the committed plan. Disclosed here and in the report; a future small run should skip test scoring."
   }
  ]
 }

@@ -19,7 +19,7 @@ export const why = `
 export async function render(host) {
   const data = { ordinary: await sim('ordinary'), unsteady: await sim('unsteady'), fall: await sim('fall') };
   if (!data.ordinary || !data.unsteady || !data.fall) { host.append(el('div.pending', 'sim_ordinary.json / sim_unsteady.json / sim_fall.json not available')); return; }
-  const results = await real('results.json');
+  const [results, v2] = await Promise.all([real('results.json'), real('v2/results_v2.json')]);
   let scenario = 'fall';
   let d = data[scenario];
 
@@ -214,7 +214,14 @@ export async function render(host) {
     const c = row && row.cue_minus_impact_marker_s;
     const rec = panel('On real waist data', 'RECORDED',
       c ? el('p', `On SisFall test participants, the waist-only model's cue came after the automatic impact marker in ${c.after} of ${c.n} detected falls (median ${fmt(c.median, 2, { sign: true, unit: 's' })}). The launcher's fast trigger needs the camera and the team's own onset labels to do better; its real timing is TBD.`)
-        : el('p.pending', 'results.json not available: TBD'));
+        : el('p.pending', 'results.json not available: TBD'),
+      (() => {
+        const P = v2 && v2.waist_preimpact;
+        if (!P || !P.lead_s) return el('p.pending', 'Pre-impact model (v2): TBD');
+        const need = F.latch_delay_s + F.deploy_s;
+        const enough = (P.lead_s.values || []).filter((v) => v >= need).length;
+        return el('p', `A pre-impact model that updates every ${fmt(P.hop_s, 1)} s (v2, waist only, no camera) triggered before the impact marker in ${fmt(100 * P.pre_impact_fraction, 1)}% of ${P.n_falls} test falls, with ${P.false_triggers} false triggers in ${fmt(P.monitored_hours_ordinary, 1)} h of everyday activity. Median head start: ${fmt(P.lead_s.median, 2)} s. Only ${enough} of ${P.n_falls} falls gave at least the ${fmt(need, 2)} s that the placeholder latch + deployment would take (stage 9).`);
+      })());
     timingHost.append(el('div.grid2', sim, rec));
   }
   const tc = timeControl({ min: 0, max: data.unsteady.duration_s, value: 0, speed: 1, onTime: (t) => paint(t) });

@@ -1,0 +1,128 @@
+{
+ "seed": 20261216,
+ "config": {
+  "seed": 20261216,
+  "split": {
+   "frac": [
+    0.6,
+    0.2,
+    0.2
+   ],
+   "force_test": [
+    "SE06"
+   ],
+   "note": "Identical to config/train.json, so the 9 test participants are the same people as in run 109755."
+  },
+  "preregistration": {
+   "written": "2026-12-16, before any v2 model was fitted or scored",
+   "test_set_history": "The 9 test participants were scored by runs 109484 and 109755 (baseline). Every v2 choice below is made on the 29 non-test participants only (participant-grouped cross-validation); the test participants are scored once, by the final v2 configuration, in the same job.",
+   "unchanged_definitions": "Window labels (impact marker = largest |a| deviation, fall window = end time within [marker - 1 s, marker + 2 s]), 4 s windows with 1 s hop for the Alert model, 2-update sustain, episode counting, the 1/h false-alarm target (PLACEHOLDER) and the activity set are the same as the baseline, so the baseline and v2 rows are comparable.",
+   "changes": [
+    "A1: thresholds tuned on out-of-fold scores of all 29 non-test participants (baseline: 8 validation participants)",
+    "A2: boosting rounds chosen by cross-validated log loss with a 2000-round cap (baseline: 600-round cap, which was reached)",
+    "A3: model grid: learning rate {0.05, 0.1} x features {base, base + change since the previous window}",
+    "A4: Act motion gate from older adults' (SE) non-test everyday windows (baseline: all training everyday windows, including jogging)",
+    "B: new pre-impact model on 1 s windows every 0.1 s, trigger after 2 consecutive steps above threshold, no 1 s sustain",
+    "C: waist-only fast-trigger rule (trunk tilt rate in any direction held for 0.1 s), no camera gate"
+   ],
+   "selection_metric": "mean out-of-fold log loss over the 29 non-test participants (A, B); thresholds: lowest value whose out-of-fold false prompts / triggers per hour of everyday activity stay at or below the target (A, B, C)"
+  },
+  "alert_model": {
+   "cv_folds": 5,
+   "grid": {
+    "learning_rate": [
+     0.05,
+     0.1
+    ],
+    "features": [
+     "base",
+     "base+context"
+    ]
+   },
+   "max_iter_cap": 2000,
+   "max_leaf_nodes": 31,
+   "min_samples_leaf": 40,
+   "l2_regularization": 1.0,
+   "instability_quantile": 0.99,
+   "instability_group": "older"
+  },
+  "preimpact": {
+   "window_s": 1.0,
+   "hop_s": 0.1,
+   "positive_end_rel_marker_s": [
+    -0.5,
+    -0.05
+   ],
+   "count_as_pre_impact_rel_marker_s": [
+    -1.0,
+    0.0
+   ],
+   "hold_steps": 2,
+   "learning_rate": 0.1,
+   "max_iter_cap": 1500,
+   "max_leaf_nodes": 31,
+   "min_samples_leaf": 40,
+   "l2_regularization": 1.0,
+   "fa_target_per_hour": 1.0,
+   "fa_target_is_placeholder": true,
+   "lead_thresholds_s": [
+    0.1,
+    0.2,
+    0.3,
+    0.5
+   ]
+  },
+  "tilt_rule": {
+   "hold_s": 0.1,
+   "fa_target_per_hour": 1.0,
+   "note": "Waist half of revision 2.1's fast trigger only: no camera gate, and the tilt rate is in any horizontal direction because SisFall does not say which sensor axis points forward."
+  },
+  "decision": {
+   "fa_target_alert_per_hour": 1.0,
+   "fa_target_is_placeholder": true,
+   "monitor_multiplier": 10,
+   "act_multiplier": 0.25,
+   "sustain_ticks": 2
+  },
+  "importance_repeats": 3
+ },
+ "config_hash": "b9a043a6747a5323",
+ "dataset_version": {
+  "sisfall": {
+   "source": "SisFall v1.0 (Sucerquia, Lopez, Vargas-Bonilla 2017), GitHub mirror Fall-Prevention-Team/sisfallData",
+   "commit": "8352a0fe6c8c73e3d0af3619dc772cf8200b3e53",
+   "archive_sha256": "f31de28ceacaa13f6e6854e87cea891d555cd5d1120fa59f64905c411e309efe"
+  },
+  "urfall": {
+   "source": "UR Fall Detection Dataset (Kwolek and Kepski 2014), fenix.ur.edu.pl/~mkepski/ds/uf.html: acc, sync and cam0 feature CSVs"
+  },
+  "eegmmidb": {
+   "source": "PhysioNet EEG Motor Movement/Imagery Dataset v1.0.0, S001-S010 runs R01-R02"
+  },
+  "urfall_eeg_archive_sha256": "76d89c5891915ffb05e11e05c7f7e4fdd67004f87096914479290f24b1c23a3d",
+  "umafall": {
+   "source": "UMAFall (Casilari, Santoyo-Ramon, Cano-Garcia 2017), figshare 4214283, UMAFall_Dataset_corrected_version.zip",
+   "archive_sha256": "927be970946c7ab2cd203ca0ab466dc3f513d7000ae774bad8116904c570bcbc"
+  },
+  "label": "RECORDED"
+ },
+ "git_commit": "d302783213522cce2210509d72068330173a191b",
+ "hardware": {
+  "slurm_job_id": "109767",
+  "slurm_job_name": "arsim-v2",
+  "partition": "partnsf",
+  "cpus": "8",
+  "gpu_count": 0,
+  "gpu_type": "none (CPU job: gradient boosting needs no GPU)",
+  "cpu_model": "Intel(R) Xeon(R) Gold 6148 CPU @ 2.40GHz"
+ },
+ "software": {
+  "python": "3.10.13",
+  "numpy": "2.2.6",
+  "scipy": "1.15.3",
+  "sklearn": "1.7.2"
+ },
+ "started_unix": 1797477992.3,
+ "duration_s": 513.0,
+ "status": "completed"
+}

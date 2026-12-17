@@ -1,0 +1,42 @@
+{"t": 0.0, "event": "run_start"}
+{"t": 0.075, "event": "split", "test": ["SA01", "SA04", "SA10", "SA20", "SA22", "SE06", "SE08", "SE12", "SE15"], "non_test": 29}
+{"t": 10.389, "event": "cv_fold", "model": "alert lr=0.05 base", "fold": 0, "n_train": 29090, "n_val": 7785}
+{"t": 20.678, "event": "cv_fold", "model": "alert lr=0.05 base", "fold": 1, "n_train": 29226, "n_val": 7649}
+{"t": 30.839, "event": "cv_fold", "model": "alert lr=0.05 base", "fold": 2, "n_train": 29117, "n_val": 7758}
+{"t": 41.008, "event": "cv_fold", "model": "alert lr=0.05 base", "fold": 3, "n_train": 29287, "n_val": 7588}
+{"t": 50.865, "event": "cv_fold", "model": "alert lr=0.05 base", "fold": 4, "n_train": 30780, "n_val": 6095}
+{"t": 50.865, "event": "cv_curve", "model": "alert lr=0.05 base", "best_round": 842, "best_loss": 0.11591, "cap": 2000, "reached_cap": false}
+{"t": 62.583, "event": "cv_fold", "model": "alert lr=0.05 base+context", "fold": 0, "n_train": 29090, "n_val": 7785}
+{"t": 74.232, "event": "cv_fold", "model": "alert lr=0.05 base+context", "fold": 1, "n_train": 29226, "n_val": 7649}
+{"t": 85.971, "event": "cv_fold", "model": "alert lr=0.05 base+context", "fold": 2, "n_train": 29117, "n_val": 7758}
+{"t": 97.626, "event": "cv_fold", "model": "alert lr=0.05 base+context", "fold": 3, "n_train": 29287, "n_val": 7588}
+{"t": 108.985, "event": "cv_fold", "model": "alert lr=0.05 base+context", "fold": 4, "n_train": 30780, "n_val": 6095}
+{"t": 108.985, "event": "cv_curve", "model": "alert lr=0.05 base+context", "best_round": 536, "best_loss": 0.07256, "cap": 2000, "reached_cap": false}
+{"t": 119.374, "event": "cv_fold", "model": "alert lr=0.1 base", "fold": 0, "n_train": 29090, "n_val": 7785}
+{"t": 129.906, "event": "cv_fold", "model": "alert lr=0.1 base", "fold": 1, "n_train": 29226, "n_val": 7649}
+{"t": 140.267, "event": "cv_fold", "model": "alert lr=0.1 base", "fold": 2, "n_train": 29117, "n_val": 7758}
+{"t": 150.612, "event": "cv_fold", "model": "alert lr=0.1 base", "fold": 3, "n_train": 29287, "n_val": 7588}
+{"t": 160.647, "event": "cv_fold", "model": "alert lr=0.1 base", "fold": 4, "n_train": 30780, "n_val": 6095}
+{"t": 160.648, "event": "cv_curve", "model": "alert lr=0.1 base", "best_round": 409, "best_loss": 0.11684, "cap": 2000, "reached_cap": false}
+{"t": 172.478, "event": "cv_fold", "model": "alert lr=0.1 base+context", "fold": 0, "n_train": 29090, "n_val": 7785}
+{"t": 184.241, "event": "cv_fold", "model": "alert lr=0.1 base+context", "fold": 1, "n_train": 29226, "n_val": 7649}
+{"t": 196.082, "event": "cv_fold", "model": "alert lr=0.1 base+context", "fold": 2, "n_train": 29117, "n_val": 7758}
+{"t": 207.754, "event": "cv_fold", "model": "alert lr=0.1 base+context", "fold": 3, "n_train": 29287, "n_val": 7588}
+{"t": 219.235, "event": "cv_fold", "model": "alert lr=0.1 base+context", "fold": 4, "n_train": 30780, "n_val": 6095}
+{"t": 219.236, "event": "cv_curve", "model": "alert lr=0.1 base+context", "best_round": 272, "best_loss": 0.07276, "cap": 2000, "reached_cap": false}
+{"t": 219.238, "event": "alert_choice", "learning_rate": 0.05, "features": "base+context", "best_round": 536, "cv_log_loss": 0.0725625919483915, "reached_cap": false}
+{"t": 271.707, "event": "thresholds", "model": "waist_gbm_v2", "monitor": 0.8568713569748994, "alert": 0.8568713569748994, "act": 0.9679160629000304}
+{"t": 274.388, "event": "scored_test", "model": "waist_gbm_v2", "fa_per_h": 2.114123519624156, "sens": 0.9642857142857143}
+{"t": 275.287, "event": "preimpact_data", "windows": 752036, "positives_non_test": 6054, "negatives_non_test": 369458}
+{"t": 303.546, "event": "cv_fold", "model": "preimpact", "fold": 0, "n_train": 296699, "n_val": 78813}
+{"t": 331.474, "event": "cv_fold", "model": "preimpact", "fold": 1, "n_train": 298299, "n_val": 77213}
+{"t": 359.747, "event": "cv_fold", "model": "preimpact", "fold": 2, "n_train": 296996, "n_val": 78516}
+{"t": 387.937, "event": "cv_fold", "model": "preimpact", "fold": 3, "n_train": 296769, "n_val": 78743}
+{"t": 414.138, "event": "cv_fold", "model": "preimpact", "fold": 4, "n_train": 313285, "n_val": 62227}
+{"t": 414.138, "event": "cv_curve", "model": "preimpact", "best_round": 1030, "best_loss": 0.02974, "cap": 1500, "reached_cap": false}
+{"t": 486.247, "event": "trigger_threshold", "model": "preimpact", "thr": 0.9978248641507891, "target": 1.0, "candidates": 424}
+{"t": 498.59, "event": "scored_test", "model": "waist_preimpact", "fa_per_h": 0.0, "pre_impact": 0.6026785714285714}
+{"t": 512.883, "event": "trigger_threshold", "model": "tilt_rule", "thr": 350.18170166015625, "target": 1.0, "candidates": 424}
+{"t": 512.992, "event": "scored_test", "model": "waist_tilt_rule", "fa_per_h": 2.1747760498472477, "pre_impact": 0.0}
+{"t": 513.032, "event": "written", "files": ["results_v2.json", "thresholds_v2.json", "cv_v2.json", "falls_v2.json"]}
+{"t": 513.032, "event": "run_end", "status": "completed"}

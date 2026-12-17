@@ -35,7 +35,10 @@ named next to it. The viewer reads those files directly; nothing in it is typed 
 | 109481 | preprocessing, full | COMPLETED | 00:01:45 |
 | 109482 | training, small run after the fix | COMPLETED | 00:00:18 |
 | 109484 | training + evaluation, full | COMPLETED | 00:01:40 |
-| 109755 | training + evaluation, full re-run after the UR Fall denominator fix (results shown) | COMPLETED | 00:01:36 |
+| 109755 | training + evaluation, full re-run after the UR Fall denominator fix (baseline results shown) | COMPLETED | 00:01:36 |
+| 109765 | v2, small run | COMPLETED | 00:02:21 |
+| 109766 | v2, full (threshold-search bug, superseded) | COMPLETED | 00:14:48 |
+| 109767 | v2, full re-run (v2 results shown) | COMPLETED | 00:08:35 |
 
 Source: `sacct --parsable2` output (`runs/sacct_jobs.txt` on the cluster), converted to `viewer/data/real/jobs.json` by `scripts/jobs_from_sacct.py`. The SisFall, direction and UMAFall results of 109755 are identical to 109484 (fixed seed). Commits are recorded in each
 `manifest.json`.
@@ -46,8 +49,7 @@ already copied into this repository under `viewer/data/real/`.
 
 ## 2b. Checks run
 
-- `tests/test_core.py`: 8/8 pass on the laptop (7/7 on the cluster before the cluster jobs; the launcher test was
-  added afterwards and needs no cluster run).
+- `tests/test_core.py`: 9/9 pass on the laptop and on the cluster (before the v2 jobs).
 - `scripts/export_sim.py`: all 46 simulation checks pass (`viewer/data/sim_checks.json`). They cover sampling
   rates, IMU latency recovered within 15 ms, the ordinary rise staying below Alert and the unsteady rise
   crossing it, base speed 0 and assist mode on in all three scenarios, the naive lean rule firing on the
@@ -139,3 +141,52 @@ Rewriting changed the hashes of commits made after the first run outputs were ad
 (`viewer/data/real/manifest.json`, job 109755) records commit `81441a0`, which is now `423c303` in this
 repository; the two have identical file trees (checked with `git diff` against a pre-rewrite backup). The
 preprocessing and smoke manifests record `625eb39` and `1f745d0`, which were not rewritten.
+
+## 6. v2: pre-registered improvements (jobs 109765–109767)
+
+The plan, `config/train_v2.json`, was committed before any v2 model was fitted. Every choice was made on the 29
+non-test participants with participant-grouped cross-validation. The choices covered model settings, boosting
+rounds, thresholds and the Act gate. The test participants are the same 9 people as in the baseline.
+Files: `viewer/data/real/v2/`. Shown on stage 9 below the frozen baseline table, which is unchanged so the
+videos still match.
+
+**Alert model (same windows, labels, sustain and 1/h placeholder target as the baseline)**
+
+| | falls caught [95% CI] | near-falls | false prompts/h [95% CI] | cue − impact marker, median (before / after) | AUROC (window) |
+|---|---|---|---|---|---|
+| Baseline, run 109755 | 96.4% [94.3%, 97.8%] | 80.0% | 2.11 [0.78, 4.60] | +1.31 s (10 / 422) | 0.971 |
+| v2, run 109767 | 96.4% [94.3%, 97.8%] | 86.7% | 2.11 [0.78, 4.60] | +0.99 s (27 / 405) | 0.990 |
+
+- **What v2 changed:** base + change-since-previous-window features, learning rate 0.05, and 536 boosting rounds
+  chosen by cross-validated log loss. The baseline's 600-round cap had been reached; v2's was not.
+- **Better:** window AUROC, near-falls and cue timing.
+- **Unchanged:** false prompts on test, still 6 in 2.84 h.
+- **Out of fold** (non-test participants, where the thresholds were set): 0.99/h.
+- **Why the test gap can't be closed:** both 95% intervals include the 1/h target. The test set has under 3 h of
+  everyday activity, so it cannot tell 2/h from 1/h. That gap is noise at this sample size, not something a
+  model change can fix.
+
+**Pre-impact triggers (new; waist only, no camera gate, decisions every 0.1 s)**
+
+| | test falls triggered before the impact marker [95% CI] | median lead (IQR) | lead ≥ 0.2 s / ≥ 0.5 s | false triggers/h [95% CI] |
+|---|---|---|---|---|
+| Pre-impact model | 60.3% [55.7%, 64.7%] of 448 | 0.17 s (0.09–0.26) | 24.3% / 2.2% | 0.00 [0.00, 1.15] (0 in 3.22 h) |
+| Tilt-rate rule (revision 2.1's trigger without the camera) | 0.0% | none | 0.0% / 0.0% | 2.17 [0.87, 4.48] |
+
+- **Pre-impact model:** it gives a real but short head start before the automatic impact marker. Near-falls
+  triggered it in 0.0% of trials, and lateral falls before impact in
+  61.7% (median 0.17 s).
+- **Tilt-rate rule:** on the waist alone it is useless at this false-trigger rate. That supports revision 2.1's
+  camera gate.
+- **For the launcher:** only 2.2% of falls gave at least 0.5 s, so latch + deployment
+  must be far below the 0.5 s placeholder.
+- **Caveats:** SisFall falls are young adults falling onto mats, and the marker is an automatic proxy.
+
+**Disclosures**
+- The test participants were scored by the baseline runs before v2 existed. The v2 small run (109765) also scored
+  them as a pipeline check; none of its numbers fed any choice.
+- **Run 109766 had a bug** in the trigger threshold search: too coarse a grid. Its pre-impact model chose a
+  threshold that caught 1.1% of test falls. The bug was found from the non-test tuning
+  curve (a jump from 0 to more than 4 false triggers/h between neighbouring candidates). The search was refined
+  with the rule unchanged and re-run as 109767, so parts B and C scored the test participants twice. The first
+  run's file is kept as `superseded_109766_results_v2.json`, and the error is logged in `errors_log.json`.

@@ -177,14 +177,19 @@
       "data": [
         "real/metrics.jsonl",
         "real/manifest.json",
-        "real/smoke_manifest.json"
+        "real/smoke_manifest.json",
+        "real/v2/manifest.json",
+        "real/v2/metrics.jsonl"
       ],
       "code": [
         "scripts/train.py:fit_logged",
         "scripts/train.py:gbm",
         "jobs/train.sbatch",
         "src/arsim/manifest.py:Run",
-        "scripts/prep_real.py:main"
+        "scripts/prep_real.py:main",
+        "scripts/train_v2.py:cv_curve",
+        "scripts/train_v2.py:oof_scores",
+        "scripts/prep_preimpact.py:extra_features"
       ],
       "rubric": [
         "SI solution",
@@ -209,7 +214,8 @@
       "code": [
         "scripts/train.py:tune_thresholds",
         "src/arsim/risk.py:levels",
-        "config/train.json"
+        "config/train.json",
+        "scripts/train_v2.py:tune_trigger"
       ],
       "rubric": [
         "Use and validation of SI concepts"
@@ -230,7 +236,10 @@
       "data": [
         "real/results.json",
         "real/curves.json",
-        "real/importance.json"
+        "real/importance.json",
+        "real/v2/results_v2.json",
+        "real/v2/cv_v2.json",
+        "real/v2/thresholds_v2.json"
       ],
       "code": [
         "scripts/train.py:sisfall",
@@ -239,7 +248,9 @@
         "scripts/train.py:umafall",
         "scripts/train.py:roc_pr",
         "scripts/train.py:direction_eval",
-        "scripts/train.py:direction_windows"
+        "scripts/train.py:direction_windows",
+        "scripts/train_v2.py:evaluate_triggers",
+        "scripts/train_v2.py:poisson_ci"
       ],
       "rubric": [
         "Use and validation of SI concepts",
