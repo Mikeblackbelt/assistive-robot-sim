@@ -1,0 +1,1 @@
+test_id,date,test_type,side,spring_id,fold_pattern,trigger_s,flat_in_zone_s,landed_in_zone,x1_m,y1_m,x2_m,y2_m,x3_m,y3_m,x4_m,y4_m,drop_height_m,bare_peak_g,cushion_peak_g,obstacle_present,fired,notes
