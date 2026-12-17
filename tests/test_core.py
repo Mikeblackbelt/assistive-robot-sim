@@ -163,6 +163,29 @@ def test_upfall_helpers():
     assert c["cam1_max"] == 3.0 and c["cam2_delta"] == -3.0
 
 
+def test_v3_helpers():
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
+    import prep_v3 as P
+    import train_v3 as W
+    fs = 200.0
+    n = 200
+    th = np.radians(np.linspace(0, 30, n))                       # tilt 30 deg about the sensor x axis
+    acc = np.column_stack([np.zeros(n), np.sin(th), np.cos(th)])
+    gyro = np.column_stack([np.full(n, 30.0), np.zeros(n), np.zeros(n)])
+    f = P.signed_features(acc, gyro, fs)
+    assert f["dg_y"] > 0.3 and abs(f["dg_x"]) < 1e-9              # the tilt shows up, signed, on the right axis
+    assert abs(f["rot_x"] - 30.0) < 1e-6 and f["wpk_x"] == 30.0
+    f2 = P.signed_features(acc * [1, -1, 1], -gyro, fs)          # mirror image: signs flip
+    assert f2["dg_y"] < -0.3 and f2["rot_x"] < 0
+    te = np.array([1.0, 1.1, 1.2, 1.3, 5.0, 5.1])
+    tid = np.array([0, 0, 0, 0, 1, 1])
+    idx, y, tr, off = W.offset_samples(te, tid, {0: "lateral", 1: "forward"}, {0: 1.3, 1: 5.1}, [-0.2, 0.0, -1.0], 0.051)
+    assert sorted(zip(tr.tolist(), off.tolist(), idx.tolist())) == [(0, -0.2, 1), (0, 0.0, 3), (1, 0.0, 5)]
+    m = W.direction_metrics(np.array([0, 2, 2, 1]), np.array([0, 2, 0, 1]), np.array(["a", "a", "b", "b"]), 0, 20, 0)
+    assert m["accuracy"] == 0.75 and m["lateral_precision"] == 1.0 and m["lateral_recall"] == 0.5
+    assert m["majority_baseline_accuracy"] == 0.25 and m["lateral_vs_not_accuracy"] == 0.75
+
+
 if __name__ == "__main__":
     fails = 0
     for name, fn in list(globals().items()):

@@ -1,0 +1,53 @@
+{
+  "seed": 20261216,
+  "split": {
+    "frac": [0.6, 0.2, 0.2],
+    "force_test": ["SE06"],
+    "note": "Identical to config/train.json and config/train_v2.json: the same 9 SisFall test participants."
+  },
+  "preregistration": {
+    "written": "2026-12-17, before any v3 model was fitted or scored",
+    "test_set_history": "The 9 SisFall test participants were scored by runs 109484 and 109755 (baseline) and 109765, 109766 and 109767 (v2). Every v3 choice is made on the 29 non-test participants only, with participant-grouped cross-validation; the test participants are scored once more, by the final v3 configuration, in the same job. UMAFall is evaluated leave-one-participant-out with a fixed, pre-set model.",
+    "why": "The v1/v2 direction model used orientation-invariant window features (|a|, |w|, size of the tilt change), which cannot say which way the trunk moves. v3 adds signed features in the sensor's axes (scripts/prep_v3.py) and scores direction where revision 2.1 needs it: shortly before impact and at the moment the pre-impact trigger fires.",
+    "changes": [
+      "D: SisFall direction (forward / backward / lateral) on 1 s windows ending 1.0, 0.7, 0.5, 0.3, 0.2, 0.1 and 0 s before the impact marker; one model for all offsets; grid: features {base, base+signed, signed} x learning rate {0.05, 0.1}; chosen by grouped-CV multi-class log loss",
+      "E: pre-impact model with the same labels, trigger rule and placeholder target as v2 part B; grid: features {v2, v2+signed}; chosen by grouped-CV log loss; threshold tuned out of fold on the non-test participants",
+      "F: UMAFall direction within the dataset, leave-one-participant-out, fixed model (the feature set chosen in D, learning rate 0.05, 200 rounds, 15 leaves, 5 samples per leaf)",
+      "G: UP-Fall direction (forward = activities 1 and 2, backward = 3, lateral = 4; activity 5 excluded), leave-one-participant-out, waist vs waist + camera, same fixed model as F; run after the UP-Fall fetch, on the UP-Fall windows of config/train_upfall.json",
+      "P: per-window compute time (features + scoring, one CPU thread of the cluster node) and model size; cluster CPU, not robot hardware"
+    ],
+    "unchanged_definitions": "Impact marker = largest |a| deviation from 1 g (automatic proxy). Direction classes from the datasets' activity codes; SisFall F06/F07 (vertical) and UP-Fall activity 5 (sitting into an empty chair) have no direction and are excluded. Left vs right is not labelled in any of these datasets and stays TBD (team labels)."
+  },
+  "direction": {
+    "offsets_s": [-1.0, -0.7, -0.5, -0.3, -0.2, -0.1, 0.0],
+    "offset_match_tolerance_s": 0.051,
+    "cv_folds": 5,
+    "grid": {"features": ["base", "base+signed", "signed"], "learning_rate": [0.05, 0.1]},
+    "max_iter_cap": 1000,
+    "max_leaf_nodes": 15,
+    "min_samples_leaf": 10,
+    "l2_regularization": 1.0,
+    "class_weight": "balanced",
+    "majority_baseline": "always predict the most common direction among the training falls",
+    "intervals": "Wilson 95% and a participant-cluster bootstrap 95% (2000 resamples of test participants) for accuracy",
+    "bootstrap_resamples": 2000,
+    "external_fixed_model": {"learning_rate": 0.05, "max_iter": 200, "max_leaf_nodes": 15, "min_samples_leaf": 5, "l2_regularization": 1.0}
+  },
+  "preimpact": {
+    "window_s": 1.0,
+    "hop_s": 0.1,
+    "positive_end_rel_marker_s": [-0.5, -0.05],
+    "count_as_pre_impact_rel_marker_s": [-1.0, 0.0],
+    "hold_steps": 2,
+    "learning_rate": 0.1,
+    "max_iter_cap": 1500,
+    "max_leaf_nodes": 31,
+    "min_samples_leaf": 40,
+    "l2_regularization": 1.0,
+    "fa_target_per_hour": 1.0,
+    "fa_target_is_placeholder": true,
+    "lead_thresholds_s": [0.1, 0.15, 0.2, 0.3, 0.5],
+    "grid": {"features": ["v2", "v2+signed"]}
+  },
+  "performance": {"windows_timed": 2000, "threads": 1}
+}
