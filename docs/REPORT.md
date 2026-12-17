@@ -113,5 +113,5 @@ user's go-ahead.
 (f) **Data published in this repository.** The compute node name was removed from the three committed run
 manifests (`hardware.node` reads "withheld"). Future runs no longer record it.
 
-(g) **Git history.** The repository has no remote. Its early commits still contain the compute node's name in three
-run manifests; the current files have it removed. Squash or rewrite those commits before pushing anywhere public.
+(g) **Git history.** The repository has no remote. The early commits that recorded the compute node's name were
+rewritten so no commit contains it; the file contents of the latest commit did not change.
