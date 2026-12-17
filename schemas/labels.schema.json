@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Independent staged-fall annotation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["label", "rater_id", "recording_id", "onset_s", "impact_s", "direction", "notes", "tool_version", "timestamp"],
+  "properties": {
+    "label": {"enum": ["RECORDED", "SIMULATED"]},
+    "rater_id": {"$ref": "#/$defs/id"},
+    "recording_id": {"$ref": "#/$defs/id"},
+    "onset_s": {"type": "number", "minimum": 0},
+    "impact_s": {"type": "number", "minimum": 0},
+    "onset_frame": {"type": "integer", "minimum": 0},
+    "impact_frame": {"type": "integer", "minimum": 0},
+    "fps": {"type": "number", "exclusiveMinimum": 0},
+    "direction": {"enum": ["left", "right", "forward", "backward", "unclear"]},
+    "notes": {"type": "string"},
+    "tool_version": {"type": "string", "minLength": 1},
+    "timestamp": {"type": "string", "format": "date-time"}
+  },
+  "dependentRequired": {
+    "onset_frame": ["impact_frame", "fps"],
+    "impact_frame": ["onset_frame", "fps"],
+    "fps": ["onset_frame", "impact_frame"]
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$"}
+  }
+}
