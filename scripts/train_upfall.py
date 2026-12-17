@@ -263,15 +263,15 @@ def main():
                 thr, how = tune_threshold(ser, dec["sustain_windows"], activity, D["events"], duration, dec["fa_target_alert_per_hour"])
                 lab = tr & (D["y"] >= 0)
                 clf = gbm(g, seed, best).fit(X[lab], D["y"][lab])
+                if a.smoke:   # a smoke run checks the pipeline only: the held-out participant is never scored
+                    run.log(event="outer_fold_smoke", row=row, participant=int(s), rounds=best, search=how)
+                    continue
                 scores[held] = clf.predict_proba(X[held])[:, 1]
                 held_ser = series_by_trial(D["te"][held], scores[held], D["tid"][held])
                 d = decide(held_ser, thr, dec["sustain_windows"], activity, D["events"], duration)
                 per.append(dict(participant=int(s), rounds=best, threshold=thr, threshold_search=how, **{
                     k: v for k, v in d.items() if k in ("false_prompts", "hours")},
                     detected=dict(d["detected"]), early=dict(d["early"]), cue=dict(d["cue"])))
-                if a.smoke:   # a smoke run checks the pipeline only: no held-out outcome is logged or written
-                    run.log(event="outer_fold_smoke", row=row, participant=int(s), rounds=best, search=how)
-                    continue
                 run.log(event="outer_fold", row=row, participant=int(s), rounds=best, threshold=thr, search=how,
                         falls=len(d["detected"]), detected=int(sum(d["detected"].values())), false_prompts=d["false_prompts"])
             if a.smoke:

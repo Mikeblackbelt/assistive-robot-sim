@@ -44,7 +44,7 @@
     "resolution": "frames ~55 ms; windows every 0.25 s"
   },
   "intervals": "Wilson 95% for proportions; exact Poisson (Garwood) 95% for false prompts per hour",
-  "smoke": "outer folds for participants 1-3 only, round cap 40, inner folds 2; the smoke run computes no held-out outcome (no detections, false prompts or AUROC are logged or written)",
+  "smoke": "outer folds for participants 1-3 only, round cap 40, inner folds 2; the smoke run never scores the held-out participant (no detections, false prompts or AUROC)",
   "not_in_scope": [
     "left vs right (UP-Fall's sideward falls are not split by side)",
     "older adults (all participants are 18-24)",
