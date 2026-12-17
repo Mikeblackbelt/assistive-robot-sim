@@ -61,6 +61,15 @@ fall. It has three parts:
 9. **Errors are part of the record.** When something goes wrong and changes the build, add
    an entry to `viewer/data/errors_log.json` with these fields: observed, cause, change.
 
+## Models and results
+
+- The model code is `scripts/train.py`, which uses `src/arsim/`. The settings are in
+  `config/train.json`.
+- Fitted model files are **not** saved or committed. Results are reproduced by re-running
+  the jobs with the fixed seed.
+- The commit each run used is recorded in its `manifest.json`. See docs/REPORT.md
+  (conflict g) for the one commit hash that changed when history was rewritten.
+
 ## Setup and checks
 
 - Python 3.10+ with numpy, scipy and scikit-learn. Node 18+.
@@ -93,7 +102,7 @@ Every pull request lists the commands it ran and pastes their last lines: PASS c
 |---|---|---|
 | Simulator, risk and launcher logic, simulation export | `src/arsim/simulate.py`, `src/arsim/risk.py`, `scripts/export_sim.py`, `config/launcher.json` | repository owner |
 | Cluster jobs and real results | `scripts/prep_real.py`, `scripts/train.py`, `jobs/`, `config/train.json`, `viewer/data/real/` (except `bench.json`) | repository owner |
-| 3D scene and videos (**being reworked for revision 2.1 now: do not edit**) | `viewer/js/scene3d.js`, `video/`, `viewer/js/stages/robot.js` | repository owner |
+| 3D scene and videos (revision 2.1 scene done; videos being re-rendered: do not edit) | `viewer/js/scene3d.js`, `video/`, `viewer/js/stages/robot.js` | repository owner |
 | Staged-fall labeling tool | `tools/labeler/`, `scripts/label_agreement.py`, `schemas/labels.schema.json`, `tests/test_labels.py` | **collaborator** (task 1) |
 | Launcher bench-test log and ingest | `templates/bench_log.csv`, `schemas/bench.schema.json`, `scripts/ingest_bench.py`, `viewer/data/real/bench.json`, `viewer/js/stages/bench.js`, `tests/test_bench.py` | **collaborator** (task 2) |
 | Everything else | | ask in an issue first |

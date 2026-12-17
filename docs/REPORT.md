@@ -135,3 +135,7 @@ manifests (`hardware.node` reads "withheld"). Future runs no longer record it.
 
 (g) **Git history.** The repository has no remote. The early commits that recorded the compute node's name were
 rewritten so no commit contains it; the file contents of the latest commit did not change.
+Rewriting changed the hashes of commits made after the first run outputs were added. The full run's manifest
+(`viewer/data/real/manifest.json`, job 109755) records commit `81441a0`, which is now `423c303` in this
+repository; the two have identical file trees (checked with `git diff` against a pre-rewrite backup). The
+preprocessing and smoke manifests record `625eb39` and `1f745d0`, which were not rewritten.
