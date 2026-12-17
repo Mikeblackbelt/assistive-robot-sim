@@ -56,7 +56,7 @@ already copied into this repository under `viewer/data/real/`.
   impact mark only while armed with assist mode on, no launch with assist mode off or a blocked landing zone,
   clearance of the sled paths from the chair, feet, parked rollator and robot, sled height below the knee, the
   landing points on the cushion footprint, and the caregiver flag after the detected fall.
-- `viewer/qa.mjs`: passes at 1920x1080 and 1366x768. All 14 stages render, all 36 plots carry a
+- `viewer/qa.mjs`: passes at 1920x1080 and 1366x768. All 14 stages render, all 37 plots carry a
   SIMULATED/RECORDED badge, no NaN/undefined/null text, no layout overflow, and no console errors.
 - Videos: `ffprobe` gives h264, 1920x1080, 30 fps, yuv420p. Sampled frames were inspected by eye.
 

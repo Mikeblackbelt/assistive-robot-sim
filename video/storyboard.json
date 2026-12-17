@@ -4,7 +4,8 @@
   "Times are seconds of video. 'sim' maps scene time -> scenario time (piecewise linear); the on-screen clock shows the scenario time and the playback speed.",
   "'cam' keyframes are [sceneTime, view, transitionSeconds]; views are the scene3d views (wide, closeup, xray, explode, safety, launcher).",
   "All values shown on screen (risk, thresholds, cue, onset mark, lead, timing, rates, prompt, stat) are read from viewer/data at render time.",
-  "Revision 2.1: the 'fall' scenario shows the cushion launcher; 'markers' may include trigger, impact and inplace (from robot.launcher and truth); 'launchPanel' is the scene time at which the launch-timing panel appears."
+  "Revision 2.1: the 'fall' scenario shows the cushion launcher; 'markers' may include trigger, impact and inplace (from robot.launcher and truth); 'launchPanel' is the scene time at which the launch-timing panel appears.",
+  "'promptPos' fixes the robot prompt box at [x, y] (px) so it does not cover the robot or the cushion paths; in the fall scene the sensor strips fade out as the launch-timing panel fades in at the same place."
  ],
  "cuts": {
   "hero": {
@@ -339,7 +340,11 @@
       "cue",
       "onset"
      ],
-     "prompt": true
+     "prompt": true,
+     "promptPos": [
+      80,
+      560
+     ]
     },
     {
      "id": "fall",
@@ -406,6 +411,14 @@
       [
        0,
        1
+      ],
+      [
+       21.1,
+       1
+      ],
+      [
+       21.5,
+       0
       ]
      ],
      "ribbon": true,
@@ -416,7 +429,11 @@
       "inplace"
      ],
      "prompt": true,
-     "launchPanel": 21.5
+     "launchPanel": 21.5,
+     "promptPos": [
+      80,
+      560
+     ]
     },
     {
      "id": "timeline",
@@ -500,7 +517,7 @@
      "inset": {
       "at": 16.5,
       "x": 1300,
-      "y": 600,
+      "y": 470,
       "w": 540,
       "h": 340
      },
@@ -548,11 +565,11 @@
        "text": "below knee height · no gas inflators"
       },
       {
-       "anchor": "cushion",
+       "anchor": "camera",
        "at": 8.0,
        "pos": [
-        80,
-        650
+        1120,
+        370
        ],
        "title": "Landing-zone check",
        "text": "clear floor in the sled path, or no launch"
@@ -561,8 +578,8 @@
        "anchor": "arm",
        "at": 16.5,
        "pos": [
-        1120,
-        370
+        80,
+        650
        ],
        "title": "Support arm: folded",
        "text": "future work"
@@ -867,7 +884,11 @@
      "markers": [
       "cue"
      ],
-     "prompt": true
+     "prompt": true,
+     "promptPos": [
+      80,
+      560
+     ]
     },
     {
      "id": "fall",
@@ -917,6 +938,14 @@
       [
        0,
        1
+      ],
+      [
+       10.799999999999999,
+       1
+      ],
+      [
+       11.2,
+       0
       ]
      ],
      "ribbon": true,
@@ -927,7 +956,11 @@
       "inplace"
      ],
      "prompt": true,
-     "launchPanel": 11.2
+     "launchPanel": 11.2,
+     "promptPos": [
+      80,
+      560
+     ]
     },
     {
      "id": "timeline",
@@ -1011,7 +1044,7 @@
      "inset": {
       "at": 0.4,
       "x": 1300,
-      "y": 600,
+      "y": 470,
       "w": 540,
       "h": 340
      },

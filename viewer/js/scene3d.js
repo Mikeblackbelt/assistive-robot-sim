@@ -14,8 +14,19 @@
 //   - a persistent "SIMULATED" label;
 //   - the assist-mode state from robot.assist_mode at t;
 //   - "Camera: hips not visible" while the camera keypoints for the hips are missing;
-//   - the robot base never moves and the support arm stays folded; the extended arm appears
-//     only in a small inset labelled as future work.
+//   - the launcher state (disarmed / armed / launched / cushion in place, with the deployment
+//     time marked as a PLACEHOLDER);
+//   - the robot base never moves: it is parked in front of the chair at
+//     robot.launcher.config.geometry.robot_center, facing the person (-x), outside the forward
+//     landing zone;
+//   - cushion launcher (proposal revision 2.1): two front-corner bays, each with one folded
+//     floor cushion on a spring-loaded floor sled. After the fast trigger the sled slides that
+//     side's cushion in a straight line along the floor from its bay to the person's left or
+//     right landing zone, unfolding in the second half of the travel. It never leaves the floor
+//     and is never aimed at the person. Timing comes from the data (launch_release_s ->
+//     in_place_s; the deployment time is a PLACEHOLDER), so a late cushion is drawn late;
+//   - the support arm stays folded; the extended arm appears only in a small inset labelled as
+//     future work.
 import * as THREE from '../vendor/three.module.min.js';
 
 const C = {
@@ -23,9 +34,44 @@ const C = {
   cyan: 0x38d6ff, amber: 0xffb547, coral: 0xff8a6e, estop: 0xd91c1c,
   skin: 0xd9b49a, hair: 0xc9c9c4, cardigan: 0xb8a68a, trousers: 0x5a5560, slipper: 0x6b5446,
   robot: 0x2b3545, robotLight: 0x46566c, robotTop: 0x3a475a, rubber: 0x161b24, grip: 0x8f8678,
+  cushion: 0xff9460, zone: 0x5f86ad, bayOff: 0x1e2a38,
 };
 const LEVEL_NAMES = ['None', 'Monitor', 'Alert', 'Act'];
-const ROBOT_POS = { x: 1.0, y: -1.2 };
+const SIDES = ['left', 'right'];
+// Used only until load() and for data without robot.launcher.config.geometry (older exports).
+const FALLBACK_GEO = {
+  robot_center: [2.8, 0.0], robot_half_size: [0.36, 0.32],
+  bay: { left: [2.4, 0.24], right: [2.4, -0.24] }, cushion_target: { left: [0.35, 1.05], right: [0.35, -1.05] },
+  cushion_size_full: [1.0, 1.3], cushion_size_folded: [0.3, 0.4], cushion_thickness_m: 0.12, sled_height_m: 0.15,
+};
+const SLED_T = 0.025; // sled plate thickness (m), illustrative
+
+function launcherGeo(d) {
+  const g = (d && d.robot && d.robot.launcher && d.robot.launcher.config && d.robot.launcher.config.geometry) || FALLBACK_GEO;
+  const xy = (a) => ({ x: a[0], y: a[1] });
+  const thick = g.cushion_thickness_m, sledH = g.sled_height_m;
+  return {
+    center: xy(g.robot_center), half: xy(g.robot_half_size),
+    bay: { left: xy(g.bay.left), right: xy(g.bay.right) },
+    target: { left: xy(g.cushion_target.left), right: xy(g.cushion_target.right) },
+    full: xy(g.cushion_size_full), folded: xy(g.cushion_size_folded), thick, sledH,
+    // folded z-fold stack: the sled plate plus the stack stays within sled height + cushion thickness
+    foldedH: Math.max(thick, Math.min(0.22, sledH + thick - SLED_T)),
+  };
+}
+
+// cushion footprint along the sled path, as in scripts/export_sim.py (cushion_sweep / unfold):
+// centre = bay + (target - bay) u, size = folded + (full - folded) clamp((u - 0.5) / 0.5, 0, 1)
+function cushionAt(geo, side, u, out) {
+  const a = geo.bay[side], b = geo.target[side];
+  const f = Math.min(Math.max((u - 0.5) / 0.5, 0), 1);
+  out.x = a.x + (b.x - a.x) * u; out.y = a.y + (b.y - a.y) * u;
+  out.sx = geo.folded.x + (geo.full.x - geo.folded.x) * f;
+  out.sy = geo.folded.y + (geo.full.y - geo.folded.y) * f;
+  out.h = geo.foldedH + (geo.thick - geo.foldedH) * f;
+  out.unfold = f;
+  return out;
+}
 
 // ---------------------------------------------------------------- data preparation
 const prepCache = new WeakMap();
@@ -91,7 +137,8 @@ function prep(d) {
     maxHipX = Math.max(maxHipX, x); minHipX = Math.min(minHipX, x);
   }
   const walks = Array.isArray(d.truth?.steps) && d.truth.steps.length > 0;
-  const out = { d, n, K, raw, ok, fill, smooth, maxHipX, minHipX, walks };
+  const geo = launcherGeo(d);
+  const out = { d, n, K, raw, ok, fill, smooth, maxHipX, minHipX, walks, geo };
   prepCache.set(d, out);
   return out;
 }
@@ -164,8 +211,41 @@ export function stateAt(d, t) {
   return {
     t, tick: idx >= 0 ? r.t[idx] : null, level, levelName: LEVEL_NAMES[level] || 'None', risk,
     background: idx >= 0 ? r.background[idx] : null, assistMode, baseSpeed, prompt, hipsVisible,
-    scenario: d.scenario,
+    scenario: d.scenario, launcher: launcherState(d, idx, t),
   };
+}
+
+// Launcher state at t. Armed / armed side come from the 1 s risk tick at t (like `level`);
+// the launch itself is event-timed (launch_release_s -> in_place_s) and overrides the ticks.
+// progress = u, the fraction of the straight bay -> target path covered (linear in time).
+function launcherState(d, idx, t) {
+  const L = d.robot && d.robot.launcher;
+  const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+  const out = {
+    state: 'disarmed', side: null, armedSide: null, progress: 0,
+    armedS: null, triggerS: null, releaseS: null, inPlaceS: null, impactS: null,
+    deployS: null, latchS: null, budgetS: null, marginS: null, inTime: null,
+  };
+  if (!L) return out;
+  Object.assign(out, {
+    armedS: num(L.armed_s), triggerS: num(L.trigger_s), releaseS: num(L.launch_release_s), inPlaceS: num(L.in_place_s),
+    impactS: num(L.impact_mark_s), deployS: num(L.deploy_s), latchS: num(L.latch_delay_s),
+    budgetS: num(L.budget_s), marginS: num(L.margin_s),
+    inTime: typeof L.in_time_with_placeholders === 'boolean' ? L.in_time_with_placeholders : null,
+  });
+  const armed = idx >= 0 && Array.isArray(L.armed) && (L.armed[idx] === 1 || L.armed[idx] === true);
+  const as = armed && Array.isArray(L.armed_side) ? L.armed_side[idx] : null;
+  out.armedSide = as === 'left' || as === 'right' ? as : null;
+  const side = L.side === 'left' || L.side === 'right' ? L.side : null;
+  if (side && out.releaseS !== null && t >= out.releaseS) {
+    const dur = out.inPlaceS !== null ? out.inPlaceS - out.releaseS : 0;
+    const p = dur > 0 ? Math.min(Math.max((t - out.releaseS) / dur, 0), 1) : 1;
+    out.state = p >= 1 ? 'in_place' : 'launching';
+    out.side = side; out.progress = p;
+  } else if (armed) {
+    out.state = 'armed'; out.side = out.armedSide;
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- small helpers
@@ -220,6 +300,39 @@ function blobShadowTexture() {
   r.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = r; g.fillRect(0, 0, 128, 128);
   return new THREE.CanvasTexture(c);
+}
+
+// one quilt tile of the cushion top: soft puff with tuft dimples at the corners
+function quiltCanvas() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ffb08a'; g.fillRect(0, 0, 128, 128);
+  const r = g.createRadialGradient(56, 54, 6, 64, 64, 80);
+  r.addColorStop(0, 'rgba(255,245,235,0.55)');
+  r.addColorStop(0.55, 'rgba(255,200,170,0.12)');
+  r.addColorStop(1, 'rgba(150,60,30,0.45)');
+  g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+  g.strokeStyle = 'rgba(140,55,25,0.35)'; g.lineWidth = 3;
+  g.strokeRect(0, 0, 128, 128);
+  for (const [x, y] of [[0, 0], [128, 0], [0, 128], [128, 128]]) {
+    const d = g.createRadialGradient(x, y, 0, x, y, 14);
+    d.addColorStop(0, 'rgba(110,40,15,0.8)'); d.addColorStop(1, 'rgba(110,40,15,0)');
+    g.fillStyle = d; g.fillRect(x - 14, y - 14, 28, 28);
+  }
+  return c;
+}
+
+// cushion side wall: one z-fold layer per repeat (seam at the top and bottom)
+function seamCanvas() {
+  const c = document.createElement('canvas');
+  c.width = 8; c.height = 64;
+  const g = c.getContext('2d');
+  const lg = g.createLinearGradient(0, 0, 0, 64);
+  lg.addColorStop(0, '#a8492a'); lg.addColorStop(0.12, '#f0875a'); lg.addColorStop(0.5, '#ff9e70');
+  lg.addColorStop(0.88, '#e07a50'); lg.addColorStop(1, '#8f3c22');
+  g.fillStyle = lg; g.fillRect(0, 0, 8, 64);
+  return c;
 }
 
 function textSprite(text, { size = 0.12, color = '#9fc4e4', font = '500 64px Bahnschrift, "Segoe UI", sans-serif' } = {}) {
@@ -587,14 +700,11 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true } = 
     m.scale.set(sx, sy, 1); m.position.z = 0.002; root.add(m); return m;
   };
 
-  // robot (parked; never moves)
+  // robot (parked; never moves). Placed from the scenario's launcher geometry in placeLauncher().
   const robot = buildRobot();
   root.add(robot.group);
-  const yaw = Math.atan2(0 - ROBOT_POS.y, 0.3 - ROBOT_POS.x); // faces the person's start position
-  robot.group.position.set(ROBOT_POS.x, ROBOT_POS.y, 0);
-  robot.group.rotation.z = yaw;
+  const LG = { geo: launcherGeo(null), yaw: Math.PI, cushionSide: 'right' };
   const robotBlob = blob(1.0, 0.95);
-  robotBlob.position.set(ROBOT_POS.x, ROBOT_POS.y, 0.002);
   const ringGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: C.cyan, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.35 }));
   ringGlow.scale.set(1.3, 1.3, 1);
   ringGlow.position.set(0, 0, 0.13);
@@ -620,6 +730,72 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true } = 
     fgeo.setAttribute('position', new THREE.Float32BufferAttribute([...o, ...c[0], ...c[1], ...o, ...c[1], ...c[2], ...o, ...c[2], ...c[3], ...o, ...c[3], ...c[0]], 3));
     frustum.add(new THREE.Mesh(fgeo, new THREE.MeshBasicMaterial({ color: C.cyan, transparent: true, opacity: 0.035, side: THREE.DoubleSide, depthWrite: false })));
   }
+
+  // cushion launcher: two front-corner bays, sleds, cushions, landing zones and sled paths.
+  // Everything lives in `root` (data frame: 'left' = the person's left = +y) and is built once;
+  // placeLauncher() repositions it from the scenario's geometry and update() moves it per frame.
+  const unitBox = new THREE.BoxGeometry(1, 1, 1);
+  const unitPlane = new THREE.PlaneGeometry(1, 1);
+  const cushionGeo = new THREE.ExtrudeGeometry(roundedRectShape(1, 1, 0.13), { depth: 1, bevelEnabled: false, curveSegments: 8 });
+  const arrowShape = new THREE.Shape();
+  arrowShape.moveTo(0, 0); arrowShape.lineTo(-0.17, 0.11); arrowShape.lineTo(-0.12, 0); arrowShape.lineTo(-0.17, -0.11); arrowShape.lineTo(0, 0);
+  const arrowGeo = new THREE.ShapeGeometry(arrowShape);
+  disposables.push(unitBox, unitPlane, cushionGeo, arrowGeo);
+  const housingMat = new THREE.MeshStandardMaterial({ color: C.robot, roughness: 0.45, metalness: 0.35 });
+  const housingDark = new THREE.MeshStandardMaterial({ color: 0x0c1118, roughness: 0.95 });
+  const sledMat = new THREE.MeshStandardMaterial({ color: 0x3c4859, roughness: 0.45, metalness: 0.55 });
+  const sledNoseMat = new THREE.MeshStandardMaterial({ color: 0xa3b0c0, roughness: 0.3, metalness: 0.75 });
+  const quiltImg = quiltCanvas(), seamImg = seamCanvas();
+  const launcherGroup = new THREE.Group();
+  root.add(launcherGroup);
+  const lbox = (mat, cast = true) => { const m = new THREE.Mesh(unitBox, mat); m.castShadow = cast; m.receiveShadow = true; launcherGroup.add(m); return m; };
+  const setBox = (m, x0, x1, y0, y1, z0, z1) => {
+    m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    m.scale.set(Math.max(Math.abs(x1 - x0), 1e-4), Math.max(Math.abs(y1 - y0), 1e-4), Math.max(Math.abs(z1 - z0), 1e-4));
+  };
+  const MAX_DASH = 64;
+  const BAY = {};
+  for (const side of SIDES) {
+    const b = { side };
+    b.back = lbox(housingDark, false);
+    b.divider = lbox(housingMat);
+    b.cheek = lbox(housingMat);
+    b.visor = lbox(housingMat);
+    b.lightMat = new THREE.MeshBasicMaterial({ color: C.bayOff, toneMapped: false });
+    b.light = lbox(b.lightMat, false);
+    b.glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: C.amber, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }));
+    b.glow.scale.set(0.42, 0.42, 1);
+    launcherGroup.add(b.glow);
+    b.sled = lbox(sledMat);
+    b.nose = lbox(sledNoseMat);
+    const topTex = new THREE.CanvasTexture(quiltImg);
+    topTex.wrapS = topTex.wrapT = THREE.RepeatWrapping; topTex.colorSpace = THREE.SRGBColorSpace; topTex.anisotropy = 4;
+    const sideTex = new THREE.CanvasTexture(seamImg);
+    sideTex.wrapS = sideTex.wrapT = THREE.RepeatWrapping; sideTex.colorSpace = THREE.SRGBColorSpace;
+    const cm = (map) => new THREE.MeshStandardMaterial({ map, color: 0xffffff, roughness: 0.92, metalness: 0, emissive: 0x6a2a12, emissiveIntensity: 0.45, transparent: true, opacity: 0.9 });
+    b.topMat = cm(topTex); b.sideMat = cm(sideTex);
+    b.cushion = new THREE.Mesh(cushionGeo, [b.topMat, b.sideMat]);
+    b.cushion.castShadow = true; b.cushion.receiveShadow = true; b.cushion.renderOrder = 4;
+    launcherGroup.add(b.cushion);
+    // landing zone: thin floor outline (4 strips) + faint fill
+    b.zoneMat = new THREE.MeshBasicMaterial({ color: C.zone, transparent: true, opacity: 0.2, depthWrite: false, toneMapped: false });
+    b.zoneEdges = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(unitPlane, b.zoneMat); m.renderOrder = 2; launcherGroup.add(m); return m; });
+    b.fillMat = new THREE.MeshBasicMaterial({ color: C.zone, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
+    b.fill = new THREE.Mesh(unitPlane, b.fillMat); b.fill.renderOrder = 1; launcherGroup.add(b.fill);
+    // sled path: dashed floor strip bay -> target, preallocated, written in place by placeLauncher()
+    b.pathGeo = new THREE.BufferGeometry();
+    b.pathGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_DASH * 18), 3));
+    b.pathGeo.setDrawRange(0, 0);
+    disposables.push(b.pathGeo);
+    b.pathMat = new THREE.MeshBasicMaterial({ color: C.zone, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+    b.path = new THREE.Mesh(b.pathGeo, b.pathMat); b.path.frustumCulled = false; b.path.renderOrder = 3; launcherGroup.add(b.path);
+    b.arrow = new THREE.Mesh(arrowGeo, b.pathMat); b.arrow.renderOrder = 3; launcherGroup.add(b.arrow);
+    BAY[side] = b;
+  }
+  const CU = { x: 0, y: 0, sx: 0, sy: 0, h: 0, unfold: 0 };
+
+  // body contact shadow while low (seated on the floor / lying); the feet blob covers standing
+  const bodyBlob = blob(1, 1);
 
   // chair
   const chair = buildChair();
@@ -701,7 +877,61 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true } = 
 
   // anchors (for callouts drawn by the 2D layer)
   const anchor = () => { const o = new THREE.Object3D(); root.add(o); return o; };
-  const A = { imu: anchor(), eegAF7: anchor(), eegAF8: anchor(), headband: anchor(), insoleL: anchor(), insoleR: anchor(), hip: anchor(), head: anchor(), walker: anchor(), cop: anchor() };
+  // bayL / bayR / zoneL / zoneR follow the PERSON's left / right (data +y / -y), which are the
+  // robot's own right / left since it faces the person
+  const A = { imu: anchor(), eegAF7: anchor(), eegAF8: anchor(), headband: anchor(), insoleL: anchor(), insoleR: anchor(), hip: anchor(), head: anchor(), walker: anchor(), cop: anchor(),
+    bayL: anchor(), bayR: anchor(), zoneL: anchor(), zoneR: anchor(), cushion: anchor() };
+
+  function placeLauncher(geo) {
+    LG.geo = geo;
+    const c = geo.center;
+    LG.yaw = Math.atan2(0 - c.y, 0.3 - c.x); // faces the person's standing position (-x for the exported geometry)
+    robot.group.position.set(c.x, c.y, 0);
+    robot.group.rotation.z = LG.yaw;
+    robotBlob.position.set(c.x, c.y, 0.002);
+    for (const side of SIDES) {
+      const b = BAY[side], bay = geo.bay[side], tg = geo.target[side];
+      const fd = Math.sign(bay.x - c.x) || -1;           // robot front direction along x
+      const out = Math.sign(bay.y - c.y) || (side === 'left' ? 1 : -1); // away from the robot's midline
+      const hx = geo.folded.x / 2, hy = geo.folded.y / 2;
+      const xFront = bay.x + fd * hx, xRear = bay.x - fd * hx;
+      const yIn = bay.y - out * hy, yOut = bay.y + out * hy;
+      const H = SLED_T + geo.foldedH + 0.03;            // housing clear height
+      setBox(b.back, xRear, xRear - fd * 0.03, yIn, yOut, 0.0, H);
+      setBox(b.divider, xFront + fd * 0.01, xRear - fd * 0.03, yIn - out * 0.006, yIn - out * 0.03, 0, H + 0.025);
+      setBox(b.cheek, bay.x, xRear - fd * 0.03, yOut + out * 0.006, yOut + out * 0.03, 0, H + 0.025);
+      setBox(b.visor, bay.x, xRear - fd * 0.03, yIn - out * 0.03, yOut + out * 0.03, H, H + 0.025);
+      setBox(b.light, bay.x + fd * 0.012, bay.x - fd * 0.004, yIn + out * 0.02, yOut - out * 0.02, H + 0.002, H + 0.022);
+      b.glow.position.set(bay.x + fd * 0.01, bay.y, H + 0.015);
+      (side === 'left' ? A.bayL : A.bayR).position.set(bay.x, bay.y, H + 0.03);
+      // landing zone outline + fill
+      const w = 0.025, zx = geo.full.x, zy = geo.full.y, z = 0.004;
+      const E = b.zoneEdges;
+      E[0].position.set(tg.x, tg.y - zy / 2, z); E[0].scale.set(zx + w, w, 1);
+      E[1].position.set(tg.x, tg.y + zy / 2, z); E[1].scale.set(zx + w, w, 1);
+      E[2].position.set(tg.x - zx / 2, tg.y, z); E[2].scale.set(w, zy - w, 1);
+      E[3].position.set(tg.x + zx / 2, tg.y, z); E[3].scale.set(w, zy - w, 1);
+      b.fill.position.set(tg.x, tg.y, 0.003); b.fill.scale.set(zx, zy, 1);
+      (side === 'left' ? A.zoneL : A.zoneR).position.set(tg.x, tg.y, 0.02);
+      // dashed sled path from just outside the bay to the arrow at the target centre
+      const dx = tg.x - bay.x, dy = tg.y - bay.y, L = Math.hypot(dx, dy) || 1;
+      const ux = dx / L, uy = dy / L, nx = -uy * 0.0175, ny = ux * 0.0175;
+      const s0 = Math.min(0.32, L * 0.2), s1 = L - 0.13, dash = 0.1, gap = 0.07;
+      const pa = b.pathGeo.attributes.position;
+      let n = 0;
+      for (let s = s0; s < s1 && n < MAX_DASH; s += dash + gap, n++) {
+        const e = Math.min(s + dash, s1);
+        const ax = bay.x + ux * s, ay = bay.y + uy * s, bx = bay.x + ux * e, by = bay.y + uy * e;
+        const v = [ax - nx, ay - ny, bx - nx, by - ny, bx + nx, by + ny, ax - nx, ay - ny, bx + nx, by + ny, ax + nx, ay + ny];
+        for (let k = 0; k < 6; k++) pa.setXYZ(n * 6 + k, v[k * 2], v[k * 2 + 1], 0.005);
+      }
+      pa.needsUpdate = true;
+      b.pathGeo.setDrawRange(0, n * 6);
+      b.arrow.position.set(tg.x, tg.y, 0.006);
+      b.arrow.rotation.z = Math.atan2(uy, ux);
+    }
+  }
+  placeLauncher(LG.geo);
 
   // future-arm inset: a separate small scene with the arm extended, clearly labelled
   const inset = { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(30, 1.4, 0.05, 20), rect: null, auto: true };
@@ -742,9 +972,10 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true } = 
     inset.labelScene.add(inset.label);
   }
 
-  // HUD (SIMULATED, assist mode, hips badge) drawn into this canvas unless the caller draws its own
+  // HUD (SIMULATED, assist mode, hips badge; launcher line) drawn into this canvas unless the caller draws its own
+  const HUD_W = 1400, HUD_H = 200;
   const hudState = { enabled: hud, key: '' };
-  const hudCanvas = document.createElement('canvas'); hudCanvas.width = 1400; hudCanvas.height = 110;
+  const hudCanvas = document.createElement('canvas'); hudCanvas.width = HUD_W; hudCanvas.height = HUD_H;
   const hudTex = new THREE.CanvasTexture(hudCanvas); hudTex.colorSpace = THREE.SRGBColorSpace;
   disposables.push(hudTex);
   const hudScene = new THREE.Scene();
@@ -752,25 +983,38 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true } = 
   const hudMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: hudTex, transparent: true, toneMapped: false, depthTest: false }));
   hudScene.add(hudMesh);
 
+  function launcherLine(ls) {
+    if (ls.state === 'armed') return { text: `LAUNCHER: ARMED \u00b7 ${ls.side}`, col: '#ffb547' };
+    if (ls.state === 'launching') return { text: `LAUNCHER: LAUNCHED \u00b7 ${ls.side}`, col: '#ff8a6e' };
+    if (ls.state === 'in_place') {
+      const dep = ls.deployS !== null ? `${ls.deployS.toFixed(2)} s` : 'n/a';
+      return { text: `LAUNCHER: cushion in place (deployment time PLACEHOLDER ${dep})`, col: '#ff8a6e' };
+    }
+    return { text: 'LAUNCHER: disarmed', col: '#9fb2c8' };
+  }
+
   function drawHud(st) {
-    const key = `${st.assistMode}|${st.hipsVisible}|${st.scenario}`;
+    const ln = launcherLine(st.launcher);
+    const key = `${st.assistMode}|${st.hipsVisible}|${st.scenario}|${ln.text}`;
     if (key === hudState.key) return;
     hudState.key = key;
     const g = hudCanvas.getContext('2d');
     g.clearRect(0, 0, hudCanvas.width, hudCanvas.height);
     g.font = '700 44px Bahnschrift, "Segoe UI", sans-serif';
     g.textBaseline = 'middle';
-    let x = 8;
+    let x = 8, y = 14;
     const pill = (text, fg, bg, border) => {
-      const w = g.measureText(text).width + 48;
+      const w = Math.min(g.measureText(text).width + 48, HUD_W - x - 4);
       g.fillStyle = bg; g.strokeStyle = border; g.lineWidth = 3;
-      g.beginPath(); g.roundRect(x, 14, w, 78, 16); g.fill(); g.stroke();
-      g.fillStyle = fg; g.fillText(text, x + 24, 55);
+      g.beginPath(); g.roundRect(x, y, w, 78, 16); g.fill(); g.stroke();
+      g.fillStyle = fg; g.fillText(text, x + 24, y + 41, w - 40);
       x += w + 16;
     };
     pill('SIMULATED', '#ffffff', 'rgba(10,18,32,0.85)', 'rgba(255,255,255,0.75)');
     pill(st.assistMode ? 'ASSIST MODE: ON' : 'ASSIST MODE: OFF', '#38d6ff', 'rgba(10,18,32,0.85)', 'rgba(56,214,255,0.8)');
     if (!st.hipsVisible) pill('Camera: hips not visible', '#e8eef6', 'rgba(10,18,32,0.85)', 'rgba(232,238,246,0.6)');
+    x = 8; y = 108;
+    pill(ln.text, ln.col, 'rgba(10,18,32,0.85)', ln.col);
     hudTex.needsUpdate = true;
   }
 
@@ -782,22 +1026,38 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true } = 
   const K = Array.from({ length: 25 }, () => V3());
   const Kr = Array.from({ length: 25 }, () => V3());
 
+  // camera at `dist` from `target`, azimuth az (deg, from +x toward +y) and elevation el (deg)
+  const orbitPose = (target, dist, az, el, fov = 34) => {
+    const a = THREE.MathUtils.degToRad(az), e = THREE.MathUtils.degToRad(el);
+    return { pos: V3(target.x + dist * Math.cos(e) * Math.cos(a), target.y + dist * Math.cos(e) * Math.sin(a), target.z + dist * Math.sin(e)), target, fov };
+  };
+  // wide / closeup / xray / explode look from the person's front-left (+y side), so the robot
+  // (parked at x ~ 2.8, facing the chair) is on the screen left, the person / chair right of
+  // centre and the right ~quarter of the frame (video panels) mostly free; a fall to the
+  // person's right (-y) lies beyond the person, on the far side of the chair line.
   const VIEWS = {
     wide(P) {
-      const minX = -0.6, maxX = Math.max(P.maxHipX + 0.8, ROBOT_POS.x + 0.6);
-      const cx = (minX + maxX) / 2, span = maxX - minX;
-      const dist = Math.max(4.6, span * 0.95 + 1.8);
-      // framed slightly toward the robot/chair end so overlay panels on the right do not hide them
-      return { pos: V3(cx - 0.2, dist * 0.9, dist * 0.4), target: V3(cx - 0.5, -0.35, 0.75), fov: 34 };
+      const g = LG.geo;
+      const maxX = Math.max(P.maxHipX + 0.8, g.center.x + g.half.x + 0.3);
+      return orbitPose(V3((maxX - 0.6) / 2 - 0.8, -0.3, 0.35), 7.0, 74, 33);
     },
-    closeup(P, hx) { return { pos: V3(hx + 3.0, 1.35, 1.55), target: V3(hx + 0.25, -0.35, 0.92), fov: 34 }; },
-    xray(P, hx) { return { pos: V3(hx + 3.3, 2.15, 1.65), target: V3(hx + 0.1, -0.15, 0.88), fov: 34 }; },
-    explode(P, hx) { return { pos: V3(hx + 3.0, 2.6, 1.95), target: V3(hx + 0.0, -0.05, 0.85), fov: 34 }; },
+    closeup(P, hx) { return orbitPose(V3(hx + 0.7, -0.1, 0.85), 5.6, 72, 13); },
+    xray(P, hx) { return orbitPose(V3(hx + 0.8, -0.1, 0.8), 5.4, 70, 16); },
+    explode(P, hx) { return orbitPose(V3(hx + 0.75, 0.0, 0.8), 5.6, 72, 20); },
     safety() {
+      const g = LG.geo, yaw = LG.yaw;
       const f = V3(Math.cos(yaw), Math.sin(yaw), 0), l = V3(-Math.sin(yaw), Math.cos(yaw), 0);
-      const pos = V3(ROBOT_POS.x, ROBOT_POS.y, 1.5).addScaledVector(f, 1.55).addScaledVector(l, -1.95);
-      const target = V3(ROBOT_POS.x, ROBOT_POS.y, 0.68).addScaledVector(f, 0.15).addScaledVector(l, 0.25);
+      const pos = V3(g.center.x, g.center.y, 1.6).addScaledVector(f, 2.0).addScaledVector(l, -2.35);
+      const target = V3(g.center.x, g.center.y, 0.55).addScaledVector(f, 0.25).addScaledVector(l, 0.25);
       return { pos, target, fov: 34 };
+    },
+    // high oblique from behind the robot: chair, person, robot, both landing zones and both sled
+    // paths; the person's right (-y, the simulated fall side) is on the screen left
+    launcher() {
+      const g = LG.geo;
+      const zx = Math.min(g.target.left.x, g.target.right.x);
+      const cx = (zx + g.center.x) / 2;
+      return { pos: V3(g.center.x + 4.6, g.center.y - 0.5, 6.3), target: V3(cx + 0.15, 0.15, 0.1), fov: 34 };
     },
   };
   const viewExplode = (v) => (v === 'explode' ? 1 : 0);
@@ -850,6 +1110,9 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true } = 
     const ex = clamp01(S.explodeOverride !== null ? S.explodeOverride : lerp(viewExplode(S.viewA), viewExplode(S.viewB), easeInOut(S.blend)));
     kpInto(P, P.smooth, t, K);
     kpInto(P, P.raw, t, Kr);
+    // the solid body is not drawn through the floor (keypoint noise puts the lower ankle and foot
+    // of the lying body ~10 cm below z = 0); the x-ray skeleton keeps the raw keypoints
+    for (let k = 0; k < 25; k++) if (K[k].z < 0.045) K[k].z = 0.045;
     const pp = person.parts;
 
     // trunk frame
@@ -917,6 +1180,16 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true } = 
     }
     // contact shadow under the feet
     feetBlob.position.set((footFrames[0].c.x + footFrames[1].c.x) / 2, (footFrames[0].c.y + footFrames[1].c.y) / 2, 0.003);
+    // contact shadow under the trunk once the hips are low (on the floor), oriented along the trunk
+    {
+      const low = clamp01((0.45 - hip.z) / 0.25);
+      const ax = neck.x - hip.x, ay = neck.y - hip.y, len = Math.hypot(ax, ay);
+      bodyBlob.visible = low > 0.01;
+      bodyBlob.material.opacity = 0.9 * low;
+      bodyBlob.position.set(hip.x + ax * 0.45, hip.y + ay * 0.45, 0.0025);
+      bodyBlob.rotation.set(0, 0, Math.atan2(ay, ax));
+      bodyBlob.scale.set(len + 0.75, 0.62, 1);
+    }
 
     // walker follows the person's MidHip x, parked in front of the chair until reached
     walker.group.visible = P.walks;
@@ -977,7 +1250,7 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true } = 
       ins.material.uniforms.uCop.value = rel;
       ins.material.uniforms.uAmt.value = sensorShow;
       const lft = V3(-ff.fd.y, ff.fd.x, 0);
-      const c = V3(ff.c.x, ff.c.y, 0.006).addScaledVector(lft, s * 0.3 * ex).addScaledVector(V3(0, 0, 1), 0.0);
+      const c = V3(ff.c.x, ff.c.y, Math.max(0.006, ff.c.z - 0.032)).addScaledVector(lft, s * 0.3 * ex);
       ins.matrix.makeBasis(ff.fd.clone().multiplyScalar(ff.len + 0.03), lft.clone().multiplyScalar(0.12), V3(0, 0, 1)).setPosition(c);
       ins.matrixWorldNeedsUpdate = true;
       (i === 0 ? A.insoleL : A.insoleR).position.copy(c);
@@ -1033,10 +1306,56 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true } = 
     robot.lensRingMat.color.set(C.cyan).multiplyScalar(0.8);
     ringGlow.material.color.set(col);
     ringGlow.material.opacity = 0.25 + 0.35 * (st.level >= 2 ? pulse : 0.4);
+    updateLauncher(st, t);
     const dk = `${st.level}|${st.prompt}|${st.assistMode}`;
     if (dk !== S.dispKey) { S.dispKey = dk; drawDisplay(robot.dispCanvas, st, col); robot.dispTex.needsUpdate = true; }
     if (hudState.enabled) drawHud(st);
     return st;
+  }
+
+  const viewWeight = (name) => lerp(S.viewA === name ? 1 : 0, S.viewB === name ? 1 : 0, easeInOut(S.blend));
+
+  // bays, sleds, cushions, zones and paths at t (pure in t; only transforms / colours change)
+  function updateLauncher(st, t) {
+    const ls = st.launcher, geo = LG.geo;
+    const wL = viewWeight('launcher');
+    const pulse = 0.75 + 0.25 * Math.sin(2 * Math.PI * 1.25 * t);
+    const launchedAny = ls.state === 'launching' || ls.state === 'in_place';
+    for (const side of SIDES) {
+      const b = BAY[side];
+      const launched = launchedAny && ls.side === side;
+      const armedHere = ls.state === 'armed' && ls.armedSide === side;
+      // cushion: straight line bay -> target, unfolding in the second half (export_sim.py cushion_sweep)
+      cushionAt(geo, side, launched ? ls.progress : 0, CU);
+      b.cushion.position.set(CU.x, CU.y, SLED_T);
+      b.cushion.scale.set(CU.sx, CU.sy, CU.h);
+      b.topMat.map.repeat.set(CU.sx / 0.25, CU.sy / 0.25);
+      b.sideMat.map.repeat.set(1, lerp(3, 1, CU.unfold));
+      // sled at the cushion's leading corner, its nose bar just ahead of the cushion
+      const tg = geo.target[side], bay = geo.bay[side];
+      const dx = Math.sign(tg.x - bay.x) || -1, dy = Math.sign(tg.y - bay.y) || (side === 'left' ? 1 : -1);
+      const shx = geo.folded.x / 2 + 0.03, shy = geo.folded.y / 2 + 0.03;
+      const sx = CU.x + dx * (CU.sx / 2 - shx + 0.03), sy = CU.y + dy * (CU.sy / 2 - shy + 0.03);
+      b.sled.position.set(sx, sy, SLED_T / 2);
+      b.sled.scale.set(2 * shx, 2 * shy, SLED_T);
+      b.nose.position.set(sx + dx * (shx + 0.012), sy, 0.035);
+      b.nose.scale.set(0.024, 2 * shy, 0.07);
+      // bay status light: dim = disarmed, amber = armed (armed side only), coral = launched
+      if (launched) b.lightMat.color.set(C.coral);
+      else if (armedHere) b.lightMat.color.set(C.amber).multiplyScalar(pulse);
+      else b.lightMat.color.set(C.bayOff);
+      b.glow.material.color.set(launched ? C.coral : C.amber);
+      b.glow.material.opacity = launched ? 0.75 : armedHere ? 0.7 * pulse : 0;
+      // landing zone + sled path: faint, clearer in the 'launcher' view, amber when armed, coral once launched
+      const zc = launched ? C.coral : armedHere ? C.amber : C.zone;
+      b.zoneMat.color.set(zc);
+      b.zoneMat.opacity = launched ? 0.8 : armedHere ? 0.6 + 0.35 * pulse : lerp(0.14, 0.5, wL);
+      b.fillMat.color.set(zc);
+      b.fillMat.opacity = launched ? 0.1 : armedHere ? 0.08 + 0.08 * pulse : 0.04 * wL;
+      b.pathMat.color.set(zc);
+      b.pathMat.opacity = launched ? (ls.state === 'launching' ? 0.95 : 0.5) : armedHere ? 0.55 + 0.4 * pulse : lerp(0.06, 0.45, wL);
+      if (side === (ls.side || ls.armedSide || LG.cushionSide)) A.cushion.position.set(CU.x, CU.y, SLED_T + CU.h + 0.02);
+    }
   }
 
   function insetRect() {
@@ -1079,7 +1398,7 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true } = 
     }
     if (hudState.enabled && S.data) {
       const s = Math.min(Math.max(W / 1900, 0.42), 1.0);
-      const hw = 1400 * s * 0.62, hh = 110 * s * 0.62;
+      const hw = HUD_W * s * 0.62, hh = HUD_H * s * 0.62;
       hudCam.left = 0; hudCam.right = W; hudCam.top = H; hudCam.bottom = 0; hudCam.updateProjectionMatrix();
       hudMesh.scale.set(hw, hh, 1);
       hudMesh.position.set(18 * s + hw / 2, H - 16 * s - hh / 2, 0);
@@ -1091,16 +1410,21 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true } = 
   const api = {
     load(json) {
       S.data = json; S.P = prep(json); S.dispKey = ''; hudState.key = '';
+      placeLauncher(S.P.geo);
+      const lz = json.robot && json.robot.launcher;
+      LG.cushionSide = lz && (lz.side === 'left' || lz.side === 'right') ? lz.side : 'right';
       // metre ticks along the walking line (scale only; no data values)
       scaleGroup.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
       scaleGroup.clear();
       const ext = Math.max(1, Math.ceil(S.P.maxHipX + 0.5));
-      const pts = [0, 0.95, 0.002, ext, 0.95, 0.002];
-      for (let x = 0; x <= ext; x++) pts.push(x, 0.88, 0.002, x, 1.02, 0.002);
+      // ruler outside the left landing zone (the zones cover |y| up to ~1.7 m next to the chair)
+      const ry = S.P.geo.target.left.y + S.P.geo.full.y / 2 + 0.3;
+      const pts = [0, ry, 0.002, ext, ry, 0.002];
+      for (let x = 0; x <= ext; x++) pts.push(x, ry - 0.07, 0.002, x, ry + 0.07, 0.002);
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
       scaleGroup.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0x5f86ad, transparent: true, opacity: 0.8 })));
       const lab = textSprite('1 m', { size: 0.1 });
-      lab.position.set(0.5, 1.12, 0.06);
+      lab.position.set(0.5, ry + 0.17, 0.06);
       scaleGroup.add(lab);
       return api;
     },

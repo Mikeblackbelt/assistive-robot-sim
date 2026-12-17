@@ -292,6 +292,7 @@ function drawRibbon(d, simT, range, markers) {
     if (t === null || t === undefined || simT < t || t < ta || t > tb) return;
     g.save(); g.strokeStyle = col; g.lineWidth = 2; if (dashed) g.setLineDash([5, 5]);
     g.beginPath(); g.moveTo(X(t), py0 - 4); g.lineTo(X(t), py1); g.stroke(); g.restore();
+    if (!label) return; // line only (its value is shown in the launch-timing panel)
     const lw = measure(label, 16, 600) + 16;
     const lx = clamp(X(t) - lw / 2, px0, px1 - lw);
     rr(lx, y - 30 - row * 30, lw, 26, 6); g.fillStyle = 'rgba(8,15,28,0.9)'; g.fill(); g.strokeStyle = col; g.lineWidth = 1.2; g.stroke();
@@ -303,19 +304,19 @@ function drawRibbon(d, simT, range, markers) {
   const L = d.robot.launcher;
   if (L && markers.includes('trigger')) mark(L.trigger_s, COL.amber, `fast trigger · t = ${fmt(L.trigger_s, 's2')}`, false, 0);
   if (markers.includes('impact')) mark(d.truth.impact_mark, COL.white, `impact mark · t = ${fmt(d.truth.impact_mark, 's2')} (by construction)`, true, 1);
-  if (L && markers.includes('inplace')) mark(L.in_place_s, COL.coral, `cushion in place · t = ${fmt(L.in_place_s, 's2')} (placeholder timing)`, false, 2);
+  if (L && markers.includes('inplace')) mark(L.in_place_s, COL.coral, null, false, 2);
   // now cursor
   if (simT >= ta && simT <= tb) { g.fillStyle = COL.cyan; g.fillRect(X(simT) - 1, py0 - 4, 2, py1 - py0 + 8); }
 }
 
-function drawPrompt(st, anchors, u) {
+function drawPrompt(st, anchors, u, pos) {
   if (!st || !st.prompt) return;
   const a = anchors.display;
   const col = LEVEL_COL[st.level];
   const label = `“${st.prompt}”`;
   const tw = measure(label, 34, 600);
   const bw = tw + 48, bh = 96;
-  const bx = clamp(a.x - bw / 2, 80, 1360 - bw), by = clamp(a.y - bh - 90, 290, H - bh - 300);
+  const bx = pos ? pos[0] : clamp(a.x - bw / 2, 80, 1360 - bw), by = pos ? pos[1] : clamp(a.y - bh - 90, 290, H - bh - 300);
   panel(bx, by, bw, bh, { edge: col, fill: 'rgba(10,18,34,0.9)' });
   text('ROBOT · voice prompt + screen', bx + 24, by + 30, { size: 18, weight: 700, color: col });
   text(label, bx + 24, by + 72, { size: 34, weight: 600, color: COL.white });
@@ -362,7 +363,7 @@ function drawLaunchPanel(d, u, at) {
   const k = clamp((u - at) / 0.6, 0, 1);
   const L = d.robot.launcher;
   if (k <= 0 || !L || L.trigger_s === null) return;
-  const x = 1250, y = 236, w = 590, h = 330;
+  const x = W - 80 - 590, y = 130, w = 590, h = 330;
   g.save(); g.globalAlpha = ease(k);
   panel(x, y, w, h, { fill: 'rgba(10,18,34,0.9)', edge: 'rgba(255,181,71,0.55)' });
   text('LAUNCH TIMING · SIMULATED', x + 24, y + 40, { size: 20, weight: 700, color: COL.amber });
@@ -474,7 +475,7 @@ function drawTimeline(d, cursor, range) {
       const yb = y + 610;
       g.save(); g.globalAlpha = ease(k); g.strokeStyle = COL.amber; g.lineWidth = 2;
       g.beginPath(); g.moveTo(X(L.trigger_s), yb - 10); g.lineTo(X(L.trigger_s), yb); g.lineTo(X(d.truth.impact_mark), yb); g.lineTo(X(d.truth.impact_mark), yb - 10); g.stroke();
-      text(`budget ${fmt(L.budget_s, 's2')} for latch + deployment`, (X(L.trigger_s) + X(d.truth.impact_mark)) / 2, yb + 28, { size: 22, weight: 700, color: COL.amber, align: 'center' });
+      text(`budget ${fmt(L.budget_s, 's2')}`, (X(L.trigger_s) + X(d.truth.impact_mark)) / 2, yb + 28, { size: 22, weight: 700, color: COL.amber, align: 'center' });
       g.restore();
     }
   }
@@ -591,7 +592,7 @@ function drawFrame(i) {
     const rng = [s.sim[0][1], s.sim[s.sim.length - 1][1]];
     drawRibbon(d, simT, rng, s.markers || []);
     drawLevelChip(st, 80, 168);
-    if (s.prompt) drawPrompt(st, anchors, u);
+    if (s.prompt) drawPrompt(st, anchors, u, s.promptPos);
     if (s.launchPanel !== undefined) drawLaunchPanel(d, u, s.launchPanel);
   }
   if (s.kind === 'timeline') drawTimeline(d, simT, s.range);
