@@ -69,3 +69,5 @@ docs/REPORT.md       final report: files, cluster jobs, placeholders, conflicts
 CDC (older adult falls data), SisFall (Sucerquia et al. 2017), UR Fall Detection
 Dataset (Kwolek & Kepski 2014), UMAFall (Casilari et al. 2017), PhysioNet EEGMMIDB
 (Schalk et al. 2004; Goldberger et al. 2000).
+
+Contributing: read [AGENTS.md](AGENTS.md) first (rules, checks, workflow and assigned tasks).
