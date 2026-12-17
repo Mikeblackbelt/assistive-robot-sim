@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; media-src blob:; img-src blob:; form-action 'none'">
+  <title>Fall annotation · Steady Step</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="labeler.js" defer></script>
+</head>
+<body>
+  <header><strong>Steady Step</strong><span>Independent review</span><span class="privacy">Local files only</span></header>
+  <main>
+    <h1>Fall annotation</h1>
+    <p>Review one recording independently. Mark the first visible loss of balance and the first impact.</p>
+    <section class="files">
+      <label>Waist IMU · CSV<input id="csv" type="file" accept=".csv"></label>
+      <label>Video · optional<input id="videoFile" type="file" accept="video/*" disabled></label>
+      <label>Frame folder · optional<input id="folder" type="file" webkitdirectory multiple disabled></label>
+      <label>Frames / s<input id="fps" type="number" min="0" step="any" placeholder="Enter rate" disabled></label>
+    </section>
+    <div role="alert" id="error"></div>
+    <div class="layout">
+      <section class="workspace">
+        <div class="heading"><h2>Waist motion</h2><span id="badge">TBD</span></div>
+        <div id="preview" hidden><video id="video" muted playsinline hidden></video><img id="still" alt="Selected frame" hidden></div>
+        <div class="heading">
+          <select id="signal" aria-label="Measurement" disabled></select>
+          <div class="legend" hidden><span>X</span><span>Y</span><span>Z</span></div>
+        </div>
+        <div class="chart">
+          <canvas id="plot" aria-label="Waist motion by time in seconds"></canvas>
+          <div id="empty">Choose a CSV to review the recording.<small>Time in seconds and three waist acceleration or gyroscope axes</small></div>
+        </div>
+        <div class="heading">
+          <output id="clock">TBD</output>
+          <div><button id="prev" disabled aria-label="Previous sample or frame">←</button>
+          <button id="next" disabled aria-label="Next sample or frame">→</button></div>
+        </div>
+        <input type="range" id="scrub" aria-label="Review time" min="0" max="1" value="0" disabled>
+        <small>Click the trace to seek. Use the arrows to step by sample or frame.</small>
+      </section>
+      <form id="review">
+        <h2>Annotation</h2>
+        <div class="ids">
+          <label>Rater ID<input id="rater" required maxlength="80" autocomplete="off" placeholder="Coded ID"></label>
+          <label>Recording ID<input id="recording" required maxlength="80" autocomplete="off" placeholder="Coded ID"></label>
+        </div>
+        <div class="mark"><button type="button" id="onset" disabled>Mark onset</button><output id="onsetTime">TBD</output></div>
+        <div class="mark"><button type="button" id="impact" disabled>Mark impact</button><output id="impactTime">TBD</output></div>
+        <label>Fall direction
+          <select required id="direction">
+            <option value="">Choose direction</option>
+            <option value="left">Left</option><option value="right">Right</option>
+            <option value="forward">Forward</option><option value="backward">Backward</option>
+            <option value="unclear">Unclear</option>
+          </select>
+        </label>
+        <label>Notes · optional<textarea id="notes" rows="3" placeholder="What did you observe?"></textarea></label>
+        <button id="save" disabled>Download annotation ↓</button>
+        <small role="status" id="status">Set both marks before saving.</small>
+      </form>
+    </div>
+  </main>
+</body>
+</html>

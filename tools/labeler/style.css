@@ -1,0 +1,60 @@
+:root { color-scheme: dark; font: 15px/1.5 system-ui, sans-serif; color: #ecf3f9; background: #0b121d; --line: #304055; --muted: #a7b9cf; --mint: #72e0c0 }
+* { box-sizing: border-box }
+body, h1, h2, p { margin: 0 }
+header, .heading, .mark { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+header { border-bottom: 1px solid var(--line); justify-content: start; padding: 16px 5%; color: var(--muted) }
+strong { color: var(--mint); border-right: 1px solid var(--line); padding-right: 14px }
+.privacy { margin-left: auto; font-size: 13px }
+main { width: min(1220px, 92%); margin: 24px auto }
+h1 { font-size: 29px; letter-spacing: -.03em }
+h2 { font-size: 18px; letter-spacing: -.02em }
+p, small { color: var(--muted) }
+small { display: block; font-size: 13px }
+section, form { border: 1px solid var(--line); background: #131e2e; border-radius: 14px; padding: 20px; min-width: 0 }
+.files, .ids, .layout, form { display: grid; gap: 16px }
+.files { grid-template-columns: repeat(3,minmax(0,1fr)) 125px; margin: 20px 0 16px; padding: 14px 20px }
+.layout { grid-template-columns: minmax(0, 1fr) minmax(340px, 32%); align-items: start }
+.ids { grid-template-columns: 1fr 1fr }
+label { font-weight: 550; font-size: 13px; color: #c6d5e5; min-width: 0 }
+input, button, select, textarea { font: inherit; font-weight: 450; font-size: 14px; background: #0c1624; border: 1px solid #40526a; color: inherit; padding: 8px 10px; border-radius: 7px; max-width: 100%; accent-color: var(--mint) }
+label > :is(input, select, textarea) { width: 100%; display: block; margin-top: 5px }
+input[type=file] { padding: 5px; font-size: 13px }
+::file-selector-button, button { cursor: pointer; background: #21334a; border-radius: 6px; border: 1px solid #415978; color: #ecf3f9 }
+::file-selector-button { padding: 4px 8px; margin-right: 9px }
+button:enabled:hover { border-color: var(--mint) }
+:disabled { opacity: .54; cursor: default }
+textarea { resize: vertical }
+#save, #badge { font-weight: 700; background: var(--mint); color: #0c2924; padding: 11px }
+#badge { border-radius: 5px; font-size: 11px; letter-spacing: .08em; padding: 4px 8px }
+#badge[data-source=SIMULATED] { background: #9bc6ff; color: #102241 }
+#badge[data-source=TBD] { background: #bcc9d9 }
+.heading + .heading, #preview + .heading { margin-top: 16px }
+#signal:empty { visibility: hidden }
+.legend { font: 600 14px monospace }
+.legend span { margin-left: 16px }
+.legend span::before { content: '━ '; font-weight: bold }
+.legend span:first-child { color: #51d9f1 }
+.legend span:nth-child(2) { color: #c4a3ff }
+.legend span:last-child { color: #ffba64 }
+output { font: 14px ui-monospace, monospace; text-align: right }
+#clock { font-size: 17px; color: var(--mint) }
+.mark button { width: 124px }
+#onset { border-left: 3px solid var(--mint) }
+#impact { border-left: 3px solid #ff887d }
+.chart { position: relative; margin: 12px 0 }
+canvas { display: block; width: 100%; height: 285px; background: #0b1523; border-radius: 8px; cursor: crosshair; touch-action: none }
+#empty { position: absolute; inset: 40% 8% auto; text-align: center }
+#empty small { margin-top: 6px }
+#scrub { display: block; width: 100%; padding: 0; margin: 14px 0 }
+#error:not(:empty) { margin-bottom: 14px; color: #ffb1aa }
+#preview { text-align: center; background: #090e16; margin-top: 12px }
+video, img { max-width: 100%; height: 235px; object-fit: contain; vertical-align: middle }
+#preview:not([hidden]) ~ .chart canvas { height: 165px }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr }
+  .files { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  header { font-size: 13px }
+  .privacy { display: none }
+  section, form, .files { padding: 14px }
+  canvas { height: 215px }
+}
