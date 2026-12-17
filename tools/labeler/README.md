@@ -11,8 +11,8 @@ Run `python tools/labeler/export_demo.py` from the repository root. Choose
 
 - Supply a numeric CSV with a header, increasing nonnegative `time_s` in seconds, and
   `ax,ay,az` (acceleration) or `gx,gy,gz` (angular velocity) or both. Values retain their
-  original units. Other data columns are ignored. Use a `label` column containing
-  SIMULATED for simulated data. An omitted label means RECORDED.
+  original units. Other data columns are ignored. A `label` column is required, with
+  SIMULATED or RECORDED on every row. A file without it is rejected, so no trace is unlabelled.
 - Optionally choose one constant-rate video or one folder of consecutive PNG, JPEG or WebP
   frames, sorted numerically by name. Enter its actual frame rate. Frame zero must coincide
   with the first CSV timestamp. Pre-align the inputs and convert variable-rate footage first.

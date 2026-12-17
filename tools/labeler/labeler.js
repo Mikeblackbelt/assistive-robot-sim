@@ -24,6 +24,8 @@ function parseCSV(text) {
   }
   if (t < 0 || !Object.keys(signals).length || lines.length < 2)
     throw Error('Expected time_s and ax, ay, az or gx, gy, gz with at least two samples.');
+  if (label < 0)
+    throw Error('Add a label column with SIMULATED or RECORDED on every row. Unlabelled traces are not accepted.');
   const times = [];
   let source;
   lines.forEach((line, i) => {
@@ -35,7 +37,7 @@ function parseCSV(text) {
     const value = number(t);
     if (value < 0 || value <= times.at(-1)) throw Error('Times must increase and be nonnegative. Check row ' + (i + 2));
     times.push(value);
-    const kind = label < 0 ? 'RECORDED' : row[label];
+    const kind = row[label];
     if (!['SIMULATED', 'RECORDED'].includes(kind) || (source && kind !== source))
       throw Error('Use one source label throughout the file, SIMULATED or RECORDED.');
     source = kind;
