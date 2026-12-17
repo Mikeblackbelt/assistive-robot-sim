@@ -8,20 +8,21 @@ named next to it. The viewer reads those files directly; nothing in it is typed 
 | Path | What |
 |---|---|
 | `pipeline.json` | The pipeline as data: 14 stages with inputs, outputs, data files, code references and rubric tags |
-| `src/arsim/simulate.py` | Seeded chair-rise simulator: IMU 200 Hz, EEG 500 Hz (AF7/AF8), 25 keypoints at 30 fps, insoles at 100 Hz (assumed); sideways-lean event |
+| `src/arsim/simulate.py` | Seeded chair-rise simulator: IMU 200 Hz, EEG 500 Hz (AF7/AF8), 25 keypoints at 30 fps, insoles at 100 Hz (assumed); three scenarios: ordinary rise, unsteady rise that recovers, sideways fall (rigid-body topple, impact by construction) |
 | `src/arsim/eeg.py` | 1–45 Hz bandpass, 60 Hz notch, EOG derived from AF7/AF8, blink regression, muscle flag, 4 s window features |
 | `src/arsim/motion.py` | Cross-sensor alignment and resampling, sit-to-stand segmentation, gait events, IMU / camera / insole window features |
 | `src/arsim/features.py` | Feature-level fusion on shared 1 s ticks; the definition of every feature |
 | `src/arsim/labels.py` | Window labels (impact-marker proxy) and the participant split (disjointness asserted) |
-| `src/arsim/risk.py` | Monitor / Alert / Act logic, 30 s background smoothing, caregiver rule, before/at/after timing; illustrative SIMULATED rule |
+| `src/arsim/risk.py` | Monitor / Alert / Act logic, 30 s background smoothing, caregiver rule, before/at/after timing; illustrative SIMULATED rule; revision 2.1 launcher state machine (armed at Alert, sensor-rate fast trigger, lateral-only, landing-zone gate) and simulated fall detection |
 | `src/arsim/datasets.py` | SisFall, UR Fall, UMAFall and EDF (EEGMMIDB) loaders |
 | `src/arsim/manifest.py` | Run manifest and JSON-lines metrics log (strict JSON) |
-| `scripts/export_sim.py` | Simulated stages, plus numeric checks (`viewer/data/sim_checks.json`) |
+| `scripts/export_sim.py` | Simulated stages, the simulated landing-zone check and cushion sweep, plus numeric checks (`viewer/data/sim_checks.json`) |
 | `scripts/prep_real.py`, `scripts/train.py` | Cluster preprocessing and training/evaluation jobs |
 | `scripts/build_code_index.py` | Source shown by the viewer's "Show code" |
 | `jobs/prep.sbatch`, `jobs/train.sbatch` | SLURM job scripts (CPU only) |
 | `config/train.json`, `config/dataset_version.json` | Training config (false-alarm target is a PLACEHOLDER); dataset sources and SHA-256 checksums |
-| `tests/test_core.py` | 7 unit tests, run on the laptop and on the cluster before every job |
+| `config/launcher.json` | Revision 2.1 launcher values used only in the SIMULATED scenes: fast-trigger thresholds, latch delay, deployment time and geometry, all PLACEHOLDERS |
+| `tests/test_core.py` | 8 unit tests (the launcher rules added for revision 2.1); the first 7 also run on the cluster before every job |
 | `viewer/` | Interactive walkthrough; `viewer/data/` holds simulated files and `viewer/data/real/` cluster outputs |
 | `video/` | 3D scene storyboard, captions, renderer; `video/out/hero_2m30.mp4`, `cut_60s.mp4` and `.srt` files |
 
@@ -45,11 +46,16 @@ already copied into this repository under `viewer/data/real/`.
 
 ## 2b. Checks run
 
-- `tests/test_core.py`: 7/7 pass, on the laptop and on the cluster.
-- `scripts/export_sim.py`: all 23 simulation checks pass (`viewer/data/sim_checks.json`). They cover sampling
+- `tests/test_core.py`: 8/8 pass on the laptop (7/7 on the cluster before the cluster jobs; the launcher test was
+  added afterwards and needs no cluster run).
+- `scripts/export_sim.py`: all 46 simulation checks pass (`viewer/data/sim_checks.json`). They cover sampling
   rates, IMU latency recovered within 15 ms, the ordinary rise staying below Alert and the unsteady rise
-  crossing it, base speed 0, assist mode on, the naive lean rule firing on the ordinary rise only, blinks found,
-  60 Hz removed, and gait steps.
+  crossing it, base speed 0 and assist mode on in all three scenarios, the naive lean rule firing on the
+  ordinary rise only, blinks found, 60 Hz removed, gait steps, and the launcher: no arming or launch in the
+  ordinary rise, no launch in the unsteady rise that recovers, a launch on the simulated fall's side before the
+  impact mark only while armed with assist mode on, no launch with assist mode off or a blocked landing zone,
+  clearance of the sled paths from the chair, feet, parked rollator and robot, sled height below the knee, the
+  landing points on the cushion footprint, and the caregiver flag after the detected fall.
 - `viewer/qa.mjs`: passes at 1920x1080 and 1366x768. All 14 stages render, all 36 plots carry a
   SIMULATED/RECORDED badge, no NaN/undefined/null text, no layout overflow, and no console errors.
 - Videos: `ffprobe` gives h264, 1920x1080, 30 fps, yuv420p. Sampled frames were inspected by eye.
@@ -59,11 +65,12 @@ already copied into this repository under `viewer/data/real/`.
 - RECORDED: SisFall waist IMU (all 38 participants), UR Fall (waist accelerometer and depth silhouette
   features), UMAFall (waist sensor, cross-dataset check), PhysioNet EEGMMIDB (AF7/AF8 at rest, not fall data).
 - SIMULATED: chair-rise scenes, the 25-keypoint camera stream, 500 Hz EEG, insoles, the robot, the illustrative risk
-  rule and its thresholds, and the early-warning timeline in stage 11 (cue before the onset mark by construction).
+  rule and its thresholds, the cushion launcher (fast trigger, landing-zone check, cushion travel), the sideways
+  fall and its impact mark, and the timeline in stage 11 (cue before the onset mark by construction).
 
 ## 4. Placeholders (TBD)
 
-- Ablation rows waist + camera (GBM), + insoles, + EEG. No public recording pairs those sensors with falls, so these need volunteer recordings.
+- Ablation rows waist + camera (GBM), + insoles, + EEG. No public recording used here pairs those sensors with falls. Revision 2.1 cites UP-Fall (belt sensor plus cameras) for the camera row; it was not fetched in this build.
 - Lead time before the first visible loss of balance, for every row. No dataset has hand-marked onsets. SisFall
   uses an automatic impact marker. UR Fall's "transition" label turned out to be a fixed 30-frame window ending at
   impact (`results.json` → `urfall.onset_to_impact`), so it is a proxy too.
@@ -74,8 +81,16 @@ already copied into this repository under `viewer/data/real/`.
   recorded data. The gate needs recalibrating on older adults' own everyday activity.
 - Insole sampling rate (100 Hz) is assumed.
 - Team names and roles are placeholders (`deliverables.json`).
-- Robot prototype, volunteer recordings and the IRB/consent process: TBD.
-- Fall side (left vs right): not labelled in public data.
+- Robot prototype and launcher: not built. Deployment time, latch delay, cushion coverage and impact attenuation
+  are bench tests still to run (weighted dummy, drop rig, no people near the launcher). The scene uses the
+  PLACEHOLDERS in `config/launcher.json`. With them, the simulated fall's cushion is in place after the impact mark
+  (`sim_fall.json` → `robot.launcher.margin_s`); the trigger-to-impact budget is `robot.launcher.budget_s`.
+- Fast-trigger thresholds (roll rate, hold, camera sideways lean): placeholders, set by hand before the scenarios
+  were run and not tuned on them; the proposal tunes them on the validation group. False launches per hour on
+  recorded data: TBD (SisFall has no camera).
+- Fall side (left vs right): not labelled in public data; it needs the team's own direction labels.
+- Studies with older adults: future work, only after the applicable review and consent (revision 2.1 has no
+  human trials).
 
 ## 5. Conflicts and how each was handled
 
@@ -101,14 +116,19 @@ stages are simulated because no recording with those sensors exists. Arrow did n
 (outbound connection tests from the cluster are not allowed). Datasets were fetched on the laptop,
 uploaded in 8 MB checksummed parts, and deleted locally.
 
-(e) **Revision 2 (cushion launch).** A sister session reported that the user moved the proposal to revision 2:
-a floor cushion launcher, a fall-direction output, and onset-to-impact as the time budget. This walkthrough
-still follows the brief it was given (revision 1, cue only). The measurable parts of revision 2 were added:
-- a fall-direction predictor on held-out participants (`results.json` → `direction`);
-- the check showing that UR Fall cannot measure onset-to-impact.
-
-Both were sent to the sister session. Switching the walkthrough's robot behaviour to the launcher needs the
-user's go-ahead.
+(e) **Revision 2.1 (cushion launch, fast trigger).** The user moved the proposal to revision 2.1 and asked for
+the walkthrough to follow it. The robot stage, timeline, safety, thresholds, question and finished stages and
+both videos now show the launcher. What changed and what was kept:
+- The robot is parked in front of the chair (2.8 m, beyond a forward fall), with two front-corner bays. The
+  revision 1 scene's long forward walk would have gone through it, so the simulated walk is now three short steps.
+- A third scenario, a simulated sideways fall, shows a launch. The unsteady rise arms the launcher but recovers
+  without a launch. The fast-trigger thresholds were set before the scenarios ran; the outcome is reported as is.
+- The support arm still never moves and appears only in the labelled future inset, as the original brief requires.
+  Act no longer means "hold position": per revision 2.1 it is logged and counts toward the caregiver rule.
+- The caregiver message still carries only the time and a check-in request. The simulated fall now triggers it
+  (full-design rule: detected fall).
+- Credits stay CDC, SisFall, UR Fall and UMAFall, the sources actually used. Revision 2.1 cites UP-Fall, which
+  this build did not use.
 
 (f) **Data published in this repository.** The compute node name was removed from the three committed run
 manifests (`hardware.node` reads "withheld"). Future runs no longer record it.

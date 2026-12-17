@@ -34,15 +34,31 @@ export function resolve(text, ctx) {
   });
 }
 
-export function buildCtx({ ordinary, unsteady, sources, features = null }) {
-  const sims = [ordinary, unsteady];
+export function buildCtx({ ordinary, unsteady, fall, sources, features = null, results = null }) {
+  const sims = [ordinary, unsteady, fall];
+  const L = fall.robot.launcher, ft = L.config.fast_trigger;
+  const Lu = unsteady.robot.launcher;
+  const gbm = results && (results.ablation || []).find((r) => r.id === 'waist_gbm');
   return {
-    ordinary, unsteady, sources,
+    ordinary, unsteady, fall, sources,
     rates: ordinary.rates_hz,
     datasets: sources.datasets.map((d) => d.name).join('; '),
     baseSpeedMax: Math.max(...sims.flatMap((s) => s.robot.base_speed_mps)).toFixed(1),
-    caregiverMax: Math.max(...sims.flatMap((s) => s.risk.caregiver)),
+    caregiverMax: Math.max(...[ordinary, unsteady].flatMap((s) => s.risk.caregiver)),
     window_s: features ? features.window_s : null,
+    launch: {
+      thr: ft.roll_rate_dps, hold: ft.hold_s, cam: ft.camera_side_lean_deg,
+      armed: L.armed_s, armedSide: L.armed_side.find(Boolean) || null, trigger: L.trigger_s, impact: fall.truth.impact_mark, inPlace: L.in_place_s,
+      budget: L.budget_s, deploy: L.deploy_s, latch: L.latch_delay_s, side: L.side, fallSide: fall.truth.fall_side,
+      gap: L.margin_s === null ? null : Math.abs(L.margin_s),
+      relation: L.margin_s === null ? null : (L.margin_s < 0 ? 'after' : 'before'),
+      caregiver: fall.robot.fall_detected_s,
+    },
+    unsteadyLaunch: {
+      armedSide: Lu.armed_side.find(Boolean) || null,
+      outcome: Lu.trigger_s === null ? 'the fast trigger never fires and nothing is launched' : `the fast trigger fires at ${Lu.trigger_s.toFixed(2)} s`,
+    },
+    real: gbm && gbm.cue_minus_impact_marker_s ? gbm.cue_minus_impact_marker_s : null,
   };
 }
 

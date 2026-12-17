@@ -7,8 +7,9 @@ export const what = `
 <ul>
 <li><strong>Monitor</strong>: score above the Monitor threshold → logged only;</li>
 <li><strong>Alert</strong>: score above the Alert threshold on consecutive 1 s updates (sustained) → voice prompt and display cue;</li>
-<li><strong>Act</strong>: score above the Act threshold <em>and</em> fast trunk motion → robot slows and holds position (base stays parked in the first demo).</li>
+<li><strong>Act</strong>: score above the Act threshold <em>and</em> fast trunk motion → logged, and counts toward the caregiver rule (the base stays parked).</li>
 </ul>
+<p>Revision 2.1 adds a <strong>fast trigger</strong> for the cushion launcher. It is armed at Alert, then checks every IMU sample instead of waiting for the next 1 s update. Its thresholds (roll rate, hold time and camera sideways lean) are placeholders in this build and are listed below; the proposal chooses them on the validation group and locks them, like the warning thresholds.</p>
 <p>Thresholds are tuned on the <strong>validation participants only</strong>: the Alert threshold is the lowest one whose false prompts per hour of everyday activity stay at or below a target.</p>`;
 
 export const why = `
@@ -17,7 +18,7 @@ export const why = `
 const UNITS = { waist_threshold: 'peak |a| (g)', waist_gbm: 'model score (probability)' };
 
 export async function render(host) {
-  const [th, man, uns, res] = await Promise.all([real('thresholds.json'), real('manifest.json'), sim('unsteady'), real('results.json')]);
+  const [th, man, uns, res, fall] = await Promise.all([real('thresholds.json'), real('manifest.json'), sim('unsteady'), real('results.json'), sim('fall')]);
   const dec = (th && th.decision) || (man && man.config && man.config.decision) || null;
   const target = dec ? dec.fa_target_alert_per_hour : null;
   if (dec) {
@@ -28,6 +29,11 @@ export async function render(host) {
     if (dec.choices_not_in_proposal) {
       host.append(el('div', { 'data-labeled': '1' }, el('p.note', el('span.proxy', 'PLACEHOLDER'), ' Design choices made by this build, not given by the proposal (config/train.json):'),
         el('ul', ...Object.entries(dec.choices_not_in_proposal).map(([k, v]) => el('li', el('code', { text: k }), ' — ', v)))));
+    }
+    const lc = fall && fall.robot.launcher && fall.robot.launcher.config;
+    if (lc && lc.choices_not_in_proposal) {
+      host.append(el('div', { 'data-labeled': '1' }, el('p.note', el('span.proxy', 'PLACEHOLDER'), ' Launcher fast trigger and timing, used only in the SIMULATED scenes (config/launcher.json). Set by hand before the scenarios were run, not tuned on them:'),
+        el('ul', ...Object.entries(lc.choices_not_in_proposal).map(([k, v]) => el('li', el('code', { text: k }), ' — ', v)))));
     }
     const meas = res && Array.isArray(res.ablation) ? res.ablation.filter((r) => r.status !== 'TBD' && isNum(r.false_prompts_per_hour)) : [];
     if (meas.length && isNum(target)) host.append(el('p.note', 'Afterwards, on the unseen test participants, the same thresholds gave ',

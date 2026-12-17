@@ -1,20 +1,26 @@
 import { el, C, seg, badge, fmt, isNum, LEVEL_NAMES, LEVEL_COLORS, tickIndex } from '../util.js';
 import { Plot } from '../plot.js';
 import { drawFrame, bounds } from '../skeleton.js';
-import { sim, checks, timeControl } from './common.js';
+import { sim, real, checks, timeControl, panel, stat } from './common.js';
 
 export const what = `
-<p>The simulated scene puts the score to work. In the <strong>ordinary rise</strong> the score stays low and the robot stays quiet. In the <strong>unsteady rise</strong> the sideways sway grows, the score crosses the Alert threshold, and the robot <strong>asks</strong> a question instead of acting.</p>
-<p>Throughout the demo <strong>assist mode is on</strong>, the <strong>base stays parked</strong> (speed 0 in every frame) and the <strong>support arm stays folded</strong>; it is future work. The Act level means “slow down and hold position”, which for a parked base changes nothing physically.</p>`;
+<p>The simulated scene puts the score to work, following proposal revision 2.1 (cushion launcher). The robot is <strong>parked in front of the chair</strong>, facing the person, outside the forward landing zone. Its two front-corner bays each hold a pre-inflated floor cushion on a spring sled.</p>
+<ul>
+<li><strong>Ordinary rise:</strong> the score stays low, the launcher stays disarmed and the robot stays quiet.</li>
+<li><strong>Unsteady rise:</strong> sway grows and the score reaches Alert. The robot asks a question and <strong>arms</strong> the launcher on the side the person leans toward. The person recovers, the fast trigger never fires and <strong>nothing is launched</strong>.</li>
+<li><strong>Sideways fall:</strong> the same rise, but the body keeps rotating. While the launcher is armed, the <strong>fast trigger</strong> checks every IMU sample: waist roll rate above a threshold for a short hold, the camera confirming a sideways lean on the same side, and a clear landing zone. When all three hold, the sled slides the cushion along the floor toward the predicted landing zone.</li>
+</ul>
+<p>Throughout, <strong>assist mode is on</strong> (with it off, the launcher stays disarmed), the <strong>base stays parked</strong> (speed 0 in every frame) and the <strong>support arm stays folded</strong>; the arm is future work. Act is logged and counts toward the caregiver rule; the launch does not wait for it.</p>`;
 
 export const why = `
-<p>The behaviour is the product: a robot that rolls toward someone who is already unsteady can cause the fall it is meant to prevent. Asking first keeps the person in control, and parking the base keeps the first demo safe enough to run with volunteers.</p>
-<p>The score in this scene is an illustrative hand-written rule (SIMULATED), not the trained model.</p>`;
+<p>A cushion only helps if it is flat on the floor before the person lands. The simulated fall makes that time budget visible: from the fast trigger to the impact mark there is only a fraction of a second. The latch delay and deployment time in this scene are <strong>placeholders</strong>; the proposal measures them on the bench, with a weighted dummy and no people near the launcher.</p>
+<p>The score and the trigger thresholds in this scene are hand-written illustrative rules (SIMULATED), set before the scenarios were run, not trained or tuned. The fall, its impact mark and its landing points are simulated by construction.</p>`;
 
 export async function render(host) {
-  const data = { ordinary: await sim('ordinary'), unsteady: await sim('unsteady') };
-  if (!data.ordinary || !data.unsteady) { host.append(el('div.pending', 'sim_ordinary.json / sim_unsteady.json not available')); return; }
-  let scenario = 'unsteady';
+  const data = { ordinary: await sim('ordinary'), unsteady: await sim('unsteady'), fall: await sim('fall') };
+  if (!data.ordinary || !data.unsteady || !data.fall) { host.append(el('div.pending', 'sim_ordinary.json / sim_unsteady.json / sim_fall.json not available')); return; }
+  const results = await real('results.json');
+  let scenario = 'fall';
   let d = data[scenario];
 
   // ------------------------------------------------ scene + overlay
@@ -22,11 +28,12 @@ export async function render(host) {
   const canvas = el('canvas.scene', { 'aria-label': 'Robot scene' });
   const levelChip = el('span.chip.lvl0', { text: 'level: none' });
   const assist = el('span.assist', { text: 'ASSIST MODE: ON' });
+  const launchChip = el('span.chip.lvl0', { text: 'launcher: disarmed' });
   const bubble = el('div.prompt-bubble', { role: 'status', 'aria-live': 'polite' });
   const hud = el('div.hud');
   const modeTag = el('span.hud', { text: 'loading scene…' });
   const overlay = el('div.robot-overlay',
-    el('div.tl', levelChip, assist, bubble),
+    el('div.tl', levelChip, assist, launchChip, bubble),
     el('div.tr', el('div.plot-badge', { style: { position: 'static' } }, badge('SIMULATED')), modeTag),
     el('div.bl', hud));
   stageBox.append(canvas, overlay);
@@ -34,7 +41,8 @@ export async function render(host) {
   const views = el('div.views');
   const xray = el('button.btn', { type: 'button', text: 'X-ray: off', 'aria-pressed': 'false' });
   const bar = el('div.toolbar', el('span.lbl', 'scenario'),
-    seg([['ordinary', 'Ordinary rise (quiet pass)'], ['unsteady', 'Unsteady rise']], scenario, (v) => { scenario = v; d = data[v]; loadScene(); buildRibbon(); tc.set(0); }),
+    seg([['ordinary', 'Ordinary rise (quiet pass)'], ['unsteady', 'Unsteady rise (recovers)'], ['fall', 'Sideways fall']], scenario,
+      (v) => { scenario = v; d = data[v]; loadScene(); buildRibbon(); buildTiming(); tc.set(v === 'ordinary' ? 0 : 11); }),
     el('span.lbl', 'view'), views);
   host.append(bar, stageBox);
 
@@ -114,7 +122,7 @@ export async function render(host) {
     g.beginPath(); g.roundRect(sx, sy, bw * 0.8, 0.22 * s, 5); g.fill(); g.stroke();
     g.strokeStyle = C.muted; g.beginPath(); g.moveTo(x + bw * 0.4, floor - bh - colH * 0.6); g.lineTo(x + bw * 0.15, floor - bh - colH * 0.45); g.lineTo(x + bw * 0.38, floor - bh - colH * 0.3); g.stroke();
     g.font = '11px Consolas, monospace'; g.fillStyle = C.muted; g.textAlign = 'left';
-    g.fillText('robot (parked, arm folded)', x - 10, sy - 10);
+    g.fillText('robot (parked, arm folded, cushion bays)', x - 10, sy - 10);
   }
 
   // ------------------------------------------------ state from the scenario file
@@ -127,7 +135,18 @@ export async function render(host) {
       i, t, level: i >= 0 ? d.risk.level[i] : 0, risk: i >= 0 ? d.risk.risk[i] : null, bg: i >= 0 ? d.risk.background[i] : null,
       assist: d.robot.assist_mode[k] === 1, speed: d.robot.base_speed_mps[k], care: i >= 0 && d.risk.caregiver[i] === 1,
       hips: d.cam.conf[fi][8] > 0, prompt: i >= 0 && d.risk.level[i] >= 2 ? d.robot.prompt : null,
+      launch: launcherAt(t, i),
     };
+  }
+  // launcher state from the scenario file: armed per 1 s tick, launch events at sensor rate
+  function launcherAt(t, i) {
+    const L = d.robot.launcher;
+    if (!L) return { state: 'n/a' };
+    if (isNum(L.in_place_s) && t >= L.in_place_s) return { state: 'in place', side: L.side };
+    if (isNum(L.launch_release_s) && t >= L.launch_release_s) return { state: 'launching', side: L.side };
+    if (isNum(L.trigger_s) && t >= L.trigger_s) return { state: 'triggered', side: L.side };
+    if (i >= 0 && L.armed[i] === 1) return { state: 'armed', side: L.armed_side[i] };
+    return { state: 'disarmed' };
   }
   function paint(t) {
     const s = stateAt(t);
@@ -136,6 +155,9 @@ export async function render(host) {
     levelChip.textContent = 'level: ' + LEVEL_NAMES[s.level];
     assist.className = 'assist' + (s.assist ? '' : ' off');
     assist.textContent = 'ASSIST MODE: ' + (s.assist ? 'ON' : 'OFF');
+    const ls = s.launch.state;
+    launchChip.className = 'chip ' + (ls === 'disarmed' || ls === 'n/a' ? 'lvl0' : ls === 'armed' ? 'lvl2' : 'lvl3');
+    launchChip.textContent = 'launcher: ' + ls + (s.launch.side ? ' · ' + s.launch.side : '');
     bubble.classList.toggle('show', !!s.prompt);
     bubble.textContent = s.prompt ? `Robot: “${s.prompt}”` : '';
     hud.replaceChildren(
@@ -143,7 +165,8 @@ export async function render(host) {
       ' · base ', el('b', { text: isNum(s.speed) && s.speed === 0 ? 'parked (0.00 m/s)' : fmt(s.speed, 2, { unit: 'm/s' }) }),
       ' · arm ', el('b', { text: d.robot.arm }),
       ' · ', el('b', { text: s.hips ? 'camera OK' : 'Camera: hips not visible', style: { color: s.hips ? C.text : C.amber } }),
-      ...(s.level === 3 ? [el('span', ' · Act: ', el('b', { text: 'hold position', style: { color: C.coral } }))] : []),
+      ' · launcher ', el('b', { text: ls + (s.launch.side ? ' (' + s.launch.side + ')' : '') }),
+      ...(s.level === 3 ? [el('span', ' · Act: ', el('b', { text: 'logged', style: { color: C.coral } }))] : []),
       ...(s.care ? [el('span', ' · ', el('b', { text: 'caregiver notified (time + check-in only)' }))] : []));
     if (scene) {
       try { scene.setTime(t); scene.render(); } catch (e) { console.warn('scene3d render failed, switching to 2D', e); scene = null; modeTag.textContent = '2D fallback view'; }
@@ -165,15 +188,42 @@ export async function render(host) {
     ribbon.hline({ y: th.monitor, color: C.amberPale, label: `Monitor ${th.monitor}`, noRange: true });
     ribbon.hline({ y: th.alert, color: C.amber, label: `Alert ${th.alert}`, noRange: true });
     ribbon.hline({ y: th.act, color: C.coral, label: `Act ${th.act}`, noRange: true });
-    if (d.risk.cue_s != null) ribbon.vline({ x: d.risk.cue_s, color: C.amber, label: `cue ${d.risk.cue_s} s` });
+    if (d.risk.cue_s != null) ribbon.vline({ x: d.risk.cue_s, color: C.amber, label: `cue + armed ${d.risk.cue_s} s` });
+    const L = d.robot.launcher;
+    if (L && isNum(L.trigger_s)) ribbon.vline({ x: L.trigger_s, color: C.coral, label: `trigger ${L.trigger_s.toFixed(2)} s`, labelOffset: 16 });
+    if (d.truth && isNum(d.truth.impact_mark)) ribbon.vline({ x: d.truth.impact_mark, color: C.text, label: `impact ${d.truth.impact_mark.toFixed(2)} s`, dash: [4, 3] });
     ribbon.legendItem('level strip: Monitor / Alert / Act', C.amber);
     ribbon.draw();
+  }
+  // ------------------------------------------------ launch timing (simulated fall) next to the real finding
+  const timingHost = el('div');
+  function buildTiming() {
+    timingHost.replaceChildren();
+    const F = data.fall.robot.launcher, T = data.fall.truth;
+        const verdict = !isNum(F.margin_s) ? 'not launched'
+      : F.margin_s >= 0 ? `${fmt(F.margin_s, 2)} s early` : `${fmt(-F.margin_s, 2)} s late`;
+    const sim = panel('Launch timing in the simulated sideways fall', 'SIMULATED',
+      el('div.stat-row',
+        stat('fast trigger', fmt(F.trigger_s, 2, { unit: 's' }), `roll rate ${fmt(F.roll_rate_dps, 0)} deg/s, camera lean ${fmt(Math.abs(F.camera_side_lean_deg), 0)} deg`),
+        stat('impact mark', fmt(T.impact_mark, 2, { unit: 's' }), 'first floor contact, by construction'),
+        stat('time budget', fmt(F.budget_s, 2, { unit: 's' }), 'impact − trigger: the most latch + deployment may take'),
+        stat('latch + deployment', fmt(F.latch_delay_s + F.deploy_s, 2, { unit: 's' }), `PLACEHOLDER: ${fmt(F.latch_delay_s, 2)} s latch + ${fmt(F.deploy_s, 2)} s deployment, to be measured on the bench`),
+        stat('cushion in place', verdict, `vs the impact mark, using the placeholder values · launched ${F.side}, simulated fall side ${T.fall_side}`)),
+      el('p.note', F.in_time_note));
+    const row = results && (results.ablation || []).find((r) => r.id === 'waist_gbm');
+    const c = row && row.cue_minus_impact_marker_s;
+    const rec = panel('On real waist data', 'RECORDED',
+      c ? el('p', `On SisFall test participants, the waist-only model's cue came after the automatic impact marker in ${c.after} of ${c.n} detected falls (median ${fmt(c.median, 2, { sign: true, unit: 's' })}). The launcher's fast trigger needs the camera and the team's own onset labels to do better; its real timing is TBD.`)
+        : el('p.pending', 'results.json not available: TBD'));
+    timingHost.append(el('div.grid2', sim, rec));
   }
   const tc = timeControl({ min: 0, max: data.unsteady.duration_s, value: 0, speed: 1, onTime: (t) => paint(t) });
   host.append(el('div.toolbar', el('span.lbl', 'time'), tc.node), ribbonHost);
   loadScene();
   buildRibbon();
-  tc.set(scenario === 'unsteady' ? 11 : 0);
-  host.append(el('p.note', 'Levels come straight from the scenario file (risk.level). In the unsteady rise the score jumps from Monitor directly to Act at the cue: the Alert rule needs two sustained updates, and on the second one the Act rule (score above Act and fast trunk motion) is already met.'));
-  host.append(await checks((c) => /robot base speed|assist mode|peak illustrative risk/.test(c)));
+  buildTiming();
+  tc.set(11);
+  host.append(timingHost);
+  host.append(el('p.note', 'Levels come straight from the scenario file (risk.level); the launcher state comes from robot.launcher (armed per 1 s update, trigger and placement at sensor rate). In the unsteady rise and the fall the score jumps from Monitor directly to Act at the cue: the Alert rule needs two sustained updates, and on the second one the Act rule (score above Act and fast trunk motion) is already met.'));
+  host.append(await checks((c) => /robot base speed|assist mode|peak illustrative risk|launch|cushion|landing|sled|caregiver/.test(c)));
 }

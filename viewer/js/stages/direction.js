@@ -31,7 +31,7 @@ function confusion(cm, classes) {
 
 export function direction(res) {
   const d = res && res.direction;
-  const p = panel('Fall direction (added for proposal revision 2, not yet confirmed; forward / backward / lateral from activity codes; left vs right TBD)', d ? 'RECORDED' : 'TBD');
+  const p = panel('Fall direction (part of proposal revision 2.1: forward / backward / lateral from activity codes; left vs right TBD)', d ? 'RECORDED' : 'TBD');
   if (!d) { p.append(el('div.pending', PENDING + ' (results.direction)')); return p; }
   const rows = [];
   for (const [ds, byWin] of Object.entries(d)) {

@@ -4,7 +4,8 @@ import { sim, real, panel, stat, PENDING } from './common.js';
 
 export const what = `
 <p>One clock for everything: the sensor trace, the moment balance is visibly lost (the <strong>onset mark</strong>) and the moment the robot speaks (the <strong>cue</strong>). Following the proposal, a cue <strong>before</strong> the onset mark counts as early warning; a cue <strong>at or after</strong> it counts only as detection.</p>
-<p>In the simulator the onset mark is defined by construction (first time the sideways lean passes a set angle). In recorded data no such human mark exists, so two proxies are shown and labelled as proxies.</p>`;
+<p>In the simulator the onset mark is defined by construction (first time the sideways lean passes a set angle). In recorded data no such human mark exists, so two proxies are shown and labelled as proxies.</p>
+<p>Revision 2.1 adds a second deadline: the <strong>impact</strong>. In the simulated sideways fall the plot also marks the launcher's fast trigger and the impact mark; the gap between them is the most time the latch and the cushion deployment may take.</p>`;
 
 export const why = `
 <p>“Prediction” only means something if the warning comes first. Showing cue and onset on one clock makes the claim checkable, and keeping the recorded proxies separate stops a detection result from being presented as early warning.</p>`;
@@ -12,26 +13,30 @@ export const why = `
 function scenarioPlot(host, d, sc) {
   const dt = 1 / d.imu.rate_hz;
   const r = d.risk;
-  const p = new Plot(host, { label: 'SIMULATED', title: d.scenario === 'unsteady' ? 'Unsteady rise' : 'Ordinary rise', sub: 'waist IMU roll rate + sideways lean', height: 230, xLabel: 'time (s)', yLabel: 'roll rate (deg/s)', yMin: sc.r0, yMax: sc.r1, y2: { label: 'sideways lean (deg)', color: C.violet, min: sc.l0, max: sc.l1 } });
+  const p = new Plot(host, { label: 'SIMULATED', title: { unsteady: 'Unsteady rise (recovers)', fall: 'Sideways fall', ordinary: 'Ordinary rise' }[d.scenario] || d.scenario, sub: 'waist IMU roll rate + sideways lean', height: 230, xLabel: 'time (s)', yLabel: 'roll rate (deg/s)', yMin: sc.r0, yMax: sc.r1, y2: { label: 'sideways lean (deg)', color: C.violet, min: sc.l0, max: sc.l1 } });
   p.line({ t0: d.imu.t0, dt, y: d.imu.gyro.map((g) => g[0]), color: C.cyan, name: `roll rate (IMU, ${d.imu.rate_hz} Hz)`, width: 1 });
   p.line({ x: r.t, y: r.lean_deg, color: C.violet, name: 'sideways lean (1 s updates)', y2: true, width: 1.6 });
   p.strip({ x: r.t, w: 1, align: 'end', values: r.level, color: (v) => [null, 'rgba(246,212,142,0.55)', C.amber, C.coral][v], height: 6, top: true });
   if (d.truth.onset_mark != null) p.vline({ x: d.truth.onset_mark, color: C.violet, dash: [4, 3], label: `onset mark ${fmt(d.truth.onset_mark, 2)} s` });
   if (r.cue_s != null) p.vline({ x: r.cue_s, color: C.coral, width: 2, label: `cue ${fmt(r.cue_s, 1)} s`, labelOffset: 16 });
-  if (r.naive_cue_s != null) p.vline({ x: r.naive_cue_s, color: C.amberPale, dash: [2, 3], label: `naive lean rule would prompt (${r.naive_cue_s} s)` });
+  const L = d.robot && d.robot.launcher;
+  if (L && isNum(L.trigger_s)) p.vline({ x: L.trigger_s, color: C.amber, width: 2, label: `fast trigger ${fmt(L.trigger_s, 2)} s`, labelOffset: 32 });
+  if (isNum(d.truth.impact_mark)) p.vline({ x: d.truth.impact_mark, color: C.text, dash: [4, 3], label: `impact mark ${fmt(d.truth.impact_mark, 2)} s`, labelOffset: 48 });
+  if (r.naive_cue_s != null && d.scenario !== 'fall') p.vline({ x: r.naive_cue_s, color: C.amberPale, dash: [2, 3], label: `naive lean rule would prompt (${r.naive_cue_s} s)` });
   p.draw();
   let chip;
   if (r.timing) chip = el('span.timing-chip.' + r.timing, { text: `${r.timing.toUpperCase()}: cue ${fmt(Math.abs(r.lead_s), 2)} s ${r.timing === 'before' ? 'before' : r.timing === 'after' ? 'after' : 'at'} the onset mark` });
   else chip = el('span.timing-chip.none', { text: r.cue_s == null && d.truth.onset_mark == null ? 'no onset, no cue: quiet pass (correct)' : 'no classification' });
-  return el('div', { style: { display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap', marginTop: '8px' } }, chip,
+  const budget = L && isNum(L.budget_s) ? el('span.timing-chip.none', { text: `trigger → impact: ${fmt(L.budget_s, 2)} s for latch + deployment (by construction)` }) : null;
+  return el('div', { style: { display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap', marginTop: '8px' } }, chip, budget,
     el('span.note', { text: d.truth.onset_rule ? `onset rule: ${d.truth.onset_rule}` : '' }));
 }
 
 export async function render(host) {
-  const [o, u, res] = await Promise.all([sim('ordinary'), sim('unsteady'), real('results.json')]);
+  const [o, u, f, res] = await Promise.all([sim('ordinary'), sim('unsteady'), sim('fall'), real('results.json')]);
   const g = el('div.grid2');
   host.append(g);
-  // one scale for both scenarios, so the quiet rise is not magnified
+  // one scale for the two rises, so the quiet rise is not magnified; the fall gets its own scale
   const both = [o, u].filter(Boolean);
   const rr = both.flatMap((d) => d.imu.gyro.map((x) => x[0])).filter(isNum);
   const ll = both.flatMap((d) => d.risk.lean_deg).filter(isNum);
@@ -44,6 +49,15 @@ export async function render(host) {
     cell.append(scenarioPlot(cell, d, { r0, r1, l0, l1 }));
   }
   host.append(el('p.note', 'Both panels use the same axes, so the ordinary rise looks as quiet as it is.'));
+  if (f) {
+    const fr = f.imu.gyro.map((x) => x[0]).filter(isNum), fl = f.risk.lean_deg.filter(isNum);
+    const [fr0, fr1] = pad(Math.min(...fr), Math.max(...fr));
+    const [fl0, fl1] = pad(Math.min(0, ...fl), Math.max(...fl));
+    const cell = el('div');
+    host.append(cell);
+    cell.append(scenarioPlot(cell, f, { r0: fr0, r1: fr1, l0: fl0, l1: fl1 }));
+    host.append(el('p.note', 'Sideways fall (SIMULATED, own axes: the roll rate during the fall is much larger). The onset mark, impact mark and fall side are set by construction; the trigger thresholds were set before the run (stage 8).'));
+  }
   host.append(el('p.note', 'SIMULATED, by construction: the unsteady scenario was built so that sway grows before the lean, so a cue before the mark is expected here and says nothing about real people. The level strip on top of each plot shows Monitor / Alert / Act.'));
 
   // recorded counterparts
@@ -102,5 +116,5 @@ export async function render(host) {
     const p = new Plot(sp2, { label: 'TBD', title: 'Median and interquartile range', height: 150 });
     p.setPending(PENDING); p.draw();
   }
-  host.append(el('div.stat-row', stat('lead time (proposal definition)', 'TBD', 'needs a human-marked first visible loss of balance in volunteer recordings', 'TBD')));
+  host.append(el('div.stat-row', stat('lead time (proposal definition)', 'TBD', 'needs a human-marked first visible loss of balance: the team’s own onset labels of staged falls', 'TBD')));
 }

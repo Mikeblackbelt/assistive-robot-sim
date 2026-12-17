@@ -5,7 +5,7 @@ export const what = `
 <p>Where the project stands: what is done, what is in progress and what is still TBD, who does what, the challenges that remain, one real error we hit, and the videos of the walkthrough.</p>`;
 
 export const why = `
-<p>An honest status is part of the result. The waist-only rows are measured on public recordings; the camera, insole and EEG rows, the robot hardware and the true lead time all depend on volunteer recordings that need consent and IRB approval first.</p>`;
+<p>An honest status is part of the result. The waist-only rows and the forward / backward / lateral direction predictor are measured on public recordings. The camera, insole and EEG rows, the true lead time, the launcher's time budget and left vs right all need synchronized camera data and the team's own labels. The robot and the launcher are not built: their deployment time, coverage and impact attenuation are bench tests still to run, with a weighted dummy and no people near the launcher.</p>`;
 
 const STATUS = { done: 'status-done', 'in progress': 'status-progress', TBD: 'status-tbd' };
 

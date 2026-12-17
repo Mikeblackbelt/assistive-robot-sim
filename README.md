@@ -1,9 +1,11 @@
-# Assistive robot: from raw signals to a quiet offer of help
+# Assistive robot: from raw signals to a quiet offer of help and a floor cushion
 
 An interactive, end-to-end walkthrough of a proposed assistive-living robot that
-watches an older adult rise from a chair and offers help **before** a fall. It covers
-raw EEG and motion data, preprocessing, features, training on the cluster, results,
-the robot's behaviour, and the safety design, plus a companion 3D video.
+watches an older adult rise from a chair, offers help **before** a fall and, following
+proposal revision 2.1, can slide a pre-inflated floor cushion into the predicted
+landing zone of a sideways fall. It covers raw EEG and motion data, preprocessing,
+features, training on the cluster, results, the robot's behaviour and launcher, and
+the safety design, plus a companion 3D video.
 
 **Honesty rules used everywhere:** every trace and number is labelled SIMULATED or
 RECORDED; results come only from files written by cluster runs; anything not yet
@@ -13,13 +15,14 @@ measurable is shown as TBD.
 
 | Part | Status |
 |---|---|
-| Chair-rise scenes, 25-keypoint camera stream, 500 Hz EEG stream, insoles, robot behaviour | SIMULATED (seeded simulator, `src/arsim/simulate.py`) |
+| Chair-rise scenes (ordinary, unsteady, sideways fall), 25-keypoint camera stream, 500 Hz EEG stream, insoles, robot behaviour and cushion launcher | SIMULATED (seeded simulator, `src/arsim/simulate.py`; launcher logic `src/arsim/risk.py`) |
 | Waist IMU falls / near-falls / everyday activities | RECORDED: SisFall (38 people, 15 aged 60-75) |
 | Waist accelerometer + depth-camera silhouette features | RECORDED: UR Fall Detection Dataset |
 | Waist sensor, cross-dataset check | RECORDED: UMAFall |
 | Frontal EEG (AF7/AF8) to exercise the EEG preprocessing | RECORDED: PhysioNet EEGMMIDB, at rest, **not fall data** |
 | Waist + camera, + insoles, + EEG ablation rows | TBD: need volunteer recordings |
-| Lead time before the first visible loss of balance | TBD: needs human-marked onsets |
+| Lead time before the first visible loss of balance; onset-to-impact budget; left vs right | TBD: needs human-marked onsets, impacts and directions |
+| Launcher deployment time, coverage, impact attenuation | TBD: bench tests (weighted dummy, no people); the scene uses PLACEHOLDERS from `config/launcher.json` |
 
 ## Reproduce
 
@@ -55,7 +58,7 @@ pipeline.json        the pipeline as data: stages, inputs, outputs, code, rubric
 src/arsim/           simulator, EEG + motion preprocessing, features, labels, risk logic
 scripts/             export_sim.py (local), prep_real.py + train.py (cluster jobs)
 jobs/                SLURM job scripts
-config/              training config (the false-alarm target is a PLACEHOLDER) and dataset versions
+config/              training config (the false-alarm target is a PLACEHOLDER), launcher placeholders, dataset versions
 viewer/              the interactive walkthrough (static site) and its data files
 video/               3D video storyboard, captions and renderer
 docs/REPORT.md       final report: files, cluster jobs, placeholders, conflicts

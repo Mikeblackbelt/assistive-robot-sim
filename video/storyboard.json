@@ -2,8 +2,9 @@
  "fps": 30,
  "notes": [
   "Times are seconds of video. 'sim' maps scene time -> scenario time (piecewise linear); the on-screen clock shows the scenario time and the playback speed.",
-  "'cam' keyframes are [sceneTime, view, transitionSeconds]; views are the scene3d views (wide, closeup, xray, explode, safety).",
-  "All values shown on screen (risk, thresholds, cue, onset mark, lead, timing, rates, prompt, stat) are read from viewer/data at render time."
+  "'cam' keyframes are [sceneTime, view, transitionSeconds]; views are the scene3d views (wide, closeup, xray, explode, safety, launcher).",
+  "All values shown on screen (risk, thresholds, cue, onset mark, lead, timing, rates, prompt, stat) are read from viewer/data at render time.",
+  "Revision 2.1: the 'fall' scenario shows the cushion launcher; 'markers' may include trigger, impact and inplace (from robot.launcher and truth); 'launchPanel' is the scene time at which the launch-timing panel appears."
  ],
  "cuts": {
   "hero": {
@@ -57,7 +58,7 @@
      "id": "stat",
      "kind": "title",
      "start": 9,
-     "end": 18,
+     "end": 17,
      "scenario": "ordinary",
      "sim": [
       [
@@ -65,7 +66,7 @@
        2.5
       ],
       [
-       9,
+       8,
        4.5
       ]
      ],
@@ -81,7 +82,7 @@
        0
       ],
       [
-       9,
+       8,
        12
       ]
      ],
@@ -95,8 +96,8 @@
     {
      "id": "sensing",
      "kind": "sensing",
-     "start": 18,
-     "end": 40,
+     "start": 17,
+     "end": 33,
      "scenario": "ordinary",
      "sim": [
       [
@@ -104,8 +105,8 @@
        0.5
       ],
       [
-       22,
-       5.8
+       16,
+       5.0
       ]
      ],
      "cam": [
@@ -114,9 +115,9 @@
        "xray"
       ],
       [
-       3,
+       2.5,
        "explode",
-       3
+       2.5
       ]
      ],
      "orbit": [
@@ -125,7 +126,7 @@
        -6
       ],
       [
-       22,
+       16,
        8
       ]
      ],
@@ -135,7 +136,7 @@
        0
       ],
       [
-       2,
+       1.5,
        1
       ]
      ],
@@ -145,19 +146,19 @@
        0
       ],
       [
-       3.5,
+       2.5,
        0
       ],
       [
-       6,
+       4.5,
        1
       ],
       [
-       21,
+       15,
        1
       ],
       [
-       22,
+       16,
        0.8
       ]
      ],
@@ -167,14 +168,14 @@
        0
       ],
       [
-       4,
+       3,
        1
       ]
      ],
      "callouts": [
       {
        "anchor": "imu",
-       "at": 6.2,
+       "at": 4.51,
        "title": "Waist IMU",
        "text": "{rates.imu} Hz · accelerometer + gyroscope",
        "pos": [
@@ -184,8 +185,8 @@
       },
       {
        "anchor": "headband",
-       "at": 6.2,
-       "title": "EEG headband",
+       "at": 4.51,
+       "title": "EEG headband (candidate)",
        "text": "AF7, AF8 · {rates.eeg} Hz",
        "pos": [
         440,
@@ -194,7 +195,7 @@
       },
       {
        "anchor": "camera",
-       "at": 12,
+       "at": 8.73,
        "title": "Depth camera (robot)",
        "text": "{ordinary.cam.names.length} keypoints · {rates.cam} fps",
        "pos": [
@@ -204,8 +205,8 @@
       },
       {
        "anchor": "insoleR",
-       "at": 17.4,
-       "title": "Pressure insoles (optional)",
+       "at": 12.65,
+       "title": "Pressure insoles (candidate)",
        "text": "{rates.insole} Hz · rate assumed",
        "pos": [
         1010,
@@ -217,8 +218,8 @@
     {
      "id": "ordinary",
      "kind": "scenario",
-     "start": 40,
-     "end": 66,
+     "start": 33,
+     "end": 51,
      "scenario": "ordinary",
      "sim": [
       [
@@ -226,16 +227,16 @@
        3
       ],
       [
-       2,
+       1,
        3
       ],
       [
-       22,
-       23
+       17,
+       16
       ],
       [
-       26,
-       23
+       18,
+       16
       ]
      ],
      "cam": [
@@ -244,9 +245,9 @@
        "closeup"
       ],
       [
-       7.5,
-       "wide",
-       3.5
+       6.5,
+       "launcher",
+       3
       ]
      ],
      "orbit": [
@@ -255,7 +256,7 @@
        -8
       ],
       [
-       7.5,
+       6.5,
        0
       ]
      ],
@@ -273,8 +274,8 @@
     {
      "id": "unsteady",
      "kind": "scenario",
-     "start": 66,
-     "end": 96,
+     "start": 51,
+     "end": 73,
      "scenario": "unsteady",
      "sim": [
       [
@@ -294,18 +295,23 @@
        11
       ],
       [
-       25,
-       24
+       20,
+       19
       ],
       [
-       30,
-       24
+       22,
+       19
       ]
      ],
      "cam": [
       [
        0,
        "closeup"
+      ],
+      [
+       9,
+       "launcher",
+       3
       ]
      ],
      "orbit": [
@@ -314,8 +320,12 @@
        -10
       ],
       [
-       30,
-       10
+       9,
+       0
+      ],
+      [
+       22,
+       8
       ]
      ],
      "strips": [
@@ -332,34 +342,111 @@
      "prompt": true
     },
     {
-     "id": "timeline",
-     "kind": "timeline",
-     "start": 96,
-     "end": 114,
-     "scenario": "unsteady",
+     "id": "fall",
+     "kind": "scenario",
+     "start": 73,
+     "end": 103,
+     "scenario": "fall",
      "sim": [
       [
        0,
-       6
+       4
+      ],
+      [
+       2,
+       4
+      ],
+      [
+       5,
+       9.5
       ],
       [
        9,
-       16
+       11.6
       ],
       [
-       18,
-       16
+       21,
+       12.9
+      ],
+      [
+       25,
+       14
+      ],
+      [
+       30,
+       15
       ]
-     ],
-     "range": [
-      6,
-      16
      ],
      "cam": [
       [
        0,
        "closeup"
+      ],
+      [
+       7,
+       "launcher",
+       2.5
       ]
+     ],
+     "orbit": [
+      [
+       0,
+       -10
+      ],
+      [
+       7,
+       0
+      ],
+      [
+       30,
+       10
+      ]
+     ],
+     "strips": [
+      [
+       0,
+       1
+      ]
+     ],
+     "ribbon": true,
+     "markers": [
+      "cue",
+      "trigger",
+      "impact",
+      "inplace"
+     ],
+     "prompt": true,
+     "launchPanel": 21.5
+    },
+    {
+     "id": "timeline",
+     "kind": "timeline",
+     "start": 103,
+     "end": 119,
+     "scenario": "fall",
+     "sim": [
+      [
+       0,
+       9
+      ],
+      [
+       9,
+       14
+      ],
+      [
+       16,
+       14
+      ]
+     ],
+     "cam": [
+      [
+       0,
+       "launcher"
+      ]
+     ],
+     "range": [
+      9,
+      14
      ],
      "orbit": [
       [
@@ -367,7 +454,7 @@
        6
       ],
       [
-       18,
+       16,
        10
       ]
      ],
@@ -381,16 +468,16 @@
     {
      "id": "safety",
      "kind": "safety",
-     "start": 114,
-     "end": 138,
-     "scenario": "unsteady",
+     "start": 119,
+     "end": 139,
+     "scenario": "fall",
      "sim": [
       [
        0,
        20
       ],
       [
-       24,
+       20,
        20
       ]
      ],
@@ -406,18 +493,18 @@
        -10
       ],
       [
-       24,
+       20,
        8
       ]
      ],
      "inset": {
-      "at": 19.5,
+      "at": 16.5,
       "x": 1300,
-      "y": 440,
+      "y": 600,
       "w": 540,
       "h": 340
      },
-     "caregiver": 15.5,
+     "caregiver": 12.0,
      "callouts": [
       {
        "anchor": "camera",
@@ -432,27 +519,17 @@
       },
       {
        "anchor": "estop",
-       "at": 5.5,
+       "at": 4.0,
        "pos": [
         1120,
         130
        ],
-       "title": "Physical e-stop",
-       "text": "always within reach"
-      },
-      {
-       "anchor": "display",
-       "at": 10.5,
-       "pos": [
-        1120,
-        250
-       ],
-       "title": "Consent · Delete my data",
-       "text": "on the robot's own screen"
+       "title": "Hardware interlocks",
+       "text": "e-stop and assist switch cut latch power"
       },
       {
        "anchor": "base",
-       "at": 5.5,
+       "at": 4.0,
        "pos": [
         80,
         540
@@ -461,21 +538,41 @@
        "text": "base speed in the data: {baseSpeedMax} m/s"
       },
       {
-       "anchor": "arm",
-       "at": 19.5,
+       "anchor": "bayR",
+       "at": 8.0,
+       "pos": [
+        1120,
+        250
+       ],
+       "title": "Spring sled at floor level",
+       "text": "below knee height · no gas inflators"
+      },
+      {
+       "anchor": "cushion",
+       "at": 8.0,
        "pos": [
         80,
         650
        ],
+       "title": "Landing-zone check",
+       "text": "clear floor in the sled path, or no launch"
+      },
+      {
+       "anchor": "arm",
+       "at": 16.5,
+       "pos": [
+        1120,
+        370
+       ],
        "title": "Support arm: folded",
-       "text": "not used in the first demo"
+       "text": "future work"
       }
      ]
     },
     {
      "id": "close",
      "kind": "close",
-     "start": 138,
+     "start": 139,
      "end": 150,
      "scenario": "ordinary",
      "sim": [
@@ -484,7 +581,7 @@
        2
       ],
       [
-       12,
+       11,
        4
       ]
      ],
@@ -500,7 +597,7 @@
        10
       ],
       [
-       12,
+       11,
        22
       ]
      ],
@@ -510,7 +607,7 @@
        0.7
       ],
       [
-       5.5,
+       5,
        0.88
       ]
      ]
@@ -524,7 +621,7 @@
      "id": "question",
      "kind": "title",
      "start": 0,
-     "end": 5,
+     "end": 4.5,
      "scenario": "ordinary",
      "sim": [
       [
@@ -532,7 +629,7 @@
        0.5
       ],
       [
-       5,
+       4.5,
        1.5
       ]
      ],
@@ -544,7 +641,7 @@
       [
        0.5,
        "closeup",
-       4.5
+       4
       ]
      ],
      "orbit": [
@@ -553,7 +650,7 @@
        -10
       ],
       [
-       5,
+       4.5,
        0
       ]
      ],
@@ -567,8 +664,8 @@
     {
      "id": "stat",
      "kind": "title",
-     "start": 5,
-     "end": 10,
+     "start": 4.5,
+     "end": 8.5,
      "scenario": "ordinary",
      "sim": [
       [
@@ -576,7 +673,7 @@
        1.5
       ],
       [
-       5,
+       4,
        2.5
       ]
      ],
@@ -592,7 +689,7 @@
        0
       ],
       [
-       5,
+       4,
        8
       ]
      ],
@@ -606,8 +703,8 @@
     {
      "id": "sensing",
      "kind": "sensing",
-     "start": 10,
-     "end": 20,
+     "start": 8.5,
+     "end": 13.5,
      "scenario": "ordinary",
      "sim": [
       [
@@ -615,8 +712,8 @@
        0.5
       ],
       [
-       10,
-       5.5
+       5,
+       3.0
       ]
      ],
      "cam": [
@@ -636,7 +733,7 @@
        -4
       ],
       [
-       10,
+       5,
        6
       ]
      ],
@@ -674,54 +771,13 @@
        1
       ]
      ],
-     "callouts": [
-      {
-       "anchor": "imu",
-       "at": 2.6,
-       "title": "Waist IMU",
-       "text": "{rates.imu} Hz · accelerometer + gyroscope",
-       "pos": [
-        1010,
-        680
-       ]
-      },
-      {
-       "anchor": "headband",
-       "at": 2.6,
-       "title": "EEG headband",
-       "text": "AF7, AF8 · {rates.eeg} Hz",
-       "pos": [
-        440,
-        190
-       ]
-      },
-      {
-       "anchor": "camera",
-       "at": 5,
-       "title": "Depth camera (robot)",
-       "text": "{ordinary.cam.names.length} keypoints · {rates.cam} fps",
-       "pos": [
-        80,
-        130
-       ]
-      },
-      {
-       "anchor": "insoleR",
-       "at": 5,
-       "title": "Pressure insoles (optional)",
-       "text": "{rates.insole} Hz · rate assumed",
-       "pos": [
-        1010,
-        776
-       ]
-      }
-     ]
+     "callouts": []
     },
     {
      "id": "ordinary",
      "kind": "scenario",
-     "start": 20,
-     "end": 32,
+     "start": 13.5,
+     "end": 21,
      "scenario": "ordinary",
      "sim": [
       [
@@ -729,8 +785,8 @@
        5
       ],
       [
-       12,
-       17
+       7.5,
+       12.5
       ]
      ],
      "cam": [
@@ -739,9 +795,9 @@
        "closeup"
       ],
       [
-       4.5,
-       "wide",
-       3
+       3,
+       "launcher",
+       2.5
       ]
      ],
      "orbit": [
@@ -750,7 +806,7 @@
        -6
       ],
       [
-       4.5,
+       3,
        0
       ]
      ],
@@ -768,40 +824,92 @@
     {
      "id": "unsteady",
      "kind": "scenario",
-     "start": 32,
-     "end": 45,
+     "start": 21,
+     "end": 29,
      "scenario": "unsteady",
      "sim": [
       [
        0,
-       7
+       8
       ],
       [
        3,
-       9
+       10.5
       ],
       [
-       7,
-       11
-      ],
-      [
-       13,
-       17
+       8,
+       15.5
       ]
      ],
      "cam": [
       [
        0,
-       "closeup"
+       "launcher"
       ]
      ],
      "orbit": [
       [
        0,
-       -8
+       -6
       ],
       [
-       13,
+       8,
+       4
+      ]
+     ],
+     "strips": [
+      [
+       0,
+       1
+      ]
+     ],
+     "ribbon": true,
+     "markers": [
+      "cue"
+     ],
+     "prompt": true
+    },
+    {
+     "id": "fall",
+     "kind": "scenario",
+     "start": 29,
+     "end": 44,
+     "scenario": "fall",
+     "sim": [
+      [
+       0,
+       9
+      ],
+      [
+       2.5,
+       11.2
+      ],
+      [
+       4,
+       11.7
+      ],
+      [
+       11,
+       12.8
+      ],
+      [
+       15,
+       14
+      ]
+     ],
+     "cam": [
+      [
+       0,
+       "launcher"
+      ]
+     ],
+     "orbit": [
+      [
+       0,
+       -6
+      ],
+      [
+       15,
        6
       ]
      ],
@@ -814,39 +922,42 @@
      "ribbon": true,
      "markers": [
       "cue",
-      "onset"
+      "trigger",
+      "impact",
+      "inplace"
      ],
-     "prompt": true
+     "prompt": true,
+     "launchPanel": 11.2
     },
     {
      "id": "timeline",
      "kind": "timeline",
-     "start": 45,
-     "end": 51,
-     "scenario": "unsteady",
+     "start": 44,
+     "end": 50,
+     "scenario": "fall",
      "sim": [
       [
        0,
-       6
+       9
       ],
       [
-       3.6,
-       16
+       3.5,
+       14
       ],
       [
        6,
-       16
+       14
       ]
-     ],
-     "range": [
-      6,
-      16
      ],
      "cam": [
       [
        0,
-       "closeup"
+       "launcher"
       ]
+     ],
+     "range": [
+      9,
+      14
      ],
      "orbit": [
       [
@@ -868,16 +979,16 @@
     {
      "id": "safety",
      "kind": "safety",
-     "start": 51,
+     "start": 50,
      "end": 56,
-     "scenario": "unsteady",
+     "scenario": "fall",
      "sim": [
       [
        0,
        20
       ],
       [
-       5,
+       6,
        20
       ]
      ],
@@ -893,71 +1004,19 @@
        -6
       ],
       [
-       5,
+       6,
        4
       ]
      ],
      "inset": {
       "at": 0.4,
       "x": 1300,
-      "y": 440,
+      "y": 600,
       "w": 540,
       "h": 340
      },
      "caregiver": 0.4,
-     "callouts": [
-      {
-       "anchor": "camera",
-       "at": 0.3,
-       "pos": [
-        80,
-        130
-       ],
-       "title": "On-device lock",
-       "text": "raw video and EEG stay on the robot",
-       "icon": "lock"
-      },
-      {
-       "anchor": "estop",
-       "at": 0.3,
-       "pos": [
-        1120,
-        130
-       ],
-       "title": "Physical e-stop",
-       "text": "always within reach"
-      },
-      {
-       "anchor": "display",
-       "at": 0.3,
-       "pos": [
-        1120,
-        250
-       ],
-       "title": "Consent · Delete my data",
-       "text": "on the robot's own screen"
-      },
-      {
-       "anchor": "base",
-       "at": 0.3,
-       "pos": [
-        80,
-        540
-       ],
-       "title": "Base parked",
-       "text": "base speed in the data: {baseSpeedMax} m/s"
-      },
-      {
-       "anchor": "arm",
-       "at": 0.3,
-       "pos": [
-        80,
-        650
-       ],
-       "title": "Support arm: folded",
-       "text": "not used in the first demo"
-      }
-     ]
+     "callouts": []
     },
     {
      "id": "close",

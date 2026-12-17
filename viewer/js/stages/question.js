@@ -3,8 +3,8 @@ import { Plot } from '../plot.js';
 import { sim, panel, numIn, maskByHips } from './common.js';
 
 export const what = `
-<p><strong>The question:</strong> can a home assistive robot notice that a person is becoming unsteady, early enough to offer help, while staying quiet during ordinary movement?</p>
-<p>The robot combines a waist IMU, a depth camera, pressure insoles and a frontal EEG headband into one risk score that updates every second. When the score is high and sustained, it <strong>asks</strong> a short spoken question instead of acting on its own (stage 10 shows the prompt, read from the scenario file).</p>`;
+<p><strong>The question:</strong> can a home assistive robot notice that a person is becoming unsteady, early enough to offer help, while staying quiet during ordinary movement? And (proposal revision 2.1) does that leave enough time to slide a floor cushion into the predicted landing zone before the person lands?</p>
+<p>The robot scores a waist IMU and a depth camera every second; a frontal EEG headband and pressure insoles are candidates for a later comparison, and this walkthrough processes them too. When the score is high and sustained, the robot <strong>asks</strong> a short spoken question and <strong>arms</strong> a cushion launcher on the predicted side. A separate fast trigger, checked at sensor rate, decides whether to launch. The base stays parked and nothing ever touches the person (stage 10).</p>`;
 
 export const why = `
 <p>Falls are common in older adults, and most of what a sensor sees in a day is ordinary movement. A system that prompts on every chair rise would soon be ignored or switched off.</p>

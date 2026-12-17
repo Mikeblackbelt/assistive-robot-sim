@@ -13,7 +13,9 @@ export function writeSrtFiles(outDir = path.join(HERE, 'out')) {
   const ctx = buildCtx({
     ordinary: read(path.join(DATA, 'sim_ordinary.json')),
     unsteady: read(path.join(DATA, 'sim_unsteady.json')),
+    fall: read(path.join(DATA, 'sim_fall.json')),
     sources: read(path.join(DATA, 'sources.json')),
+    results: read(path.join(DATA, 'real', 'results.json')),
   });
   const caps = read(path.join(HERE, 'captions.json'));
   fs.mkdirSync(outDir, { recursive: true });

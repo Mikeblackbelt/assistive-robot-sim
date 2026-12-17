@@ -19,12 +19,13 @@ const q = new URLSearchParams(location.search);
 const CUT = q.get('cut') === 'hero' ? 'hero' : '60';
 
 const getJSON = async (u) => (await fetch(u, { cache: 'no-store' })).json();
-const [board, caps, ordinary, unsteady, sources, features] = await Promise.all([
+const [board, caps, ordinary, unsteady, fall, sources, features, results] = await Promise.all([
   getJSON('storyboard.json'), getJSON('captions.json'), getJSON('../viewer/data/sim_ordinary.json'),
-  getJSON('../viewer/data/sim_unsteady.json'), getJSON('../viewer/data/sources.json'), getJSON('../viewer/data/sim_features.json'),
+  getJSON('../viewer/data/sim_unsteady.json'), getJSON('../viewer/data/sim_fall.json'), getJSON('../viewer/data/sources.json'),
+  getJSON('../viewer/data/sim_features.json'), getJSON('../viewer/data/real/results.json'),
 ]);
-const DATA = { ordinary, unsteady };
-const ctx = buildCtx({ ordinary, unsteady, sources, features });
+const DATA = { ordinary, unsteady, fall };
+const ctx = buildCtx({ ordinary, unsteady, fall, sources, features, results });
 const cut = board.cuts[CUT];
 const FPS = board.fps;
 const captions = caps[CUT].map((c) => ({ ...c, resolved: resolve(c.text, ctx) }));
@@ -150,11 +151,25 @@ for (const [name, d] of Object.entries(DATA)) {
 }
 const SHADES = [COL.cyan, '#8fe6ff', '#2a8fb0'];
 
+// launcher state from the scenario file: armed per 1 s tick, launch events at sensor rate
+function launcherAt(d, t) {
+  const L = d.robot.launcher;
+  if (!L) return null;
+  if (L.in_place_s !== null && t >= L.in_place_s) return { state: 'CUSHION IN PLACE', side: L.side, col: COL.coral };
+  if (L.trigger_s !== null && t >= L.trigger_s) return { state: 'LAUNCHED', side: L.side, col: COL.coral };
+  let i = -1;
+  for (let k = 0; k < d.risk.t.length; k++) if (d.risk.t[k] <= t + 1e-9) i = k;
+  if (i >= 0 && L.armed[i] === 1) return { state: 'ARMED', side: L.armed_side[i], col: COL.amber };
+  return { state: 'DISARMED', side: null, col: COL.muted };
+}
+
 // ---------------------------------------------------------------- overlay pieces
-function drawTopBar(scene, st, simT, speed) {
+function drawTopBar(scene, st, simT, speed, d) {
   let x = 80;
   x += pill(x, 40, 'SIMULATED') + 14;
-  if (st) pill(x, 40, st.assistMode ? 'ASSIST MODE: ON' : 'ASSIST MODE: OFF', { fg: COL.cyan, border: 'rgba(56,214,255,0.85)' });
+  if (st) x += pill(x, 40, st.assistMode ? 'ASSIST MODE: ON' : 'ASSIST MODE: OFF', { fg: COL.cyan, border: 'rgba(56,214,255,0.85)' }) + 14;
+  const ls = st && d ? launcherAt(d, simT) : null;
+  if (ls) pill(x, 40, `LAUNCHER: ${ls.state}${ls.side ? ' · ' + ls.side.toUpperCase() : ''}`, { fg: ls.col, border: ls.col });
   if (st && !st.hipsVisible) pill(80, 104, 'Camera: hips not visible', { fg: COL.text, border: 'rgba(238,244,251,0.6)', size: 24 });
   if (['sensing', 'scenario', 'timeline', 'safety'].includes(scene.kind)) {
     const sp = Math.abs(speed) < 1e-6 ? 'paused' : `${speed.toFixed(speed < 0.995 ? 2 : 1)}×`;
@@ -173,7 +188,7 @@ function drawLevelChip(st, x, y) {
   panel(x, y, w, 50, { r: 12, edge: c });
   g.fillStyle = c; rr(x, y, 8, 50, 4); g.fill();
   text(label, x + 24, y + 34, { size: 26, weight: 700, color: st.level >= 2 ? c : COL.text, font: MONO });
-  if (st.level >= 3) text(`Act: hold position · base parked (${n1(st.baseSpeed)} m/s)`, x + 4, y + 80, { size: 22, color: COL.coral });
+  if (st.level >= 3) text(`Act: logged · base parked (${n1(st.baseSpeed)} m/s)`, x + 4, y + 80, { size: 22, color: COL.coral });
 }
 
 function drawStrips(d, name, simT, alpha) {
@@ -285,6 +300,10 @@ function drawRibbon(d, simT, range, markers) {
   if (markers.includes('naive')) mark(r.naive_cue_s, COL.muted, `naive rule (${r.naive_rule}) would prompt · t = ${fmt(r.naive_cue_s, 's1')}`, true, 0);
   if (markers.includes('cue')) mark(r.cue_s, COL.coral, `cue · t = ${fmt(r.cue_s, 's1')}`, false, 0);
   if (markers.includes('onset')) mark(d.truth.onset_mark, COL.white, `onset mark · t = ${fmt(d.truth.onset_mark, 's2')} (by construction)`, true, 1);
+  const L = d.robot.launcher;
+  if (L && markers.includes('trigger')) mark(L.trigger_s, COL.amber, `fast trigger · t = ${fmt(L.trigger_s, 's2')}`, false, 0);
+  if (markers.includes('impact')) mark(d.truth.impact_mark, COL.white, `impact mark · t = ${fmt(d.truth.impact_mark, 's2')} (by construction)`, true, 1);
+  if (L && markers.includes('inplace')) mark(L.in_place_s, COL.coral, `cushion in place · t = ${fmt(L.in_place_s, 's2')} (placeholder timing)`, false, 2);
   // now cursor
   if (simT >= ta && simT <= tb) { g.fillStyle = COL.cyan; g.fillRect(X(simT) - 1, py0 - 4, 2, py1 - py0 + 8); }
 }
@@ -339,7 +358,29 @@ function drawCallouts(list, anchors, u, maxX = W - 60) {
   }
 }
 
-function drawCaregiver(u, at) {
+function drawLaunchPanel(d, u, at) {
+  const k = clamp((u - at) / 0.6, 0, 1);
+  const L = d.robot.launcher;
+  if (k <= 0 || !L || L.trigger_s === null) return;
+  const x = 1250, y = 236, w = 590, h = 330;
+  g.save(); g.globalAlpha = ease(k);
+  panel(x, y, w, h, { fill: 'rgba(10,18,34,0.9)', edge: 'rgba(255,181,71,0.55)' });
+  text('LAUNCH TIMING · SIMULATED', x + 24, y + 40, { size: 20, weight: 700, color: COL.amber });
+  const row = (lab, val, yy, col = COL.text, note = '') => {
+    text(lab, x + 24, yy, { size: 22, color: COL.muted });
+    text(val, x + w - 24, yy, { size: 24, weight: 700, color: col, align: 'right', font: MONO });
+    if (note) text(note, x + 24, yy + 24, { size: 16, color: COL.muted });
+  };
+  row('fast trigger', fmt(L.trigger_s, 's2'), y + 84);
+  row('impact mark', fmt(d.truth.impact_mark, 's2'), y + 126, COL.text, 'by construction');
+  row('time budget (impact − trigger)', fmt(L.budget_s, 's2'), y + 186, COL.cyan);
+  row('latch + deployment', fmt(L.latch_delay_s + L.deploy_s, 's2'), y + 228, COL.amber, 'PLACEHOLDER: to be measured on the bench');
+  const late = L.margin_s < 0;
+  row('cushion in place', `${fmt(Math.abs(L.margin_s), 's2')} ${late ? 'LATE' : 'EARLY'}`, y + 290, late ? COL.coral : COL.cyan);
+  g.restore();
+}
+
+function drawCaregiver(u, at, d) {
   const k = clamp((u - at) / 0.6, 0, 1);
   if (k <= 0) return;
   const x = 80, y = 236, w = 540, h = 268;
@@ -356,15 +397,15 @@ function drawCaregiver(u, at) {
   g.strokeStyle = COL.cyan; g.lineWidth = 2.5; rr(x + 26, y + 176, 26, 18, 3); g.stroke();
   g.beginPath(); g.moveTo(x + 22, y + 200); g.lineTo(x + 58, y + 170); g.stroke();
   text('No video or EEG sent', x + 70, y + 194, { size: 26, weight: 700, color: COL.cyan });
-  const flag = ctx.caregiverMax;
-  text(`Not triggered in these simulated scenes (caregiver flag max = ${flag}).`, x + 24, y + 238, { size: 17, color: COL.muted });
+  const fd = d && d.robot.fall_detected_s;
+  text(fd !== null && fd !== undefined ? `Simulated fall: flagged after the detected fall (t = ${fmt(fd, 's1')}).` : `Not triggered in this simulated scene (caregiver flag max = ${ctx.caregiverMax}).`, x + 24, y + 238, { size: 17, color: COL.muted });
   g.restore();
 }
 
 function drawTimeline(d, cursor, range) {
   const x = 150, y = 140, w = W - 300, h = 650;
   panel(x, y, w, h, { fill: 'rgba(10,18,34,0.86)' });
-  text('EARLY-WARNING TIMING · one clock (robot time)', x + 32, y + 50, { size: 30, weight: 700, color: COL.white });
+  text(d.robot.launcher && d.robot.launcher.trigger_s !== null ? 'WARNING AND LAUNCH TIMING · one clock (robot time)' : 'EARLY-WARNING TIMING · one clock (robot time)', x + 32, y + 50, { size: 30, weight: 700, color: COL.white });
   const banner = 'SIMULATED — by construction; shows how timing is scored, not that it works';
   const bw = measure(banner, 20, 700) + 32;
   rr(x + w - bw - 32, y + 22, bw, 40, 10); g.fillStyle = 'rgba(255,255,255,0.06)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 1.5; g.stroke();
@@ -418,6 +459,25 @@ function drawTimeline(d, cursor, range) {
   };
   vline(cue, COL.coral, false, `CUE ${fmt(cue, 's1')}`, -1);
   vline(onset, COL.white, true, `ONSET MARK ${fmt(onset, 's2')}`, 1);
+  const L = d.robot.launcher;
+  if (L && L.trigger_s !== null) {
+    const v2 = (t, col, dashed, label, side) => {
+      if (t === null || cursor < t) return;
+      g.save(); g.strokeStyle = col; g.lineWidth = 2.5; if (dashed) g.setLineDash([8, 6]);
+      g.beginPath(); g.moveTo(X(t), u0 - 8); g.lineTo(X(t), l1); g.stroke(); g.restore();
+      text(label, X(t) + (side > 0 ? 10 : -10), u0 + 56, { size: 20, weight: 700, color: col, align: side > 0 ? 'left' : 'right' });
+    };
+    v2(L.trigger_s, COL.amber, false, `FAST TRIGGER ${fmt(L.trigger_s, 's2')}`, -1);
+    v2(d.truth.impact_mark, COL.white, true, `IMPACT MARK ${fmt(d.truth.impact_mark, 's2')}`, 1);
+    if (cursor >= d.truth.impact_mark) {
+      const k = clamp((cursor - d.truth.impact_mark) / 1.0, 0, 1);
+      const yb = y + 610;
+      g.save(); g.globalAlpha = ease(k); g.strokeStyle = COL.amber; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(X(L.trigger_s), yb - 10); g.lineTo(X(L.trigger_s), yb); g.lineTo(X(d.truth.impact_mark), yb); g.lineTo(X(d.truth.impact_mark), yb - 10); g.stroke();
+      text(`budget ${fmt(L.budget_s, 's2')} for latch + deployment`, (X(L.trigger_s) + X(d.truth.impact_mark)) / 2, yb + 28, { size: 22, weight: 700, color: COL.amber, align: 'center' });
+      g.restore();
+    }
+  }
   if (cue !== null && onset !== null && cursor >= Math.max(cue, onset)) {
     const k = clamp((cursor - Math.max(cue, onset)) / 1.0, 0, 1);
     const yb = y + 610;
@@ -532,11 +592,12 @@ function drawFrame(i) {
     drawRibbon(d, simT, rng, s.markers || []);
     drawLevelChip(st, 80, 168);
     if (s.prompt) drawPrompt(st, anchors, u);
+    if (s.launchPanel !== undefined) drawLaunchPanel(d, u, s.launchPanel);
   }
   if (s.kind === 'timeline') drawTimeline(d, simT, s.range);
   if (s.kind === 'safety') {
     drawCallouts(s.callouts, anchors, u);
-    drawCaregiver(u, s.caregiver);
+    drawCaregiver(u, s.caregiver, d);
     if (s.inset && u >= s.inset.at) {
       const r = s.inset;
       g.strokeStyle = COL.amber; g.lineWidth = 2; g.setLineDash([10, 6]); g.strokeRect(r.x - 3, r.y - 3, r.w + 6, r.h + 6); g.setLineDash([]);
@@ -549,7 +610,7 @@ function drawFrame(i) {
   const fout = s.end >= cut.duration ? clamp(1 - (s.end - T) / 0.8, 0, 1) : clamp(1 - (s.end - T) / 0.35, 0, 1);
   const fade = Math.max(fin, fout);
   if (fade > 0) { g.fillStyle = `rgba(6,10,18,${fade})`; g.fillRect(0, 0, W, H); }
-  drawTopBar(s, st, simT, speed);
+  drawTopBar(s, st, simT, speed, d);
 
   // grain: static and subtle (per-frame noise would bloat the encode)
   g.save(); g.globalAlpha = 0.03; g.globalCompositeOperation = 'overlay';

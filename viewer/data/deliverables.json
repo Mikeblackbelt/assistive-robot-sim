@@ -1,20 +1,73 @@
 {
   "deliverables": [
-    {"item": "Robot prototype", "status": "TBD", "note": "Not built yet. The 3D scenes are SIMULATED."},
-    {"item": "Trained model with documented performance", "status": "in progress", "note": "Waist-only models trained and scored on public recordings (see Results). Camera, insole and EEG rows need volunteer recordings."},
-    {"item": "Live demo steps", "status": "in progress", "note": "Scripted in this walkthrough (ordinary rise, unsteady rise, assist mode, e-stop). Not yet run on hardware."},
-    {"item": "Written proposal", "status": "done", "note": "The proposal this walkthrough follows."},
-    {"item": "Volunteer recordings (camera, EEG, near-falls)", "status": "TBD", "note": "Requires written consent and IRB approval first."}
+    {
+      "item": "Robot prototype with cushion launcher",
+      "status": "TBD",
+      "note": "Not built yet. The 3D scenes are SIMULATED, including the launcher, its bays and the cushion."
+    },
+    {
+      "item": "Trained model with documented performance",
+      "status": "in progress",
+      "note": "Waist-only models trained and scored on public recordings (see Results). The waist + camera row needs synchronized camera data (revision 2.1 cites UP-Fall; not fetched in this build). EEG and insoles stay candidates for a later comparison."
+    },
+    {
+      "item": "Fall-direction predictor",
+      "status": "in progress",
+      "note": "Forward / backward / lateral scored on public data (stage 9). Left vs right needs the team's own direction labels."
+    },
+    {
+      "item": "Team labels: onset, impact and direction of staged falls",
+      "status": "TBD",
+      "note": "Two team members mark each staged fall independently; these set the launcher's time budget."
+    },
+    {
+      "item": "Launcher bench tests (deployment time, coverage, dummy drop, landing-zone check)",
+      "status": "TBD",
+      "note": "No people near the launcher. The adult sponsor reviews the launcher and drop rig before any bench test."
+    },
+    {
+      "item": "Live demo steps",
+      "status": "in progress",
+      "note": "Scripted in this walkthrough: ordinary rise (quiet), unsteady rise (armed, no launch), simulated sideways fall (launch), assist mode, e-stop. Not yet run on hardware."
+    },
+    {
+      "item": "Written proposal",
+      "status": "done",
+      "note": "Revision 2.1 (cushion launch, fast trigger), which this walkthrough follows."
+    },
+    {
+      "item": "Studies with older adults",
+      "status": "TBD",
+      "note": "Future work: no human trials in this project. Any study begins only after the applicable review and participant consent."
+    }
   ],
   "roles": [
-    {"role": "[Name] - project lead", "placeholder": true},
-    {"role": "[Name] - sensing and hardware", "placeholder": true},
-    {"role": "[Name] - machine learning and evaluation", "placeholder": true},
-    {"role": "[Name] - ethics, consent and data", "placeholder": true}
+    {
+      "role": "[Name] - sensors and cue interface",
+      "placeholder": true
+    },
+    {
+      "role": "[Name] - event and direction labeling",
+      "placeholder": true
+    },
+    {
+      "role": "[Name] - models",
+      "placeholder": true
+    },
+    {
+      "role": "[Name] - launcher mechanics and bench tests",
+      "placeholder": true
+    },
+    {
+      "role": "[Name] - analysis",
+      "placeholder": true
+    }
   ],
   "challenges": [
     "No public dataset has camera, insoles, EEG and falls recorded together, so three of the five ablation rows stay TBD.",
-    "No public recording marks the first visible loss of balance, so true lead time stays TBD; only a proxy (cue vs impact marker) and a small UR Fall check exist.",
-    "The ordinary chair rise leans far forward: a lean-angle rule fires on it (see stage 10)."
+    "No public recording marks the first visible loss of balance, so true lead time and the launcher's onset-to-impact budget stay TBD; only proxies exist (cue vs impact marker; UR Fall's fixed 1 s transition window).",
+    "Public data does not record left vs right, so the side the launcher fires to needs the team's own labels.",
+    "The simulated fall shows how tight the launcher's time budget is (stage 10): whether a cushion is in place before impact depends on the deployment time, which is not measured yet. A late launch could also send the sled toward a person already on the floor; the design needs a rule for this.",
+    "The ordinary chair rise leans far forward: a lean-angle rule fires on it (see stage 11)."
   ]
 }

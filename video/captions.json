@@ -1,44 +1,224 @@
 {
   "notes": "Burned-in captions and the .srt files are both generated from this file by captions-lib.js. Placeholders {path|format} are filled from viewer/data at render time; never type data values here. style: title | stat | lower (default) | credits | close.",
   "hero": [
-    { "start": 0.6, "end": 8.5, "style": "title", "text": "Can a robot tell an ordinary rise from the start of a loss of balance, early enough to offer help?" },
-    { "start": 9.5, "end": 17.5, "style": "stat", "text": "{sources.stat.text}\nSource: {sources.stat.source}" },
-    { "start": 18.4, "end": 23.8, "text": "Four sensing streams. Every signal in this video is SIMULATED." },
-    { "start": 23.9, "end": 29.8, "text": "A waist IMU at {rates.imu} Hz, and a two-channel EEG headband (AF7, AF8) at {rates.eeg} Hz." },
-    { "start": 29.9, "end": 35.3, "text": "A depth camera on the robot tracks {ordinary.cam.names.length} body keypoints at {rates.cam} frames per second." },
-    { "start": 35.4, "end": 39.7, "text": "Pressure insoles are optional. Their {rates.insole} Hz rate is assumed." },
-    { "start": 40.4, "end": 45.6, "text": "Scenario 1: an ordinary rise from a chair, then a short walk with a rollator." },
-    { "start": 45.7, "end": 51.8, "text": "Forward lean peaks during the rise. A naive rule ({ordinary.risk.naive_rule}) would prompt at t = {ordinary.risk.naive_cue_s|s1}." },
-    { "start": 51.9, "end": 57.6, "text": "When the hips drop out of the camera's view, the gap is flagged on screen, not hidden." },
-    { "start": 57.7, "end": 65.6, "text": "The illustrative risk score stays below every threshold. The robot stays parked and silent." },
-    { "start": 66.4, "end": 71.9, "text": "Scenario 2: a slow rise, growing sideways sway, then a lean to the person's right." },
-    { "start": 72.0, "end": 75.9, "text": "Sway grows, and the illustrative risk score climbs through the thresholds." },
-    { "start": 76.0, "end": 82.4, "text": "At t = {unsteady.risk.cue_s|s1} the robot asks: “{unsteady.robot.prompt}”" },
-    { "start": 82.5, "end": 88.4, "text": "Assist mode stays on. The base stays parked and the support arm stays folded." },
-    { "start": 88.5, "end": 95.6, "text": "The person recovers and the score falls back. Nothing else is triggered." },
-    { "start": 96.4, "end": 103.4, "text": "One clock: the waist IMU trace, the marked onset ({unsteady.truth.onset_mark|s2}) and the robot's cue ({unsteady.risk.cue_s|s1})." },
-    { "start": 103.5, "end": 108.6, "text": "The cue came {unsteady.risk.timing} the mark, by {unsteady.risk.lead_s|s2}." },
-    { "start": 108.7, "end": 113.6, "text": "By construction: this shows how timing is scored, not that it works." },
-    { "start": 114.4, "end": 119.4, "text": "Safety by design. Raw video and EEG stay on the robot." },
-    { "start": 119.5, "end": 124.4, "text": "A physical emergency stop. The base stays parked, and assist mode is always shown." },
-    { "start": 124.5, "end": 129.4, "text": "Consent on the robot's own screen, and a control to delete my data." },
-    { "start": 129.5, "end": 133.4, "text": "A caregiver gets only the time and a check-in request. No video or EEG is sent." },
-    { "start": 133.5, "end": 137.6, "text": "The support arm is future work, tested separately with a weighted dummy." },
-    { "start": 138.4, "end": 143.4, "style": "title", "text": "Built to be checked before it is trusted." },
-    { "start": 143.6, "end": 149.8, "style": "credits", "text": "Sources and datasets: {sources.stat.source}; {datasets}." }
+    {
+      "start": 0.6,
+      "end": 8.5,
+      "text": "Can a robot tell an ordinary rise from the start of a fall early enough to help, and put a cushion where the person will land?",
+      "style": "title"
+    },
+    {
+      "start": 9.5,
+      "end": 16.6,
+      "text": "{sources.stat.text}\nSource: {sources.stat.source}",
+      "style": "stat"
+    },
+    {
+      "start": 17.4,
+      "end": 21.8,
+      "text": "Sensing streams. Every signal in this video is SIMULATED."
+    },
+    {
+      "start": 21.9,
+      "end": 26.2,
+      "text": "A waist IMU at {rates.imu} Hz, and a depth camera tracking {ordinary.cam.names.length} body keypoints at {rates.cam} frames per second."
+    },
+    {
+      "start": 26.3,
+      "end": 32.6,
+      "text": "An EEG headband (AF7, AF8, {rates.eeg} Hz) and pressure insoles ({rates.insole} Hz, assumed) are candidates for a later comparison."
+    },
+    {
+      "start": 33.4,
+      "end": 38.2,
+      "text": "Scenario 1: an ordinary rise from a chair, then three short steps with a rollator."
+    },
+    {
+      "start": 38.3,
+      "end": 43.8,
+      "text": "Forward lean peaks during the rise. A naive rule ({ordinary.risk.naive_rule}) would prompt at t = {ordinary.risk.naive_cue_s|s1}."
+    },
+    {
+      "start": 43.9,
+      "end": 47.4,
+      "text": "The robot is parked in front of the chair. The risk score stays low and the launcher stays disarmed."
+    },
+    {
+      "start": 47.5,
+      "end": 50.6,
+      "text": "When the hips drop out of the camera's view, the gap is flagged on screen, not hidden."
+    },
+    {
+      "start": 51.4,
+      "end": 56.2,
+      "text": "Scenario 2: a slow rise, growing sideways sway, then a lean to the person's right."
+    },
+    {
+      "start": 56.3,
+      "end": 60.8,
+      "text": "Sway grows, and the illustrative risk score climbs through the thresholds."
+    },
+    {
+      "start": 61.0,
+      "end": 66.0,
+      "text": "At t = {unsteady.risk.cue_s|s1} the robot asks: “{unsteady.robot.prompt}” and arms the launcher on the {unsteadyLaunch.armedSide}."
+    },
+    {
+      "start": 66.1,
+      "end": 72.6,
+      "text": "The person recovers: {unsteadyLaunch.outcome}. The base stays parked."
+    },
+    {
+      "start": 73.4,
+      "end": 78.2,
+      "text": "Scenario 3: the same slow rise, but this time the body keeps rotating to the right."
+    },
+    {
+      "start": 78.4,
+      "end": 83.6,
+      "text": "At t = {fall.risk.cue_s|s1} the robot asks, and arms the launcher on the {launch.armedSide}."
+    },
+    {
+      "start": 83.7,
+      "end": 88.5,
+      "text": "Fast trigger at t = {launch.trigger|s2}: roll rate above {launch.thr} deg/s for {launch.hold} s, camera lean above {launch.cam} deg, landing zone clear."
+    },
+    {
+      "start": 88.6,
+      "end": 93.2,
+      "text": "Slow motion. The sled slides the cushion along the floor toward the {launch.side} landing zone. Impact mark: t = {launch.impact|s2}."
+    },
+    {
+      "start": 93.4,
+      "end": 102.6,
+      "text": "Cushion in place at t = {launch.inPlace|s2}, {launch.gap|s2} {launch.relation} the impact mark, using a PLACEHOLDER deployment time of {launch.deploy|s2}."
+    },
+    {
+      "start": 103.4,
+      "end": 108.6,
+      "text": "One clock: cue {fall.risk.cue_s|s1}, onset mark {fall.truth.onset_mark|s2}, fast trigger {launch.trigger|s2}, impact mark {launch.impact|s2}. All by construction."
+    },
+    {
+      "start": 108.7,
+      "end": 113.6,
+      "text": "From trigger to impact there are {launch.budget|s2}. Latch and deployment must fit inside that, and neither is measured yet."
+    },
+    {
+      "start": 113.7,
+      "end": 118.6,
+      "text": "On real waist data (SisFall), the cue came after the automatic impact marker in {real.after} of {real.n} detected falls."
+    },
+    {
+      "start": 119.4,
+      "end": 123.4,
+      "text": "Safety by design. Raw video and EEG stay on the robot."
+    },
+    {
+      "start": 123.5,
+      "end": 127.4,
+      "text": "The e-stop and the assist-mode switch cut power to the launcher latch in hardware. The base stays parked."
+    },
+    {
+      "start": 127.5,
+      "end": 131.4,
+      "text": "Sealed, low-pressure cushions on a floor-level spring sled. No gas inflators; tests use a weighted dummy."
+    },
+    {
+      "start": 131.5,
+      "end": 135.4,
+      "text": "After the detected fall, a caregiver gets only the time and a check-in request. No video or EEG is sent."
+    },
+    {
+      "start": 135.5,
+      "end": 138.6,
+      "text": "The support arm stays folded: it is future work."
+    },
+    {
+      "start": 139.4,
+      "end": 144.4,
+      "text": "Built to be checked before it is trusted.",
+      "style": "title"
+    },
+    {
+      "start": 144.6,
+      "end": 149.8,
+      "text": "Sources and datasets: {sources.stat.source}; {datasets}.",
+      "style": "credits"
+    }
   ],
   "60": [
-    { "start": 0.3, "end": 4.8, "style": "title", "text": "Can a robot tell an ordinary rise from the start of a loss of balance, early enough to offer help?" },
-    { "start": 5.3, "end": 9.8, "style": "stat", "text": "{sources.stat.text}\nSource: {sources.stat.source}" },
-    { "start": 10.3, "end": 14.9, "text": "Simulated sensing: a waist IMU ({rates.imu} Hz) and an AF7/AF8 EEG headband ({rates.eeg} Hz)." },
-    { "start": 15.0, "end": 19.7, "text": "A depth camera ({ordinary.cam.names.length} keypoints, {rates.cam} fps); insoles optional ({rates.insole} Hz, assumed)." },
-    { "start": 20.3, "end": 25.9, "text": "An ordinary rise: a naive lean rule would prompt at t = {ordinary.risk.naive_cue_s|s1}." },
-    { "start": 26.0, "end": 31.7, "text": "The illustrative risk stays below every threshold. The robot does nothing." },
-    { "start": 32.3, "end": 36.9, "text": "An unsteady rise: sway grows and the risk score climbs." },
-    { "start": 37.0, "end": 41.4, "text": "At t = {unsteady.risk.cue_s|s1} the robot asks: “{unsteady.robot.prompt}”" },
-    { "start": 41.5, "end": 44.7, "text": "Assist mode on. Base parked, arm folded." },
-    { "start": 45.3, "end": 50.7, "text": "Cue {unsteady.risk.timing} the marked onset by {unsteady.risk.lead_s|s2}: scored by construction, not evidence it works." },
-    { "start": 51.3, "end": 55.7, "text": "Raw video and EEG stay on the robot. A caregiver gets only the time and a check-in request." },
-    { "start": 56.1, "end": 59.9, "style": "close", "text": "Built to be checked before it is trusted.\nSources and datasets: {sources.stat.source}; {datasets}." }
+    {
+      "start": 0.3,
+      "end": 4.3,
+      "text": "Can a robot tell an ordinary rise from the start of a fall early enough to help, and put a cushion where the person will land?",
+      "style": "title"
+    },
+    {
+      "start": 4.8,
+      "end": 8.3,
+      "text": "{sources.stat.text}\nSource: {sources.stat.source}",
+      "style": "stat"
+    },
+    {
+      "start": 8.8,
+      "end": 13.3,
+      "text": "Simulated sensing: a waist IMU ({rates.imu} Hz) and a depth camera ({ordinary.cam.names.length} keypoints, {rates.cam} fps)."
+    },
+    {
+      "start": 13.8,
+      "end": 17.3,
+      "text": "An ordinary rise: a naive lean rule would prompt at t = {ordinary.risk.naive_cue_s|s1}."
+    },
+    {
+      "start": 17.4,
+      "end": 20.8,
+      "text": "The risk score stays low. The launcher stays disarmed."
+    },
+    {
+      "start": 21.3,
+      "end": 24.9,
+      "text": "An unsteady rise: at t = {unsteady.risk.cue_s|s1} the robot asks and arms the launcher."
+    },
+    {
+      "start": 25.0,
+      "end": 28.8,
+      "text": "The person recovers: {unsteadyLaunch.outcome}."
+    },
+    {
+      "start": 29.3,
+      "end": 33.4,
+      "text": "A simulated sideways fall: the launcher is armed at t = {launch.armed|s1}."
+    },
+    {
+      "start": 33.5,
+      "end": 38.4,
+      "text": "Fast trigger at t = {launch.trigger|s2}; the cushion slides along the floor to the {launch.side}. Impact mark: t = {launch.impact|s2}."
+    },
+    {
+      "start": 38.5,
+      "end": 43.8,
+      "text": "Cushion in place {launch.gap|s2} {launch.relation} the impact mark, with a PLACEHOLDER deployment time."
+    },
+    {
+      "start": 44.3,
+      "end": 47.0,
+      "text": "Trigger to impact: {launch.budget|s2}. Deployment time is not measured yet."
+    },
+    {
+      "start": 47.1,
+      "end": 49.8,
+      "text": "Real waist data (SisFall): cue after the automatic impact marker in {real.after} of {real.n} falls."
+    },
+    {
+      "start": 50.3,
+      "end": 55.7,
+      "text": "Interlocks cut latch power. A caregiver gets only the time and a check-in request; no video or EEG is sent."
+    },
+    {
+      "start": 56.1,
+      "end": 59.9,
+      "text": "Built to be checked before it is trusted.\nSources and datasets: {sources.stat.source}; {datasets}.",
+      "style": "close"
+    }
   ]
 }

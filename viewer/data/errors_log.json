@@ -42,6 +42,27 @@
    "observed": "A 78 MB upload was cut off by the remote host after 51 MB.",
    "cause": "Long single transfers over the two-hop login are fragile.",
    "change": "Archives are split into 8 MB parts, uploaded one by one, reassembled and checked against SHA-256 sums."
+  },
+  {
+   "id": "launcher-path-geometry",
+   "where": "simulator, first run of the revision 2.1 launcher checks",
+   "observed": "Two clearance checks failed: the cushion's swept path touched the person's feet and the rollator (gap 0.0 m).",
+   "cause": "The first check covered every frame, including the ordinary walk toward the robot, and the cushion unfolded from the moment it left the bay. The proposal's fixed-clearance requirement is about the person at the chair; anything that moves into the path is what the landing-zone check is for.",
+   "change": "The cushion now stays folded for the first half of its travel. Fixed clearance is checked against the chair, the feet while at the chair, the parked rollator and the robot body. A simulated landing-zone check (camera keypoints at floor level and the rollator inside the sled path) now gates every launch; it blocks both paths while the person walks toward the robot, and a blocked zone stops the launch in the simulated fall."
+  },
+  {
+   "id": "robot-placement-walk",
+   "where": "switching the scene to revision 2.1",
+   "observed": "Revision 2.1 parks the robot in front of the chair. The ordinary scenario's 8.5 s rollator walk went straight ahead for about 6 m and would have walked through it.",
+   "cause": "The revision 1 scene had the robot off to the side, so a long forward walk was never in its way.",
+   "change": "The robot now stands 2.8 m in front of the chair, beyond a forward fall of a 1.65 m person, and the simulated walk is three short steps with a rollator. Gait features now come from those three steps."
+  },
+  {
+   "id": "video-caption-encoding",
+   "where": "video storyboard, while rewriting it for revision 2.1",
+   "observed": "A safety-scene callout title read 'Consent Â· Delete my data' in the storyboard file.",
+   "cause": "A middle dot had been encoded twice (UTF-8 read as Latin-1) when the storyboard was first written.",
+   "change": "The storyboard was rewritten as UTF-8 and the callout replaced; the re-rendered videos no longer contain it."
   }
  ]
 }
