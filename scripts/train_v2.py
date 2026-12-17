@@ -175,18 +175,40 @@ def evaluate_triggers(series, thr, hold, kinds, markers, trials, hop, cfg):
 
 
 def tune_trigger(series, hold, kinds, markers, trials, hop, cfg, target, run, tag):
-    """Lowest threshold whose false triggers per hour (non-test, out of fold) stay at or below target."""
+    """Lowest threshold whose false triggers per hour (non-test, out of fold) stay at or below target.
+
+    A coarse grid (top decile of everyday-activity scores) is refined wherever the false-trigger
+    rate crosses the target: every distinct everyday score between the two neighbouring grid
+    points is tried (up to 400), twice. (Run 109766 used the coarse grid only, which skipped
+    the whole region where the target is met; see errors_log.json.)"""
     ords = np.concatenate([s for k, (t, s) in series.items() if kinds[k] == "ordinary"])
-    cands = np.unique(np.quantile(ords, np.linspace(0.9, 1.0, 300)))
-    cands = np.append(cands, ords.max() * 1.0001 + 1e-9)
-    curve = []
-    for c in cands:
-        r, _ = evaluate_triggers(series, c, hold, kinds, markers, trials, hop, cfg)
-        curve.append(dict(thr=float(c), fa_per_h=r["false_triggers_per_hour"], pre_impact=r["pre_impact_fraction"],
-                          lead_median=r["lead_s"]["median"]))
+    top = np.unique(ords)
+    memo = {}
+
+    def ev(c):
+        c = float(c)
+        if c not in memo:
+            r, _ = evaluate_triggers(series, c, hold, kinds, markers, trials, hop, cfg)
+            memo[c] = dict(thr=c, fa_per_h=r["false_triggers_per_hour"], pre_impact=r["pre_impact_fraction"],
+                           lead_median=r["lead_s"]["median"])
+        return memo[c]
+
+    for c in np.unique(np.quantile(ords, np.linspace(0.9, 1.0, 300))):
+        ev(c)
+    ev(ords.max() * 1.0001 + 1e-9)
+    for _ in range(2):
+        cs = sorted(memo)
+        for a, b in zip(cs, cs[1:]):
+            if memo[a]["fa_per_h"] > target >= memo[b]["fa_per_h"]:
+                between = top[(top > a) & (top < b)]
+                if len(between) > 400:
+                    between = between[np.linspace(0, len(between) - 1, 400).astype(int)]
+                for c in between:
+                    ev(c)
+    curve = [memo[c] for c in sorted(memo)]
     ok = [p["thr"] for p in curve if p["fa_per_h"] is not None and p["fa_per_h"] <= target]
-    thr = float(min(ok)) if ok else float(cands[-1])
-    run.log(event="trigger_threshold", model=tag, thr=thr, target=target)
+    thr = float(min(ok)) if ok else float(max(memo))
+    run.log(event="trigger_threshold", model=tag, thr=thr, target=target, candidates=len(curve))
     return thr, curve
 
 
