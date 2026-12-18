@@ -275,3 +275,16 @@ Pre-registered in `config/train_v5.json` before any fit (commit a7c75ff). Result
 - **Trade-off:** trained on the last 0.6 s, D is worse one second before impact (57%), when no trigger fires.
 - **Environment:** the network ran CPU-only in the cluster's second Python environment (PyTorch); everything
   else in the project environment.
+
+## 12. Revision 3 videos (rendered on a cloud VM)
+
+Both cuts were rebuilt for revision 3 (`video/storyboard.json`, `video/captions.json`, `video/video.js`, the math layer
+`video/math-panels.js` with the formula manifest `docs/video_math.json`) and rendered on a throwaway Compute Engine VM
+(`scripts/gcp/`: Debian 12, Chrome with SwiftShader, 4 parallel workers, 42 chunks of 150 frames, joined without
+re-encoding). The VM ran with no service account, a 3 h stop limit, and was deleted after the files were copied back.
+The first attempt failed at setup (Debian already has a `render` group; the render user is now `ssrender`).
+- `hero_2m30.mp4`: 1920x1080, 30 fps, 4500 frames, 150.000 s; `cut_60s.mp4`: 1920x1080, 30 fps, 1800 frames, 60.000 s
+  (ffprobe on the VM and again locally). Text uses the vendored font on every machine; check stills rendered on the VM
+  matched the local ones.
+- The revision 2.1 renders are kept locally as `video/out/rev21_*`; neither set is committed (`video/out/` is ignored).
+- Published with the viewer at https://steady-step-sim.netlify.app (stage 14).
