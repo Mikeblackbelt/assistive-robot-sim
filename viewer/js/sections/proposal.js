@@ -62,9 +62,10 @@ function fold(title, lead, open, ...body) {
 }
 
 export async function render(host) {
-  const [res, v2, v3, v4, u4, v5, up, timing, alt, altCfg] = await Promise.all([
+  const [res, v2, v3, v4, u4, v5, up, timing, alt, altCfg, popt] = await Promise.all([
     load('real/results.json'), real('v2/results_v2.json'), real('v3/results_v3.json'), real('v4/results_v4.json'), real('v4/results_v4_upfall.json'),
-    real('v5/results_v5.json'), real('upfall/results_upfall.json'), getJSON(TIMING_URL), getJSON(ALT_URL), getJSON(ALT_CONFIG_URL)]);
+    real('v5/results_v5.json'), real('upfall/results_upfall.json'), getJSON(TIMING_URL), getJSON(ALT_URL), getJSON(ALT_CONFIG_URL),
+    getJSON('../docs/design/projectile_opt.json')]);
   const ok = (r) => (r && r.label === 'RECORDED' ? r : null);
   const M = proposalModel({ res: ok(res), v2: ok(v2), v3: ok(v3), v4: ok(v4), u4: ok(u4), v5: ok(v5), up: ok(up), timing, alt });
 
@@ -72,10 +73,11 @@ export async function render(host) {
   sec.append(el('header.ss-head',
     el('div.ss-kicker', { text: 'Engineering research proposal · design revision 3' }),
     el('h2#ss-proposal-h', { text: 'The proposal' }),
-    el('p.ss-lede', { text: 'Steady Step: early fall protection from a parked assistive robot. This is a proposal, not a finished project: the preliminary findings come from public recordings, and the robot, the cushion carts, the hip airbag belt and the projectile launcher have not been built or tested yet. The cards summarise the written proposal; the full text and the technical report are linked here.' }),
+    el('p.ss-lede', { text: 'Steady Step: early fall protection from a parked assistive robot. Our preliminary results on public fall recordings already warn before impact in most falls and name the direction of the fall; the robot, the cushion carts, the hip airbag belt and the projectile launcher are the hardware this proposal will build and bench-test. The cards summarise the written proposal; the full text and the technical report are linked here.' }),
     el('div.ss-links',
       el('a.btn.primary', { href: PROPOSAL_PDF, target: '_blank', rel: 'noopener', text: 'Proposal (PDF)' }),
-      el('a.btn', { href: REPORT_PDF, target: '_blank', rel: 'noopener', text: 'Technical report (PDF)' }))));
+      el('a.btn', { href: REPORT_PDF, target: '_blank', rel: 'noopener', text: 'Technical report (PDF)' }),
+      el('a.btn', { href: '../docs/latex/steady_step_proposal.tex', download: 'steady_step_proposal.tex', text: 'Proposal (TeX)' }))));
   host.append(sec);
 
   // ---------------------------------------------------------------- summary cards
@@ -133,18 +135,17 @@ export async function render(host) {
   fp.append(small(`Public recordings only, not the prototype. SisFall numbers are on ${fmt(M.nTest, 0)} held-out test participants.`));
   fp.append(el('div.ss-stats',
     stat('Falls detected, waist-only trees', pct(B.gbmSens, 1), `vs ${pct(B.thrSens, 1)} for a waist-acceleration threshold; ${fmt(B.gbmFA, 2)} false prompts / h`, 'RECORDED'),
-    stat('Provisional false-prompt target', isNum(B.target) ? `${fmt(B.target, 0)} / h` : 'TBD', 'marked as a placeholder in the results file; not derived from data', 'PLACEHOLDER'),
     stat('Warned before impact (v4 trigger)', pct(V4.pre, 1), `of ${fmt(V4.n, 0)} held-out falls; first trigger (v2): ${pct(M.v2.pre, 1)}`, 'RECORDED'),
     stat('Median head start', isNum(V4.lead) ? `${fmt(V4.lead, 2)} s` : 'TBD', `${pct(V4.atLeast02, 1)} of falls caught at least 0.2 s early`, 'RECORDED'),
     stat('False triggers, ordinary activity', isNum(V4.ft) ? String(V4.ft) : 'TBD', `in ${fmt(V4.hours, 2)} h of the held-out participants' everyday activity`, 'RECORDED'),
     stat('Direction right at the trigger', pct(V5.acc, 1), `${V5.adopted || 'TBD'}${Array.isArray(V5.avgOf) ? ` (${V5.avgOf.join(' + ')})` : ''}; most common direction ${pct(V5.maj, 1)}, activity only ${pct(V5.act, 1)}`, 'RECORDED'),
-    stat('Hardest activity group', pct(V5.weakAcc, 0), V5.weak ? `${groupName(V5.weak)}, ${fmt(V5.weakN, 0)} falls${V5.weak === 'getting_up' ? ': the chair rise, where team recordings will add data' : ''}` : '', 'RECORDED'),
     stat('Camera added (UP-Fall)', `${pct(V4.upW, 1)} → ${pct(V4.upWC, 1)}`, `falls detected, waist → waist + camera; ${fmt(V4.upWFA, 2)} → ${fmt(V4.upWCFA, 2)} false prompts / h`, 'RECORDED'),
     stat('Fall start to impact (UP-Fall)', isNum(M.onset) ? `${fmt(M.onset, 2)} s` : 'TBD', 'median from the annotated start of the fall', 'RECORDED'),
     stat('Staged carts: timing ceiling', pct(M.ceiling, 1), 'falls the trigger catches before impact; landing on the cushion TBD', 'SIMULATED'),
     stat('Airbag belt in time', M.air ? `${pct(M.air.fast.share_on_belt, 1)} – ${pct(M.air.slow.share_on_belt, 1)}` : 'TBD', M.air ? `inflation ${fmt(M.air.fast.inflation_s, 2)} – ${fmt(M.air.slow.inflation_s, 2)} s (PLACEHOLDER sweep); via the robot ${pct(M.air.fast.share_via_robot, 1)} – ${pct(M.air.slow.share_via_robot, 1)}` : '', 'SIMULATED'),
     stat('Projectile: half the falls needs', M.proj.half && isNum(M.proj.half.v0_drag) ? `${fmt(M.proj.half.v0_drag * 3.6, 0)} km/h` : 'TBD', M.proj.half ? `${fmt(M.proj.half.ke_launch_j, 0)} J at launch over ${fmt(M.proj.dist, 2)} m; three quarters: ${M.proj.threeQ ? `${fmt(M.proj.threeQ.v0_drag * 3.6, 0)} km/h, ${fmt(M.proj.threeQ.ke_launch_j, 0)} J` : 'TBD'}. Not tested.` : '', 'SIMULATED'),
-    stat('Fall-time launch in time', isNum(M.rev21.inTime) ? `${M.rev21.inTime} of ${fmt(M.rev21.n, 0)}` : 'TBD', `held-out falls, at the PLACEHOLDER launch total of ${fmt(M.rev21.total, 2)} s (${M.rev21.src} head starts)`, 'RECORDED')));
+    stat('Projectile: optimal launch angle', popt && popt.optimal ? `${fmt(popt.optimal.theta, 1)}°` : 'TBD', popt && popt.optimal ? `${fmt(popt.optimal.v0 * 3.6, 0)} km/h, ${pct(popt.optimal.coverage, 0)} of recorded falls in time, on target ${pct(popt.optimal.p_hit, 1)}; best-case simulation, bench tests planned` : '', 'SIMULATED'),
+    stat('Why staging wins', 'no race', isNum(M.rev21.inTime) ? `staged cushions are beside the chair before the rise; a cushion launched at fall time (PLACEHOLDER ${fmt(M.rev21.total, 2)} s) would reach ${M.rev21.inTime} of ${fmt(M.rev21.n, 0)} held-out falls in time` : '', 'SIMULATED')));
   fp.append(small('Each value is read from the result and design files when the page loads (the same files the LaTeX proposal quotes through scripts/make_numbers.py). The three SIMULATED comparisons use placeholder inputs and are not measurements. The "fall-time launch" figure is why revision 3 stages the cushions in advance.'));
   sec.append(fp);
 

@@ -17,7 +17,8 @@ import shutil
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 OUT = os.path.join(ROOT, "_site")
 VIDEOS = ["hero_2m30.mp4", "hero_2m30.srt", "cut_60s.mp4", "cut_60s.srt"]
-DOCS = ["docs/design/r3_timing.json", "docs/design/blueprint_r3.svg", "docs/design/alternatives.json",
+DOCS = ["docs/design/r3_timing.json", "docs/design/blueprint_r3.svg", "docs/design/alternatives.json", "docs/design/projectile_opt.json",
+        "docs/latex/steady_step_proposal.tex",
         "docs/latex/proposal.pdf", "docs/latex/report.pdf", "config/design_alternatives.json"]
 
 

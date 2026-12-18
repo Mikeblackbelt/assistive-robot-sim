@@ -25,7 +25,9 @@
 //
 // API: load, setTime, setView, setXray, resize, render, getState, dispose, setViewBlend, setOrbit,
 // setExplode, setInset, setHud, getAnchors, getInsetRect, renderer, views, levelNames (unchanged),
-// plus setDesign('rev3' | 'rev21') and getDesign().
+// plus setDesign('rev3' | 'rev21') and getDesign(), and setProtection(plan) / getProtection(): in rev3
+// the default stays the staged carts; a plan from viewer/js/live/protection.js with mode 'airbag' or
+// 'projectile' draws that PROPOSAL (not built or tested) instead of the carts (see "PROPOSALS" below).
 // Views: wide, closeup, xray, explode, safety, launcher (kept; in rev3 it frames the same area) and
 // staging (rev3: high oblique over both side lanes, both carts, the robot and the chair).
 // Anchors (getAnchors): as before, plus cartL / cartR (cart tops) and cushionL / cushionR (cushion
@@ -793,7 +795,8 @@ function drawDisplay(canvas, st, colorHex) {
   g.fillText(st.assistMode ? 'ASSIST MODE: ON' : 'ASSIST MODE: OFF', W - 24, 30);
   g.textAlign = 'left';
   // revision 3: cushion-cart status (absent for rev21 and for the future-arm inset robot)
-  const cm = st.design === 'rev3' && st.staging ? stagingMessage(st) : null;
+  // (proposal modes set by setProtection: their own status line instead of the carts')
+  const cm = st.protection && st.protection.message ? st.protection.message : st.design === 'rev3' && st.staging ? stagingMessage(st) : null;
   const cushionText = cm && cm.display;
   if (st.prompt) {
     g.fillStyle = '#ffffff'; g.font = '600 50px "SS Sans", Bahnschrift, "Segoe UI", sans-serif';
@@ -1133,6 +1136,170 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true, des
     CART[side] = c;
   }
 
+  // PROPOSALS shown only after setProtection(plan) with plan.mode 'airbag' or 'projectile' (viewer/js/live/
+  // protection.js); neither has been built or tested. Without setProtection the scene is unchanged (carts).
+  //   airbag: the worn belt (the existing waist belt, drawn thicker) with two hip airbags that grow from
+  //     folded pouches to inflated bags between plan.airbag.startS and fullS (ILLUSTRATIVE shape and sizes);
+  //   projectile: a compact launcher at the plan's launch point (robot front corner), the folded cushion
+  //     flying along the plan's best-case path (sampled in time), a faint arc of that path, and the cushion
+  //     landing flat and opening to the full size at the landing point (the simulated pelvis landing point).
+  const PR = { plan: null, mode: 'carts', key: '', proj: null, bag: 0 };
+  const protGroup = new THREE.Group();
+  protGroup.name = 'protection-proposals';
+  root.add(protGroup);
+  const bagMat = new THREE.MeshStandardMaterial({ color: 0xf1ece2, roughness: 0.78, metalness: 0, emissive: C.amber, emissiveIntensity: 0, transparent: true, opacity: 0.94 });
+  const bagBeltMat = new THREE.MeshStandardMaterial({ color: 0x3a4658, roughness: 0.55, metalness: 0.25, emissive: C.cyan, emissiveIntensity: 0.12 });
+  const bagGeo = new THREE.SphereGeometry(1, 28, 18);
+  disposables.push(bagGeo);
+  const bags = [0, 1].map(() => { const m = new THREE.Mesh(bagGeo, bagMat); m.matrixAutoUpdate = false; m.castShadow = true; m.renderOrder = 6; m.visible = false; root.add(m); return m; });
+  const projGroup = new THREE.Group();
+  protGroup.add(projGroup);
+  const lPed = new THREE.Mesh(unitBox, housingMat); lPed.castShadow = true; lPed.receiveShadow = true; projGroup.add(lPed);
+  const barrelGeo = new THREE.CylinderGeometry(0.075, 0.085, 1, 24);
+  disposables.push(barrelGeo);
+  const lBarrel = new THREE.Mesh(barrelGeo, housingMat); lBarrel.castShadow = true; projGroup.add(lBarrel);
+  const lMuzzleMat = new THREE.MeshBasicMaterial({ color: C.bayOff, toneMapped: false });
+  const lMuzzle = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.012, 8, 28), lMuzzleMat); projGroup.add(lMuzzle);
+  const projTop = new THREE.CanvasTexture(quiltImg); projTop.wrapS = projTop.wrapT = THREE.RepeatWrapping; projTop.colorSpace = THREE.SRGBColorSpace;
+  const projSide = new THREE.CanvasTexture(seamImg); projSide.wrapS = projSide.wrapT = THREE.RepeatWrapping; projSide.colorSpace = THREE.SRGBColorSpace;
+  disposables.push(projTop, projSide);
+  const projMats = [projTop, projSide].map((map) => new THREE.MeshStandardMaterial({ map, color: 0xffffff, roughness: 0.92, metalness: 0, emissive: 0x6a2a12, emissiveIntensity: 0.45 }));
+  const projCushion = new THREE.Mesh(cushionGeo, projMats); projCushion.castShadow = true; projCushion.receiveShadow = true; projCushion.renderOrder = 4; projGroup.add(projCushion);
+  const projShadow = blob(1, 1); projShadow.visible = false;
+  const arcMat = new THREE.LineDashedMaterial({ color: C.amber, dashSize: 0.06, gapSize: 0.04, transparent: true, opacity: 0, depthWrite: false });
+  const arcGeo = new THREE.BufferGeometry();
+  arcGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0], 3));
+  disposables.push(arcGeo);
+  const arc = new THREE.Line(arcGeo, arcMat); arc.frustumCulled = false; arc.renderOrder = 7; projGroup.add(arc);
+  const landMat = new THREE.MeshBasicMaterial({ color: C.amber, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
+  const landEdges = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(unitPlane, landMat); m.renderOrder = 2; projGroup.add(m); return m; });
+  protGroup.visible = false;
+
+  // one compact launcher: pedestal under the launch point, barrel along the launch direction (muzzle at the
+  // launch point and height); sizes ILLUSTRATIVE. Rebuilt only when the plan changes.
+  function placeProjectile(plan) {
+    const P = plan && plan.projectile;
+    const ok = !!(P && Array.isArray(P.launchXY) && Number.isFinite(P.h0));
+    projGroup.visible = ok;
+    if (!ok) return;
+    // without a path (no trigger) the barrel points level toward the chair (-x), loaded
+    const [lx, ly] = P.launchXY, h0 = P.h0, [ux, uy] = P.path ? P.dir : [-1, 0];
+    const el = THREE.MathUtils.degToRad(P.path ? P.angleDeg : 0);
+    const dir = V3(ux * Math.cos(el), uy * Math.cos(el), Math.sin(el));
+    const muzzle = V3(lx, ly, h0), back = muzzle.clone().addScaledVector(dir, -0.42);
+    placeLimb(lBarrel, back, muzzle);
+    lMuzzle.position.copy(muzzle);
+    lMuzzle.quaternion.setFromUnitVectors(V3(0, 0, 1), dir);
+    const px = (back.x + muzzle.x) / 2, py = (back.y + muzzle.y) / 2;
+    setBox(lPed, px - 0.11, px + 0.11, py - 0.11, py + 0.11, 0, Math.max(0.05, Math.min(back.z, muzzle.z) - 0.06));
+    PR.muzzle = muzzle;
+    landEdges.forEach((m) => { m.visible = !!P.path; });
+    if (!P.path) return;
+    const n = P.path.t.length, pts = [];
+    for (let i = 0; i < n; i++) pts.push(P.path.x[i], P.path.y[i], Math.max(0.01, P.path.z[i]));
+    arc.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    arc.computeLineDistances();
+    const g = LG.geo, [tx, ty] = P.targetXY, w = 0.022, z = 0.004;
+    landEdges[0].position.set(tx, ty - g.full.y / 2, z); landEdges[0].scale.set(g.full.x + w, w, 1);
+    landEdges[1].position.set(tx, ty + g.full.y / 2, z); landEdges[1].scale.set(g.full.x + w, w, 1);
+    landEdges[2].position.set(tx - g.full.x / 2, ty, z); landEdges[2].scale.set(w, g.full.y - w, 1);
+    landEdges[3].position.set(tx + g.full.x / 2, ty, z); landEdges[3].scale.set(w, g.full.y - w, 1);
+  }
+  // projectile state at scene time t (same rule as protection.js projectileAt; kept here so this module
+  // needs no import): loaded before launch, along the sampled path in flight, then flat at the target
+  function projAt(plan, t) {
+    const P = plan.projectile, p = P.path, n = p.t.length;
+    if (t < P.launchS) return { phase: 'loaded', x: p.x[0], y: p.y[0], z: p.z[0], settle: 0 };
+    const tau = t - P.launchS;
+    if (tau >= P.flightS) {
+      const settle = P.settleS > 0 ? clamp01((t - P.landS) / P.settleS) : 1;
+      return { phase: settle >= 1 ? 'settled' : 'landed', x: p.x[n - 1], y: p.y[n - 1], z: 0, settle };
+    }
+    let lo = 0, hi = n - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (p.t[m] <= tau) lo = m; else hi = m; }
+    const a = p.t[hi] > p.t[lo] ? (tau - p.t[lo]) / (p.t[hi] - p.t[lo]) : 0;
+    const L = (arr) => arr[lo] + (arr[hi] - arr[lo]) * a;
+    return { phase: 'flight', x: L(p.x), y: L(p.y), z: L(p.z), settle: 0 };
+  }
+  const deployed = (plan) => !!(plan && plan.status === 'ok');
+  // Text for the robot display / HUD in the proposal modes (pure in plan and t)
+  function protectionMessage(plan, t) {
+    const late = plan && plan.inTime === false ? ' (setting needs to be faster)' : '';
+    if (PR.mode === 'airbag') {
+      if (plan && plan.status === 'assist-off') return { display: 'Airbag belt disarmed', hud: 'AIRBAG BELT (proposed): disarmed, assist mode off', col: '#9fb2c8' };
+      if (!deployed(plan) || t < plan.airbag.startS) return { display: 'Airbag belt armed', hud: 'AIRBAG BELT (proposed): armed' + (deployed(plan) ? '' : ', no trigger'), col: '#38d6ff' };
+      if (t < plan.airbag.fullS) return { display: 'Airbag inflating', hud: 'AIRBAG BELT (proposed): inflating', col: '#ffb547' };
+      return { display: 'Airbags inflated', hud: 'AIRBAG BELT (proposed): inflated' + late, col: plan.inTime === false ? '#ff8a6e' : '#38d6ff' };
+    }
+    if (PR.mode === 'projectile') {
+      if (plan && plan.status === 'assist-off') return { display: 'Launcher disarmed', hud: 'PROJECTILE (proposed): disarmed, assist mode off', col: '#9fb2c8' };
+      if (!deployed(plan) || t < plan.projectile.launchS) return { display: 'Launcher loaded', hud: 'PROJECTILE (proposed): loaded' + (deployed(plan) ? '' : ', no trigger'), col: '#9fb2c8' };
+      const ph = projAt(plan, t).phase;
+      if (ph === 'flight') return { display: 'Cushion launched', hud: 'PROJECTILE (proposed): cushion in flight', col: '#ff8a6e' };
+      if (ph === 'landed') return { display: 'Cushion landed', hud: 'PROJECTILE (proposed): cushion landed, settling', col: '#ffb547' };
+      return { display: 'Cushion in place', hud: 'PROJECTILE (proposed): cushion in place' + late, col: plan.inTime === false ? '#ff8a6e' : '#38d6ff' };
+    }
+    return null;
+  }
+  // projectile cushion pose and launcher light at t; returns the cushion state (or null)
+  function updateProjectile(t) {
+    const plan = PR.plan;
+    if (PR.mode !== 'projectile' || !projGroup.visible) { projShadow.visible = false; return null; }
+    const P = plan.projectile, g = LG.geo, on = deployed(plan) && !!P.path;
+    const s = on ? projAt(plan, t) : { phase: 'loaded', x: P.launchXY[0], y: P.launchXY[1], z: P.h0, settle: 0 };
+    const f = s.phase === 'settled' ? 1 : s.phase === 'landed' ? easeInOut(s.settle) : 0;
+    const sx = lerp(g.folded.x, g.full.x, f), sy = lerp(g.folded.y, g.full.y, f), h = lerp(g.foldedH, g.thick, f);
+    // the path is the cushion's centre; keep the box above the floor (z = centre - h / 2)
+    const zc = s.phase === 'loaded' ? s.z + 0.02 : Math.max(s.z, h / 2);
+    projCushion.position.set(s.x, s.y, zc - h / 2);
+    projCushion.scale.set(sx, sy, h);
+    projMats[0].map.repeat.set(sx / 0.25, sy / 0.25);
+    projMats[1].map.repeat.set(1, lerp(3, 1, f));
+    projShadow.visible = s.phase !== 'loaded';
+    projShadow.position.set(s.x, s.y, 0.002);
+    const lift = clamp01(1 - s.z / 1.2);
+    projShadow.scale.set(sx + 0.25, sy + 0.25, 1);
+    projShadow.material.opacity = 0.75 * lift;
+    // a cushion that settles after the impact mark still lands, but it is drawn faded from the impact mark on:
+    // it did not catch the fall (and the body is not lifted onto it)
+    const ghost = on && plan.inTime === false && Number.isFinite(plan.impactS) && t >= plan.impactS;
+    for (const m of projMats) { if (!m.transparent) { m.transparent = true; m.needsUpdate = true; } m.opacity = ghost ? 0.35 : 1; m.depthWrite = !ghost; }
+    const reached = on && t >= plan.triggerS;
+    arcMat.opacity = reached ? (s.phase === 'flight' ? 0.8 : 0.35) : 0;
+    arc.visible = reached;
+    landMat.opacity = reached ? (s.phase === 'settled' ? 0.25 : 0.55) : 0;
+    landMat.color.set(plan.inTime === false ? C.coral : C.amber);
+    lMuzzleMat.color.set(!on ? C.bayOff : s.phase === 'loaded' ? (t >= plan.triggerS ? C.amber : C.cyan) : C.coral);
+    A.cushion.position.set(s.x, s.y, zc + h / 2 + 0.02);
+    return s;
+  }
+  // hip airbags on the belt: folded pouches -> inflated bags (ILLUSTRATIVE radii in m along forward,
+  // outward and up); u = inflation fraction from the plan at t
+  const BAG = { folded: [0.07, 0.025, 0.055], full: [0.17, 0.1, 0.21] };
+  function updateAirbags(t, hipL, hipR, hip, fwd, up, side) {
+    const show = PR.mode === 'airbag';
+    bags.forEach((m) => { m.visible = show; });
+    if (!show) return;
+    const plan = PR.plan;
+    const u = deployed(plan) ? (t < plan.airbag.startS ? 0 : plan.airbag.fullS > plan.airbag.startS ? clamp01((t - plan.airbag.startS) / (plan.airbag.fullS - plan.airbag.startS)) : 1) : 0;
+    const e = easeInOut(u);
+    PR.bag = u;
+    bagMat.emissiveIntensity = u > 0 && u < 1 ? 0.35 : u >= 1 ? 0.08 : 0;
+    const r = BAG.folded.map((v, i) => lerp(v, BAG.full[i], e));
+    [[hipL, 1], [hipR, -1]].forEach(([hp, sg], i) => {
+      const out = side.clone().multiplyScalar(sg);
+      // folded on the belt (hip height + 6 cm), inflated over the side of the hip
+      const c = hip.clone().addScaledVector(up, lerp(0.06, -0.01, e));
+      c.addScaledVector(out, lerp(0.16, 0.0, e)).add(V3().subVectors(hp, hip).multiplyScalar(e)).addScaledVector(out, lerp(0, 0.1, e));
+      // keep the bag above the floor (illustrative: the simulated keypoints do not know about the bag)
+      const ext = Math.hypot(fwd.z * r[0], out.z * r[1], up.z * r[2]);
+      if (c.z < ext + 0.005) c.z = ext + 0.005;
+      _x.copy(fwd).multiplyScalar(r[0]); _y.copy(out).multiplyScalar(r[1]); _z.copy(up).multiplyScalar(r[2]);
+      bags[i].matrix.makeBasis(_x, _y, _z).setPosition(c);
+      bags[i].matrixWorldNeedsUpdate = true;
+    });
+  }
+
   function buildStaging(geo) {
     SG.geo = geo;
     const key = JSON.stringify([geo.L, geo.W, geo.H, geo.sx, geo.sy, geo.pw, geo.h, geo.dock, geo.stage, geo.robotHalfY]);
@@ -1413,7 +1580,7 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true, des
     const rev21 = S.design === 'rev21';
     let ln;
     if (rev21) ln = launcherLine(st.launcher);
-    else { const m = stagingMessage(st); ln = { text: m.hud, col: m.col }; }
+    else { const m = st.protection ? st.protection.message : stagingMessage(st); ln = { text: m.hud, col: m.col }; }
     const key = `${S.design}|${st.assistMode}|${st.hipsVisible}|${st.scenario}|${ln.text}`;
     if (key === hudState.key) return;
     hudState.key = key;
@@ -1434,6 +1601,7 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true, des
     if (!st.hipsVisible) pill('Camera: hips not visible', '#e8eef6', 'rgba(10,18,32,0.85)', 'rgba(232,238,246,0.6)');
     x = 8; y = 108;
     if (rev21) pill('EARLIER DESIGN (revision 2.1)', '#ffb547', 'rgba(10,18,32,0.85)', 'rgba(255,181,71,0.8)');
+    else if (st.protection) pill('PROPOSED · bench tests planned', '#ffb547', 'rgba(10,18,32,0.85)', 'rgba(255,181,71,0.8)');
     pill(ln.text, ln.col, 'rgba(10,18,32,0.85)', ln.col);
     hudTex.needsUpdate = true;
   }
@@ -1446,9 +1614,14 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true, des
   // show one design: rev3 carts (default) or the rev 2.1 launcher (explicit comparison only)
   function applyDesign() {
     const r3 = S.design === 'rev3';
+    // proposals (setProtection) replace the carts in rev3 only; rev21 stays the comparison launcher
+    const carts = r3 && PR.mode === 'carts';
     launcherGroup.visible = !r3;
-    stagingGroup.visible = r3;
-    for (const side of SIDES) CART[side].shadow.visible = r3;
+    stagingGroup.visible = carts;
+    for (const side of SIDES) CART[side].shadow.visible = carts;
+    protGroup.visible = r3 && PR.mode === 'projectile';
+    if (protGroup.visible) placeProjectile(PR.plan);
+    belt.material = r3 && PR.mode === 'airbag' ? bagBeltMat : sensorMat;
     if (r3) placeStagingAnchors(); else placeLauncher(LG.geo);
     hudState.key = ''; S.dispKey = '';
   }
@@ -1554,7 +1727,14 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true, des
     // rev3: the simulated keypoints do not know about the cushions, so the SOLID body is kept on
     // top of a cushion it overlaps (same 0.045 m clearance as the floor clamp; display only,
     // ILLUSTRATIVE). The x-ray skeleton keeps the raw keypoints.
-    if (S.design === 'rev3' && st.staging.available) liftOntoCushions(K, st.staging, SG.geo);
+    // Proposal modes: no carts to lift onto. The projectile cushion lifts the body only if it was in place
+    // (settled) before the impact mark; a late cushion still lands but the body is not put on it.
+    const protMode = S.design === 'rev3' ? PR.mode : 'carts';
+    if (S.design === 'rev3' && protMode === 'carts' && st.staging.available) liftOntoCushions(K, st.staging, SG.geo);
+    if (protMode === 'projectile' && deployed(PR.plan) && PR.plan.inTime === true && t >= PR.plan.projectile.settledS) {
+      const g = LG.geo, [tx, ty] = PR.plan.projectile.targetXY;
+      for (const p of K) if (Math.abs(p.x - tx) <= g.full.x / 2 && Math.abs(p.y - ty) <= g.full.y / 2 && p.z < g.thick + 0.045) p.z = g.thick + 0.045;
+    }
     const pp = person.parts;
 
     // trunk frame
@@ -1650,8 +1830,11 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true, des
     const imuHome = hip.clone().addScaledVector(fwd, -0.122).addScaledVector(up, 0.06);
     const imuPos = imuHome.clone().addScaledVector(fwd, -0.32 * ex).addScaledVector(up, 0.08 * ex);
     placeBasis(imuBox, imuPos, fwd, up, 0.02, 0.05, 0.065);
-    _m.makeBasis(fwd.clone().multiplyScalar(0.118), side.clone().multiplyScalar(0.168), up.clone()).setPosition(hip.clone().addScaledVector(up, 0.06));
+    // airbag mode: the same belt drawn as a wider band (it carries the IMU, the trigger and the folded bags)
+    const bagBelt = protMode === 'airbag';
+    _m.makeBasis(fwd.clone().multiplyScalar(bagBelt ? 0.124 : 0.118), side.clone().multiplyScalar(bagBelt ? 0.174 : 0.168), up.clone().multiplyScalar(bagBelt ? 2.6 : 1)).setPosition(hip.clone().addScaledVector(up, 0.06));
     belt.matrix.copy(_m); belt.matrixWorldNeedsUpdate = true;
+    updateAirbags(t, K[12], K[9], hip, fwd, up, side);
     const bandHome = hc.clone().addScaledVector(hu, 0.045);
     const bandPos = bandHome.clone().addScaledVector(hu, 0.22 * ex);
     // torus lies in its local XY plane: map X->forward, Y->left, Z->head up
@@ -1749,7 +1932,10 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true, des
     ringGlow.material.color.set(col);
     ringGlow.material.opacity = 0.25 + 0.35 * (st.level >= 2 ? pulse : 0.4);
     if (S.design === 'rev21') updateLauncher(st, t); else updateStaging(st, t);
-    const dk = `${st.level}|${st.prompt}|${st.assistMode}|${S.design}|${S.design === 'rev3' ? stagingMessage(st).display : ''}`;
+    updateProjectile(t);
+    const pm = protMode !== 'carts' ? protectionMessage(PR.plan, t) : null;
+    if (pm) { st.protection = { mode: protMode, message: pm }; }
+    const dk = `${st.level}|${st.prompt}|${st.assistMode}|${S.design}|${pm ? pm.display : S.design === 'rev3' ? stagingMessage(st).display : ''}`;
     if (dk !== S.dispKey) { S.dispKey = dk; drawDisplay(robot.dispCanvas, st, col); robot.dispTex.needsUpdate = true; }
     if (hudState.enabled) drawHud(st);
     return st;
@@ -1964,6 +2150,15 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true, des
     // 'rev3' (default, staged cushion carts) or 'rev21' (earlier spring-sled launcher, comparison only)
     setDesign(name) { S.design = designNow = designName(name); applyDesign(); return api; },
     getDesign() { return S.design; },
+    // protection shown in rev3: a plan from viewer/js/live/protection.js protectionPlan() with mode 'carts'
+    // (default), 'airbag' or 'projectile' (PROPOSALS, not built or tested); null = carts
+    setProtection(plan) {
+      const m = plan && (plan.mode === 'airbag' || plan.mode === 'projectile') ? plan.mode : 'carts';
+      PR.plan = m === 'carts' ? null : plan; PR.mode = m;
+      applyDesign();
+      return api;
+    },
+    getProtection() { return { mode: PR.mode, bag: PR.bag }; },
     getAnchors() {
       const out = {};
       const all = { ...A, ...robot.anchors };

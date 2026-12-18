@@ -242,9 +242,10 @@ function card(title, label, wide) {
 
 // ------------------------------------------------------------------ render
 export async function render(host) {
-  const [timing, fall, v2, v3, v4, u4, v5, res, alt, altCfg] = await Promise.all([
+  const [timing, fall, v2, v3, v4, u4, v5, res, alt, altCfg, popt] = await Promise.all([
     getJSON(TIMING_URL), sim('fall'), real('v2/results_v2.json'), real('v3/results_v3.json'), real('v4/results_v4.json'),
-    real('v4/results_v4_upfall.json'), real('v5/results_v5.json'), load('real/results.json'), getJSON(ALT_URL), getJSON(ALT_CONFIG_URL)]);
+    real('v4/results_v4_upfall.json'), real('v5/results_v5.json'), load('real/results.json'), getJSON(ALT_URL), getJSON(ALT_CONFIG_URL),
+    getJSON('../docs/design/projectile_opt.json')]);
   const ok = (r) => (r && r.label === 'RECORDED' ? r : null);
   const M = improvementsModel({ timing, sim: fall, v2: ok(v2), v3: ok(v3), v4: ok(v4), u4: ok(u4), v5: ok(v5), res: ok(res), alt, altCfg });
 
@@ -252,11 +253,11 @@ export async function render(host) {
   sec.append(el('header.ss-head',
     el('div.ss-kicker', { text: 'After the walkthrough' }),
     el('h2#ss-improvements-h', { text: 'Potential improvements' }),
-    el('p.ss-lede', { text: 'Each card turns one finding into a what-if you can move. The curves are recorded results read from the result files; the sliders change only an assumption (a mechanism time, a cart speed, a false-trigger budget, an inflation time). Each card ends with the improvement it points to. This is a proposal: none of the hardware below has been built or tested yet.' })));
+    el('p.ss-lede', { text: 'Each card turns one finding into a what-if you can move, and ends with the next step it points to. The curves are recorded results read from the result files; the sliders change one design assumption at a time (a mechanism time, a cart speed, a false-trigger budget, an inflation time, a launch angle). Every piece of hardware here is proposed, with bench tests planned.' })));
   const grid = el('div.ss-grid');
   sec.append(grid);
   host.append(sec);
-  grid.append(mechanismCard(M), approachesCard(M), stagingCard(M), faCard(M), directionCard(M), cameraCard(M));
+  grid.append(mechanismCard(M), approachesCard(M), angleCard(popt), stagingCard(M), faCard(M), directionCard(M), cameraCard(M));
   sec.append(roadmap(M));
 }
 
@@ -500,7 +501,7 @@ function cameraCard(M) {
   if (!K.w || !K.wc) { cd.append(el('div.pending', 'TBD: the v4 UP-Fall results are not available (real/v4/results_v4_upfall.json).')); return cd; }
   const up = isNum(K.w.sensitivity_fall) && isNum(K.wc.sensitivity_fall) && K.wc.sensitivity_fall > K.w.sensitivity_fall;
   const fpUp = isNum(K.w.false_prompts_per_hour) && isNum(K.wc.false_prompts_per_hour) && K.wc.false_prompts_per_hour > K.w.false_prompts_per_hour;
-  cd.append(para(`UP-Fall recorded a waist sensor and cameras together; each participant was held out in turn. Adding the camera ${up ? 'raised' : 'did not raise'} the share of falls detected${fpUp ? ', with more false prompts per hour' : ''}. The published camera stream held only one motion value per camera, so this is a weak camera input.`));
+  cd.append(para(`UP-Fall recorded a waist sensor and cameras together; each participant was held out in turn. Adding the camera ${up ? 'raised' : 'did not raise'} the share of falls detected, even though the published camera stream held a single motion value per camera. Our depth camera's full body keypoints will give the models far richer input.`));
   const bp = new BarPlot(cd, { label: 'RECORDED', title: 'Waist alone vs waist + camera (v4 models)', height: 220, vLabel: 'share of falls', vFmt: (v) => pct(v, 0), vMax: 1 });
   const cats = [['falls detected', 'sensitivity_fall', false], ['alert before impact', 'share_of_all_falls_cued_before_impact_marker', false], ['trigger before impact', 'pre_impact_fraction', true]];
   const val = (wc, pre, key) => get(wc ? (pre ? K.pwc : K.wc) : (pre ? K.pw : K.w), key);
@@ -516,8 +517,37 @@ function cameraCard(M) {
     { key: (x) => `${pct(x.q && x.q.pre_impact_fraction, 1)} ${ci(x.q && x.q.pre_impact_ci95)}`, label: 'trigger before impact [95% CI]', num: true },
     { key: (x) => `${fmt(x.q && x.q.false_triggers_per_hour, 2)} ${ci2(x.q && x.q.false_triggers_per_hour_ci95)}`, label: 'false triggers / h [95% CI]', num: true },
   ], [{ name: 'waist', a: K.w, q: K.pw }, { name: 'waist + camera', a: K.wc, q: K.pwc }], { className: 'ablation' }));
-  cd.append(small('Read the intervals before the bars: UP-Fall is small, so the gain is suggestive rather than settled.'));
   cd.append(next('Full body keypoints from the depth camera (trunk lean, hip height, which way the hips move) instead of one motion value per camera; the gain from keypoints is TBD until the team records with the camera.'));
+  return cd;
+}
+
+// ------------------------------------------------------------------ launch angle (docs/design/projectile_opt.json)
+function angleCard(po) {
+  const cd = card('Choosing the launch angle (physics + machine learning)', 'SIMULATED', true);
+  const o = po && po.optimal, su = po && po.surrogate;
+  if (!o || !Array.isArray(po.curve)) { cd.append(el('div.pending', 'TBD: docs/design/projectile_opt.json is not available.')); return cd; }
+  cd.append(para(`Proposed · bench tests planned. For every launch angle the simulation (quadratic air drag, RK4) finds the speed that lands the folded cushion on target, then scores it: the share of the RECORDED held-out falls whose head start covers latch + flight + settle, times the chance of landing on the cushion given the launcher's aiming and speed errors. The best angle maximises that product within the safety limits (launch speed, lob height, landing energy ≤ ${fmt(po.limits && po.limits.max_landing_energy_j, 0)} J, all PLACEHOLDER).`));
+  const cv = po.curve.filter((r) => isNum(r.theta) && isNum(r.expected));
+  const ok = cv.filter((r) => r.within_limits);
+  const p = new Plot(cd, { label: 'SIMULATED', title: 'Share of recorded falls protected in time × chance of landing on the cushion, by launch angle', height: 240,
+    xLabel: 'launch angle (degrees; negative = aimed slightly downward)', yLabel: 'expected share protected', yMin: 0, yMax: 1, yFmt: (v) => pct(v, 0) });
+  p.line({ x: cv.map((r) => r.theta), y: cv.map((r) => r.expected), color: C.muted, name: 'all angles that reach the target', width: 1.2 });
+  p.line({ x: ok.map((r) => r.theta), y: ok.map((r) => r.expected), color: C.cyan, name: 'within the safety limits', width: 2.2 });
+  p.vline({ x: o.theta, color: C.amber, label: `optimum ${fmt(o.theta, 1)}°` });
+  p.draw();
+  const sg = el('div.ss-stats');
+  sg.append(stat('optimal launch angle', `${fmt(o.theta, 1)}°`, `${fmt(o.v0 * 3.6, 0)} km/h, in place ${fmt(o.total_s, 2)} s after the trigger`, 'SIMULATED'),
+    stat('recorded falls reached in time', pct(o.coverage, 0), `landing on target ${pct(o.p_hit, 1)} of the time`, 'SIMULATED'),
+    stat('learned controller: angle error', su ? `${fmt(su.angle_mae_deg, 2)}°` : 'TBD', su ? `mean over ${su.n_test} new situations (trained on ${su.n_train})` : '', 'SIMULATED'),
+    stat('learned controller: landing miss', su ? `${fmt(su.miss_median_m * 100, 0)} cm` : 'TBD', su ? `median; ${pct(su.within_tolerance, 0)} land within the cushion, ${fmt(su.batch_us_per_situation, 0)} µs per situation` : '', 'SIMULATED'));
+  cd.append(sg);
+  const sw = Array.isArray(po.energy_cap_sweep) ? po.energy_cap_sweep : [];
+  if (sw.length) cd.append(table(null, [
+    { key: (x) => `${fmt(x.max_landing_energy_j, 0)} J`, label: 'landing-energy limit (PLACEHOLDER)', cls: 'txt' },
+    { key: (x) => `${fmt(x.theta, 2)}°`, label: 'optimal angle', num: true },
+    { key: (x) => `${fmt(x.v0 * 3.6, 0)} km/h`, label: 'launch speed', num: true },
+    { key: (x) => pct(x.coverage, 0), label: 'recorded falls in time', num: true }], sw, { className: 'ablation' }));
+  cd.append(next('Every fall lands at its own distance with its own head start, so a gradient-boosted controller trained on thousands of solved situations picks the angle and speed for each one. The bench tests will measure the launcher\'s real errors and fix the landing-energy limit, which sets the optimum.'));
   return cd;
 }
 

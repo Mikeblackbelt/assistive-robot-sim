@@ -6,7 +6,7 @@ const INSET = 7; // half the range thumb width (px): markers line up with the th
 
 export function timeline({ onSeek, onStep }) {
   let min = -1, max = 1;
-  const range = el('input.ltl-range', { type: 'range', min, max, step: 0.05, value: 0, 'aria-label': 'Scenario time in seconds' });
+  const range = el('input.ltl-range', { type: 'range', min, max, step: 0.01, value: 0, 'aria-label': 'Scenario time in seconds' });
   const track = el('div.ltl-track');
   const marks = el('div.ltl-marks');
   const axis = el('div.ltl-axis', { 'aria-hidden': 'true' });
@@ -47,10 +47,15 @@ export function timeline({ onSeek, onStep }) {
     }
   }
 
-  /** list: [{ key, t, label, color }] */
+  /** list: [{ key, t, label, color, minor }]; a minor marker is a short tick at the track (no label row), its label in the title */
   function setMarkers(list) {
     marks.replaceChildren();
     markers = list.map((m) => {
+      if (m.minor) {
+        const wrap = el('div.ltl-mk.minor', { 'data-marker': m.key, 'data-t': String(m.t), title: `${m.label}: ${m.t.toFixed(2)} s`, style: { left: leftCss(m.t), '--c': m.color } }, el('i.ltl-line'));
+        marks.append(wrap);
+        return { ...m, wrap, lab: null };
+      }
       const lab = el('button.ltl-lab', { type: 'button', text: m.label, title: `${m.label}: ${m.t.toFixed(2)} s (click to jump)`,
         'aria-label': `Jump to ${m.label} at ${m.t.toFixed(2)} seconds` });
       lab.addEventListener('click', () => onSeek(m.t, 'marker'));
@@ -61,24 +66,33 @@ export function timeline({ onSeek, onStep }) {
     layout();
   }
 
-  // greedy rows so labels never overlap; the line runs from the label down to the track
+  // greedy rows so labels never overlap; the line runs from the label down to the track. A label runs
+  // right of its marker (left when it would overflow); a marker with preferLeft tries the left side first.
   function layout() {
     const W = marks.clientWidth;
     if (!W) return;
-    const ends = [];
-    const ROW = 17;
+    const used = [];
+    const ROW = 17, TOL = 3;
+    const fits = (r, a, b) => used[r].every(([p, q]) => b <= p + TOL || a >= q - TOL);
     for (const m of [...markers].sort((p, q) => p.t - q.t)) {
+      if (m.minor) continue;
       const x = INSET + (W - 2 * INSET) * frac(m.t);
       const w = m.lab.offsetWidth + 6;
-      const flip = x + w > W;
-      const x0 = flip ? x - w : x, x1 = flip ? x : x + w;
-      let r = ends.findIndex((e) => e <= x0);
-      if (r < 0) { r = ends.length; ends.push(0); }
-      ends[r] = x1;
+      const right = [x, x + w], left = [x - w, x];
+      const cands = m.preferLeft && x - w >= 0 ? [left, right] : [x + w > W ? left : right];
+      let r = 0, c = null;
+      for (; !c; r++) {
+        if (r === used.length) used.push([]);
+        c = cands.find(([a, b]) => fits(r, a, b)) || null;
+        if (c) break;
+      }
+      used[r].push(c);
       m.wrap.style.top = r * ROW + 'px';
-      m.wrap.classList.toggle('flip', flip);
+      m.wrap.classList.toggle('flip', c === left);
     }
-    marks.style.height = Math.max(1, ends.length) * ROW + 8 + 'px';
+    const rows = Math.max(1, used.length);
+    for (const m of markers) if (m.minor) m.wrap.style.top = rows * ROW - 2 + 'px';
+    marks.style.height = rows * ROW + 8 + 'px';
   }
   new ResizeObserver(() => layout()).observe(marks);
 

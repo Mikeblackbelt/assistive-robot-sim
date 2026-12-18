@@ -293,18 +293,26 @@ export function buildCards(host) {
   // --- pre-impact trigger
   {
     const node = card('trigger', 'Pre-impact trigger', 'spoken cue and logged side only; no hardware is released');
+    const SUBS = { carts: 'spoken cue and logged side only; no hardware is released',
+      airbag: 'proposal: the belt runs this trigger itself and inflates the hip airbags',
+      projectile: 'proposal: the robot releases the cushion launcher (best case, untested)' };
+    const AFTER = { carts: 'Nothing moves: the cushions were staged before the rise.',
+      airbag: 'Proposal: the belt inflates both hip airbags (see Protection).',
+      projectile: 'Proposal: the folded cushion is launched toward the landing point (see Protection).' };
     const st = readout('state'), at_ = readout('fired at'), side = readout('predicted side'), land = readout('simulated fall side');
     const note = line();
     node.append(el('div.rds.r2', st.node, at_.node), el('div.rds.r2', side.node, land.node), note.node);
     add({
-      node, update(t, { d }) {
+      node, update(t, { d, plan }) {
         const T = d.robot.trigger || {}, ts = T.trigger_s, tr = d.truth || {};
+        const mode = (plan && plan.mode) || 'carts';
+        setSub(node, SUBS[mode] || SUBS.carts);
         if (!fin(ts)) {
           setState(node, 'none'); st.set('does not fire'); at_.set('—'); side.set('—');
           note.set('The trigger does not fire in this scenario: no cue, nothing logged.');
         } else if (t >= ts) {
           setState(node, 'fired'); st.set('fired'); at_.set(fs(ts, 2)); side.set(T.side || '—');
-          note.set(`Spoken cue given and predicted side ${T.side || 'unknown'} logged. Nothing moves: the cushions were staged before the rise.`);
+          note.set(`Spoken cue given and predicted side ${T.side || 'unknown'} logged. ${plan && plan.status === 'assist-off' ? 'Assist mode is off: nothing deploys.' : AFTER[mode] || AFTER.carts}`);
         } else {
           setState(node, 'waiting'); st.set('not yet'); at_.set('—'); side.set('—');
           note.set('Watching the waist IMU and camera for a fast sideways fall.');
@@ -328,8 +336,18 @@ export function buildCards(host) {
     const note = line();
     node.append(el('div.cart-row.hdr', el('span', 'side'), el('span', 'phase'), el('span', 'from dock'), el('span', 'unfold'), el('span', 'motion')), tb, note.node);
     add({
-      node, update(t, { stg, d }) {
+      node, update(t, { stg, d, plan }) {
         if (!stg) { note.set('robot.staging is not in this file: TBD'); return; }
+        if (plan && plan.mode && plan.mode !== 'carts') {
+          for (const s of SIDES) {
+            const r = rows[s];
+            for (const n of [r.ph, r.di, r.un, r.mv]) if (n.textContent !== '—') n.textContent = '—';
+            r.mv.className = 'mv'; r.bar.firstChild.style.width = '0%';
+          }
+          setState(node, 'unused');
+          note.set('Not used with this proposal: the scene shows the proposal instead of the staged carts (the primary design).');
+          return;
+        }
         let anyMove = false, anyHeld = false;
         for (const s of SIDES) {
           const c = cartAt(stg, s, t), r = rows[s];

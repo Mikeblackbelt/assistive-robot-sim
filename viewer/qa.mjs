@@ -87,7 +87,7 @@ async function liveChecks(page, tag) {
   if (args.no3d) check(mode.mode === '2d' && mode.drawn && /2D fallback/.test(mode.tagText), `[${tag}] 3D module withheld: the live canvas draws the 2D fallback (${mode.tagText})`);
   else check(mode.mode === '3d' && mode.webgl && !/fallback/i.test(mode.tagText), `[${tag}] live canvas runs the 3D scene (mode ${mode.mode}, "${mode.tagText}")`);
   // every sidebar card: SIMULATED badge
-  const NEED = ['imu', 'waist', 'eeg', 'insole', 'risk', 'trigger', 'carts', 'assist', 'caregiver'];
+  const NEED = ['protection', 'imu', 'waist', 'eeg', 'insole', 'risk', 'trigger', 'carts', 'assist', 'caregiver'];
   const cards = await page.$$eval('#live .live-side .lcard', (cs) => cs.map((c) => ({ key: c.dataset.card, badge: ((c.querySelector('.plot-badge .badge') || {}).textContent || '').trim(), canvases: c.querySelectorAll('canvas').length })));
   const badCards = cards.filter((c) => c.badge !== 'SIMULATED');
   check(NEED.every((k) => cards.some((c) => c.key === k)) && badCards.length === 0,
@@ -175,6 +175,7 @@ async function liveChecks(page, tag) {
   check(badLive.length === 0, `[${tag}] no NaN / undefined / Infinity / null text in the live section at sampled times (incl. before the recording and hidden hips)${badLive.length ? ': ' + badLive.slice(0, 3).join(' | ') : ''}`);
   await pick('^Sideways fall$');
   await pick('^As designed$');
+  await protectionChecks(page, tag, { pick, seek, pause });
   // improvements / proposal mount points after the stages (rendered, or a TBD panel when the module is missing)
   const ex = await page.evaluate(() => ['improvements', 'proposal'].map((id) => {
     const n = document.getElementById(id), st = document.getElementById('stages');
@@ -183,6 +184,120 @@ async function liveChecks(page, tag) {
   const onDisk = (id) => fs.existsSync(path.join(ROOT, 'js', 'sections', id + '.js'));
   const exBad = ex.filter((x) => !x.exists || !x.after || x.ready !== '1' || x.empty || (onDisk(x.id) && x.status !== 'rendered'));
   check(exBad.length === 0, `[${tag}] improvements and proposal sections follow the stages (${ex.map((x) => `${x.id}: ${x.status}${onDisk(x.id) ? '' : ' (module not written yet)'}`).join(', ')})${exBad.length ? ': ' + JSON.stringify(exBad) : ''}`);
+}
+/**
+ * Protection selector: staged carts (default) or the PROPOSED hip airbag belt / projectile launch. Thresholds
+ * are read from the data in the page: the head start (impact mark - trigger) of sim_fall.json, the Bluetooth
+ * latency and slider ranges of config/design_alternatives.json and the best-case rows of
+ * docs/design/alternatives.json.
+ */
+async function protectionChecks(page, tag, { pick, seek, pause }) {
+  const card = () => page.$eval('#live .lcard[data-card="protection"]', (n) => ({ ...n.dataset, text: n.innerText, badge: ((n.querySelector('.lcard-head .plot-badge .badge') || {}).textContent || '').trim() }));
+  const chip = () => page.$eval('#live .live-stage .tl', (n) => n.innerText);
+  const setSlider = (v) => page.evaluate((v) => { const r = document.querySelector('#live .lcard[data-card="protection"] input[type=range]'); if (!r) return null; r.value = String(v); r.dispatchEvent(new Event('input', { bubbles: true })); return +r.value; }, v);
+  const setVia = (on) => page.evaluate((on) => { const c = document.querySelector('#live .lcard[data-card="protection"] input[type=checkbox]'); if (!c) return null; if (c.checked !== on) c.click(); return c.checked; }, on);
+  const mode = (re) => pick(re);
+  const D = await page.evaluate(async () => {
+    const j = async (u) => { const r = await fetch(u); return r.ok ? r.json() : null; };
+    const [fall, cfg, alt] = await Promise.all([j('data/sim_fall.json'), j('../config/design_alternatives.json'), j('../docs/design/alternatives.json')]);
+    const segs = [...document.querySelectorAll('#live .prot-seg button')].map((b) => b.innerText.trim());
+    const r = (sel) => { const n = document.querySelector(sel); return n ? { min: +n.min, max: +n.max, step: +n.step } : null; };
+    return { trig: fall.robot.trigger.trigger_s, impact: fall.truth.impact_mark, ble: cfg && cfg.airbag.bluetooth.latency_s, latch: cfg && cfg.projectile.latch_s, settle: cfg && cfg.projectile.settle_s,
+      rows: alt ? alt.projectile.rows.map((q) => ({ T: q.flight_s, v0: q.drag.v0 })) : [], segs, url: location.search };
+  });
+  check(D.segs.length === 3 && /^Staged carts/.test(D.segs[0]) && /^Hip airbag belt \(proposed\)$/.test(D.segs[1]) && /^Projectile launch \(proposed\)$/.test(D.segs[2]),
+    `[${tag}] protection selector: ${D.segs.join(' / ')}`);
+  const c0 = await card();
+  check(c0.badge === 'SIMULATED' && c0.mode === 'carts' && /DESIGN/.test(c0.text), `[${tag}] protection card: SIMULATED badge, default mode staged carts (DESIGN) (${c0.mode}, ${c0.badge})`);
+  const head = D.impact - D.trig;
+  // ---- hip airbag belt
+  await mode('^Hip airbag belt');
+  await pause();
+  const step = 0.01;
+  const fast = Math.floor((head - 1e-6) / step) * step;        // inflates just before the impact mark (on the belt)
+  const slow = Math.ceil((head - D.ble + 1e-6) / step) * step; // just too slow once the Bluetooth latency is added
+  await setVia(false); const vf = await setSlider(fast.toFixed(2)); const a1 = await card();
+  await setSlider(slow.toFixed(2)); const a2 = await card();
+  await setVia(true); const a3 = await card();
+  check(Math.abs(vf - fast) < 1e-6 && a1.verdict === 'in-time' && a2.verdict === 'in-time' && a3.verdict === 'late' && /LATE/.test(a3.text) && /target the bench tests/.test(a3.text) && /IN TIME/.test(a1.text),
+    `[${tag}] airbag (head start ${head.toFixed(3)} s): inflation ${fast.toFixed(2)} s on the belt IN TIME (${a1.verdict}), ${slow.toFixed(2)} s on the belt ${a2.verdict}, through the robot (+${D.ble} s Bluetooth) LATE (${a3.verdict})`);
+  check(/never carries/.test(a3.text) && /video, EEG/.test(a3.text) && /PLACEHOLDER/.test(a3.text) && /Proposed · bench tests planned/.test(a3.text) && /PROPOSED/.test(await chip()),
+    `[${tag}] airbag card shows the Bluetooth role (never carries video, EEG), PLACEHOLDER inputs and "Proposed · bench tests planned"`);
+  await setVia(false);
+  const ab = await page.evaluate(() => ({ s: +document.querySelector('#live [data-marker="bag_start"]')?.dataset.t, f: +document.querySelector('#live [data-marker="bag_full"]')?.dataset.t }));
+  await seek(((ab.s + ab.f) / 2).toFixed(2));
+  const am = await chip(), an = (await card()).now;
+  check(Number.isFinite(ab.s) && Number.isFinite(ab.f) && ab.f > ab.s && /airbags: inflating/.test(am) && /inflating/.test(an), `[${tag}] airbag timeline markers (${ab.s} -> ${ab.f} s); mid-inflation the scene chip and the card say inflating (${an})`);
+  // keyboard: the slider steps with the arrow keys and the plan follows
+  await page.focus('#live .lcard[data-card="protection"] input[type=range]');
+  const k0 = await page.$eval('#live .lcard[data-card="protection"]', (n) => n.querySelector('input[type=range]').value);
+  await page.keyboard.press('ArrowRight');
+  const k1 = await page.$eval('#live .lcard[data-card="protection"]', (n) => ({ v: n.querySelector('input[type=range]').value, out: n.querySelector('output').textContent }));
+  check(Math.abs(+k1.v - +k0 - step) < 1e-6 && k1.out.startsWith((+k1.v).toFixed(2)), `[${tag}] keyboard: the inflation slider steps with the arrow keys (${k0} -> ${k1.v}, readout ${k1.out})`);
+  // ---- projectile launch
+  await mode('^Projectile launch');
+  await pause();
+  const need = (q) => D.latch + q.T + D.settle;
+  const inRow = D.rows.filter((q) => need(q) < head).sort((a, b) => b.T - a.T)[0];
+  const lateRow = D.rows.filter((q) => need(q) > head).sort((a, b) => a.T - b.T)[0];
+  const pr = [];
+  for (const q of [inRow, lateRow]) {
+    if (!q) continue;
+    await setSlider(q.T); const c = await card();
+    pr.push({ T: q.T, v0: +c.v0, ref: q.v0, err: Math.abs(+c.v0 - q.v0) / q.v0, verdict: c.verdict, kmh: /km\/h/.test(c.text) });
+  }
+  check(pr.length === 2 && pr.every((x) => x.err < 0.02 && x.kmh) && pr[0].verdict === 'in-time' && pr[1].verdict === 'late',
+    `[${tag}] projectile: launch speed matches docs/design/alternatives.json within 2% and the verdict flips across the head start ${JSON.stringify(pr.map((x) => ({ T: x.T, v0: +x.v0.toFixed(2), ref: +x.ref.toFixed(2), verdict: x.verdict })))}`);
+  const pm = await page.evaluate(() => Object.fromEntries(['launch', 'land', 'settled'].map((k) => [k, +document.querySelector(`#live [data-marker="${k}"]`)?.dataset.t])));
+  await seek(((pm.launch + pm.land) / 2).toFixed(2)); const f1 = await chip();
+  await seek((pm.settled + 0.3).toFixed(2)); const f2 = await chip();
+  const pc = await card();
+  check(pm.launch < pm.land && pm.land < pm.settled && /cushion: in flight/.test(f1) && /cushion: in place/.test(f2) && /bench/.test(pc.text + f2) && /never toward a person/.test(pc.text),
+    `[${tag}] projectile timeline markers (launch ${pm.launch}, lands ${pm.land}, settled ${pm.settled}); scene chip in flight then in place; "bench only" and "never toward a person" shown`);
+  // the mode stays when switching scenarios; with no trigger nothing deploys (both proposals)
+  const nd = [];
+  for (const [m, re] of [['projectile', '^Projectile launch'], ['airbag', '^Hip airbag belt']]) {
+    await mode(re);
+    for (const scen of ['Ordinary rise', 'Unsteady rise']) {
+      await pick('^' + scen + '$');
+      await seek(15);
+      const c = await card(), ch = await chip(), dm = await page.$eval('#live', (n) => n.dataset.protection);
+      nd.push({ m, scen, ok: dm === m && c.mode === m && c.status === 'no-trigger' && c.verdict === 'none' && /nothing deploys/.test(c.text) && /no trigger, nothing deploys/.test(ch) });
+    }
+  }
+  check(nd.every((x) => x.ok), `[${tag}] the protection mode is kept across scenarios, and with no trigger nothing deploys (${nd.map((x) => `${x.m}/${x.scen}: ${x.ok ? 'ok' : 'FAIL'}`).join(', ')})`);
+  // assist mode off: the robot disarms the belt / the launcher, nothing deploys
+  await pick('^Sideways fall$');
+  if (await pick('^Assist mode off$')) {
+    const c = await card();
+    check(c.status === 'assist-off' && /nothing deploys/.test(c.text), `[${tag}] what-if assist mode off with the airbag belt: disarmed, nothing deploys (${c.status})`);
+    await pick('^As designed$');
+  }
+  // no NaN / undefined text in every mode, scenario and allowed variant
+  const bad = [];
+  for (const re of ['^Staged carts', '^Hip airbag belt', '^Projectile launch']) {
+    await mode(re);
+    for (const scen of ['Ordinary rise', 'Unsteady rise', 'Sideways fall']) {
+      await pick('^' + scen + '$');
+      const vars = await page.$$eval('#live .live-controls .ctl-group:not([hidden]) .seg button', (bs) => bs.map((b) => b.textContent.trim()).filter((t) => /^(As designed|Assist mode off|Object in the right lane)$/.test(t)));
+      for (const v of vars.length ? vars : ['']) {
+        if (v) await pick('^' + v + '$');
+        for (const t of [-5, 6, D.trig - 0.05, D.trig + 0.08, D.impact + 0.02, 15, 23]) {
+          await seek(t.toFixed(2));
+          const txt = await page.$eval('#live', (n) => n.innerText);
+          const m = txt.match(/.{0,30}\b(NaN|undefined|Infinity|null)\b.{0,30}/g);
+          if (m) bad.push(`${re}/${scen}/${v} t=${t.toFixed(2)}: ${m[0]}`);
+        }
+      }
+      await pick('^As designed$');
+    }
+  }
+  check(bad.length === 0, `[${tag}] no NaN / undefined / Infinity / null text in the live section in every protection mode${bad.length ? ': ' + bad.slice(0, 3).join(' | ') : ''}`);
+  // back to the default: staged carts, sideways fall, as designed; the address carries no mode
+  await mode('^Staged carts');
+  await pick('^Sideways fall$'); await pick('^As designed$');
+  const back = await page.evaluate(() => ({ m: document.getElementById('live').dataset.protection, carts: document.querySelector('#live .lcard[data-card="carts"]').dataset.state, q: location.search }));
+  check(back.m === 'carts' && back.carts !== 'unused' && !/protect=/.test(back.q), `[${tag}] back to staged carts: carts card active again, no ?protect= in the address (${JSON.stringify(back)})`);
 }
 const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!ok) failures.push(msg); };
 
