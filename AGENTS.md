@@ -5,10 +5,11 @@ whole file before changing anything.
 
 ## What this is
 
-An end-to-end, interactive walkthrough of a proposed assistive robot that watches an older
-adult rise from a chair, offers help before a fall, and (proposal revision 2.1) can slide a
-pre-inflated floor cushion along the floor into the predicted landing zone of a sideways
-fall. It has three parts:
+An end-to-end, interactive walkthrough of **Steady Step**, a proposed assistive robot that
+watches an older adult rise from a chair and offers help before a fall. In design revision 3
+two cushion carts place low-pressure cushions beside the chair while the person is seated, so
+nothing has to move at fall time (revision 2.1, a cushion launched at fall time, is kept only
+as a comparison). It has three parts:
 
 - **Pipeline:** `pipeline.json` and the Python package in `src/arsim/`. This covers the
   simulator, preprocessing, features, labels and risk / launcher logic. The cluster jobs are
@@ -36,12 +37,13 @@ fall. It has three parts:
 4. **Robot behaviour invariants** (checked in `sim_checks.json`, so keep them passing):
    - The base speed is 0 in every frame.
    - The support arm never moves. It appears only in the labelled future-work inset.
-   - Assist-mode state is visible in every motion frame. With assist mode off, the launcher
-     is disarmed.
+   - Assist-mode state is visible in every motion frame. With assist mode off, the cushion
+     carts never leave their docks.
    - The caregiver message carries only the time and a check-in request. No video, EEG or
      clips are ever sent or drawn.
-   - The cushion travels at floor level, below knee height, toward the landing zone. It is
-     never aimed at the person.
+   - The carts move only while the person is seated (seen seated for 3 s, lane clear), stop
+     where they are if the rise starts early, and nothing moves from the rise to the end of a
+     fall. A cart waits while anything is in its lane.
 5. **Data splits are by participant.** No participant may appear in two of
    train / validation / test.
 6. **Privacy:**
@@ -80,8 +82,9 @@ fall. It has three parts:
   PC, incremental), `scripts/train_upfall.py`, plan `config/train_upfall.json`, results in
   `viewer/data/real/upfall/`.
 - Design revision 3 (staged cushions): `config/design_r3.json`; `python scripts/design_r3.py` writes the
-  timing check and the blueprint (`docs/design/`, `docs/latex/blueprint_r3.tex`). The 3D scene and the
-  videos still show revision 2.1.
+  timing check and the blueprint (`docs/design/`, `docs/latex/blueprint_r3.tex`). The simulator
+  (`src/arsim/staging.py`), the 3D scene and the viewer show revision 3; the revision 2.1 launcher
+  is shown only with `design: 'rev21'`, for comparison.
 - LaTeX proposal and report: `docs/latex/`. Results appear there only as macros written by
   `python scripts/make_numbers.py`; never type a result into the `.tex` files.
 - Fitted model files are **not** saved or committed. Results are reproduced by re-running
@@ -124,7 +127,7 @@ Every pull request lists the commands it ran and pastes their last lines: PASS c
 |---|---|---|
 | Simulator, risk and launcher logic, simulation export | `src/arsim/simulate.py`, `src/arsim/risk.py`, `scripts/export_sim.py`, `config/launcher.json` | repository owner |
 | Cluster jobs and real results | `scripts/prep_real.py`, `scripts/train.py`, `jobs/`, `config/train.json`, `viewer/data/real/` (except `bench.json`) | repository owner |
-| 3D scene and videos (revision 2.1; ask before editing) | `viewer/js/scene3d.js`, `video/`, `viewer/js/stages/robot.js` | repository owner |
+| 3D scene and videos (revision 3; ask before editing) | `viewer/js/scene3d.js`, `video/`, `viewer/js/stages/robot.js` | repository owner |
 | Staged-fall labeling tool | `tools/labeler/`, `scripts/label_agreement.py`, `schemas/labels.schema.json`, `tests/test_labels.py` | **collaborator** (task 1) |
 | Launcher bench-test log and ingest | `templates/bench_log.csv`, `schemas/bench.schema.json`, `scripts/ingest_bench.py`, `viewer/data/real/bench.json`, `viewer/js/stages/bench.js`, `tests/test_bench.py` | **collaborator** (task 2) |
 | Everything else | | ask in an issue first |

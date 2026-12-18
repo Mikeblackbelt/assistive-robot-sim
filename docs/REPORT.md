@@ -233,8 +233,9 @@ Disclosures: the pre-registered 400-round cap was reached in 14 of 17 outer fold
 head starts of the pre-impact model (`docs/design/r3_timing.json`). Too few falls would be covered in time, so
 revision 3 moves the cushions beside the chair before the person stands (slow motorised carts; nothing moves at
 fall time). Blueprint: `docs/design/blueprint_r3.svg` and `docs/latex/blueprint_r3.tex`, generated from
-`config/design_r3.json`. **Conflict:** the viewer's 3D scene, the robot stage and the videos still show revision
-2.1; they were not changed because video work is paused.
+`config/design_r3.json`. The simulator (`src/arsim/staging.py`, revision 3 checks in `sim_checks.json`), the 3D
+scene and the viewer now show revision 3; the videos are re-rendered for revision 3 (the revision 2.1 renders are
+kept locally as `video/out/rev21_*`).
 
 ## 10. v4: context features; fuller UP-Fall models and a UP-Fall pre-impact trigger (jobs 109870–109873)
 
