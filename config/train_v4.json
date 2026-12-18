@@ -1,0 +1,78 @@
+{
+  "label": "PRE-REGISTRATION",
+  "written": "2026-12-17, before any v4 model was fitted or scored",
+  "seed": 20261216,
+  "seed_upfall": 20261217,
+  "split": {
+    "frac": [0.6, 0.2, 0.2],
+    "force_test": ["SE06"],
+    "note": "Identical to config/train.json, train_v2.json and train_v3.json: the same 9 SisFall test participants."
+  },
+  "preregistration": {
+    "test_set_history": "The 9 SisFall test participants were scored by runs 109484 and 109755 (baseline), 109765-109767 (v2) and 109837 (v3). Every v4 choice is made on the 29 non-test participants only (participant-grouped cross-validation, the same folds as v3); the test participants are scored once more, by the final v4 configuration, in the same job. Every UP-Fall participant was scored by runs 109843 (Alert rows) and 109844 (direction); the v4 UP-Fall rows are leave-one-participant-out again, every choice is made inside the inner folds, and the v4 rows are reported whatever their result, next to the earlier rows.",
+    "why": [
+      "SisFall direction is weakest early (v3: 62% one second before the impact marker). A 1 s window sees little of the fall that far out; the change since the window one second earlier (the v2 'context' features) adds what happened just before.",
+      "UP-Fall Alert rows used orientation-free features only, and the waist and camera rows reached the 400-round cap in inner cross-validation (under-fitted).",
+      "UP-Fall Alert rows cued before the impact marker in only 3.5-11.4% of falls; an Alert built from majority-'falling' windows is structurally late. A pre-impact trigger trained like the SisFall one tests whether the waist (and camera) can warn before impact on UP-Fall."
+    ],
+    "changes": [
+      "D4: SisFall direction, as v3 part D; grid features {base+signed (the v3 choice), base+signed+context} x learning rate {0.05, 0.1}; chosen by grouped-CV multi-class log loss on the non-test participants. The best row of each feature set is scored on the test participants (ablation); the base+signed row reproduces v3.",
+      "E4: SisFall pre-impact model, as v3 part E; grid features {v2+signed (the v3 choice), v2+signed+context}; chosen by grouped-CV log loss; threshold tuned out of fold on the non-test participants for the same placeholder target. Direction at the moment the trigger fires uses the D4 choice.",
+      "F4: UMAFall direction within the dataset, leave-one-participant-out, the fixed model of v3 part F with the D4 feature set.",
+      "U1: UP-Fall Alert rows waist_v4 (waist: orientation-free + pre-impact extras + signed features) and waist_camera_v4 (the same plus the camera features); round cap 2000; windows, labels, inner folds, threshold rule, sustain and every definition as config/train_upfall.json.",
+      "U2: UP-Fall pre-impact rows (new): waist and waist + camera, the U1 feature sets; 1 s windows every 0.1 s; positive windows end 0.5 to 0.05 s before the impact marker in fall trials (activities 1-5), negatives are all windows of everyday trials (activities 6-11), other fall-trial windows are not trained on; leave-one-participant-out with 4 participant-grouped inner folds (rounds by inner log loss, threshold on inner out-of-fold scores); trigger = 2 consecutive windows at or above the threshold; counted as before impact if it fires 1.0 to 0 s before the impact marker; false triggers per everyday window-hour."
+    ],
+    "not_changed": "Impact marker definitions (SisFall: largest |a| deviation from 1 g; UP-Fall: peak belt |a| from the annotated onset to 1 s after the last 'falling' frame), direction classes, the pre-impact counting window, the false-prompt target (1 per hour, placeholder) and the participant splits are the same as v3 and config/train_upfall.json.",
+    "not_tried": "Per-offset direction models, a gravity-aligned frame and sequence (neural) models are not part of v4."
+  },
+  "direction": {
+    "offsets_s": [-1.0, -0.7, -0.5, -0.3, -0.2, -0.1, 0.0],
+    "offset_match_tolerance_s": 0.051,
+    "cv_folds": 5,
+    "grid": {"features": ["base+signed", "base+signed+context"], "learning_rate": [0.05, 0.1]},
+    "context_step_s": 1.0,
+    "max_iter_cap": 1000,
+    "max_leaf_nodes": 15,
+    "min_samples_leaf": 10,
+    "l2_regularization": 1.0,
+    "class_weight": "balanced",
+    "bootstrap_resamples": 2000,
+    "external_fixed_model": {"learning_rate": 0.05, "max_iter": 200, "max_leaf_nodes": 15, "min_samples_leaf": 5, "l2_regularization": 1.0}
+  },
+  "preimpact": {
+    "window_s": 1.0,
+    "hop_s": 0.1,
+    "positive_end_rel_marker_s": [-0.5, -0.05],
+    "count_as_pre_impact_rel_marker_s": [-1.0, 0.0],
+    "hold_steps": 2,
+    "learning_rate": 0.1,
+    "max_iter_cap": 1500,
+    "max_leaf_nodes": 31,
+    "min_samples_leaf": 40,
+    "l2_regularization": 1.0,
+    "fa_target_per_hour": 1.0,
+    "fa_target_is_placeholder": true,
+    "lead_thresholds_s": [0.1, 0.15, 0.2, 0.3, 0.5],
+    "grid": {"features": ["v2+signed", "v2+signed+context"]}
+  },
+  "upfall_alert": {
+    "rows": {"waist_v4": ["waist"], "waist_camera_v4": ["waist", "camera"]},
+    "waist_features": "orientation-free (arsim.motion.imu_window_features) + pre-impact extras (prep_preimpact.extra_features) + signed (prep_v3.signed_features)",
+    "round_cap": 2000,
+    "everything_else": "config/train_upfall.json"
+  },
+  "upfall_preimpact": {
+    "rows": {"waist": ["waist"], "waist_camera": ["waist", "camera"]},
+    "window_s": 1.0,
+    "hop_s": 0.1,
+    "min_frames": 12,
+    "inner_folds": 4,
+    "model": "the preimpact block above (learning rate 0.1, cap 1500, 31 leaves, 40 per leaf, L2 1.0)",
+    "positive_end_rel_marker_s": [-0.5, -0.05],
+    "count_as_pre_impact_rel_marker_s": [-1.0, 0.0],
+    "hold_steps": 2,
+    "fa_target_per_hour": 1.0,
+    "fa_target_is_placeholder": true
+  },
+  "performance": {"windows_timed": 2000, "threads": 1}
+}

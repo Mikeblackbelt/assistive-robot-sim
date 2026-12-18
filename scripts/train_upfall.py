@@ -54,7 +54,9 @@ def trial_events(t, tag, acc, activity):
     return dict(onset_s=onset, falling_end_s=end, impact_s=imp)
 
 
-def build_windows(frames, trials, wcfg, subjects=None):
+def build_windows(frames, trials, wcfg, subjects=None, waist_fn=None):
+    """waist_fn(acc, gyro, fs) -> dict of waist features; default: imu_window_features (the pre-registered rows)."""
+    waist_fn = waist_fn or imu_window_features
     W, C, y, te, tid, names_w, names_c = [], [], [], [], [], None, None
     events = {}
     for tr in trials:
@@ -73,7 +75,7 @@ def build_windows(frames, trials, wcfg, subjects=None):
             k = np.nonzero((t >= s) & (t < s + wcfg["window_s"]))[0]
             s_next = s + wcfg["hop_s"]
             if len(k) >= wcfg["min_frames"] and np.isfinite(acc[k]).all() and np.isfinite(gyro[k]).all():
-                fw = imu_window_features(acc[k], gyro[k], fs)
+                fw = waist_fn(acc[k], gyro[k], fs)
                 fc = camera_features(cam[k])
                 names_w, names_c = names_w or list(fw), names_c or list(fc)
                 W.append([fw[n] for n in names_w])

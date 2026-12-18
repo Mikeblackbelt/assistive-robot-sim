@@ -186,6 +186,27 @@ def test_v3_helpers():
     assert m["majority_baseline_accuracy"] == 0.25 and m["lateral_vs_not_accuracy"] == 0.75
 
 
+def test_v4_helpers():
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
+    import train_v4 as V4
+    # windows every 0.1 s in two trials; the 1 s lag must find the window ten steps back, never itself
+    te = np.concatenate([np.round(np.arange(1.0, 3.01, 0.1), 3), np.round(np.arange(1.0, 1.51, 0.1), 3)])
+    tid = np.array([0] * 21 + [1] * 6)
+    prev = V4.lag_index(te, tid, 1.0)
+    assert prev[10] == 0 and prev[20] == 10 and (prev[:10] == -1).all() and (prev[21:] == -1).all()
+    X = np.column_stack([te * 2, te]).astype(np.float32)
+    names = ["svm_mean", "g0_x"]                                  # one orientation-free, one signed column
+    M = V4.feature_matrix(X, names, te, tid, "base+signed+context", 1.0)
+    assert M.shape == (27, 4) and np.isnan(M[:10, 2:]).all()
+    assert np.allclose(M[10:21, 2:], [2.0, 1.0])                  # change over one second, not zero
+    per = [dict(falls=[dict(pre_impact=True, lead_s=0.3, any=True, early=False),
+                       dict(pre_impact=False, lead_s=None, any=True, early=False)], false_triggers=1, hours=0.5),
+           dict(falls=[dict(pre_impact=True, lead_s=0.1, any=True, early=True)], false_triggers=0, hours=1.5)]
+    r = V4.pool_triggers(per, [0.2])
+    assert r["n_falls"] == 3 and r["pre_impact"] == 2 and r["false_triggers_per_hour"] == 0.5
+    assert r["lead_s"]["median"] == 0.2 and abs(r["lead_at_least"]["0.2"] - 1 / 3) < 1e-12
+
+
 if __name__ == "__main__":
     fails = 0
     for name, fn in list(globals().items()):
