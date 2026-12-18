@@ -21,7 +21,7 @@
   \DirTrig{} \DirTrigCI{} with v3 (majority baseline \DirTrigMaj{}) and \DirFourTrig{} \DirFourTrigCI{} at the
   earlier v4 trigger (baseline \DirFourTrigMaj{}); one second before impact it stays near
   \DirFourOne{} (baseline \DirFourOneMaj{}).
-\item \textbf{UP-Fall rows were under-fitted.} With the signed and pre-impact features and a higher cap on
+\item \textbf{UP-Fall detection improved.} With the signed and pre-impact features and a higher cap on
   boosting rounds, waist-only detection rose from \UpWSens{} to \UpFourWSens{} \UpFourWSensCI{}
   (\UpFourWFA{} false prompts per hour) and waist + camera from \UpWCSens{} to \UpFourWCSens{}
   \UpFourWCSensCI{} (\UpFourWCFA{} per hour).
@@ -130,7 +130,8 @@ Waist + camera, v4 & \two{\UpFourWCSens}{\UpFourWCSensCI} & \two{\UpFourWCFA}{\U
 The first rows used orientation-free waist features and reached their 400-round cap in most outer folds. The v4
 rows add the signed and pre-impact waist features and allow up to 2000 rounds (the outer folds settled between
 \UpFourWRoundsLo{} and \UpFourWRoundsHi{} rounds for the waist); both changes were made together, so their
-separate shares are not known. The Alert is built from windows that are mostly ``falling'', so it is
+separate shares are not known, although most folds stopped well below the new cap, which suggests the
+features did most of the work. The Alert is built from windows that are mostly ``falling'', so it is
 structurally late. v4 therefore also trains a pre-impact trigger, as on SisFall (1\,s windows every 0.1\,s,
 \PLACEHOLDER{} target of \FATarget{} false trigger per hour, leave-one-participant-out):
 \begin{center}
@@ -141,12 +142,15 @@ Waist & \two{\UpPreWFrac}{\UpPreWFracCI} & \UpPreWLeadMed\,s & \two{\UpPreWFA}{\
 Waist + camera & \two{\UpPreWCFrac}{\UpPreWCFracCI} & \UpPreWCLeadMed\,s & \two{\UpPreWCFA}{\UpPreWCFACI} \\ \bottomrule
 \end{tabular}
 \end{center}
+The waist + camera trigger ended slightly above the 1 per hour target on the held-out participants (the
+threshold is set on the other participants).
 Onset to impact (model-free; onset = UP-Fall's annotated start of falling, impact = peak belt acceleration):
 median \OnsetImpactMed{}\,s, IQR \OnsetImpactQa{}--\OnsetImpactQb{}\,s, 10th percentile \OnsetImpactPten{}\,s
 over \OnsetImpactN{} falls; sideward falls median \OnsetImpactLat{}\,s, 10th percentile \OnsetImpactLatPten{}\,s.
 
 \section{Compute cost}
-On one CPU thread of the cluster node (not robot hardware): computing one 1\,s window's features took
+Timed for the v3 models (v4 was not timed; its context features add one subtraction per feature). On
+one CPU thread of the cluster node (not robot hardware): computing one 1\,s window's features took
 \PerfFeatMs{}\,ms, scoring it with the pre-impact model \PerfPreMs{}\,ms and with the direction model
 \PerfDirMs{}\,ms. Model sizes: \PerfPreKB{}\,KB and \PerfDirKB{}\,KB. At ten windows per second this is a
 small fraction of one core, so a faster onboard processor would not change detection timing; the
@@ -157,7 +161,8 @@ mechanism does.
 \TimingSource{} head starts, the revision~2.1 values (\RevTwoTotal{}\,s, \PLACEHOLDER) are in time for
 \RevTwoInTime{} of \RevTwoInTimeN{} falls (\RevTwoInTimeShare). Covering half the falls needs at most
 \MechHalf{}\,s and a quarter \MechQuarter{}\,s, too fast for a floor-level cushion near a falling person
-(\texttt{docs/design/r3\_timing.json}).
+(\texttt{docs/design/r3\_timing.json}). The latch and deployment times are placeholders; the bench test
+decides how many falls a real launcher would reach.
 
 \paragraph{What changes.} Spring sleds and solenoid latches are replaced by two slow motorised cushion carts.
 In assist mode, once the camera sees the person seated, the carts drive along side lanes, park beside the

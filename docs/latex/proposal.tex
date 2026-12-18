@@ -18,7 +18,8 @@ developing fall early and offer physical protection.
 
 Revision~2.1 of this proposal planned to \emph{launch} a cushion along the floor when a sideways
 fall was detected. Our preliminary results (Section~\ref{sec:prelim}) show that the time between a
-waist-sensor trigger and impact is usually far shorter than any safe floor-level launch. Revision~3
+waist-sensor trigger and impact is usually shorter than the latch and deployment time we expect for a
+floor-level launch. Revision~3
 therefore changes the goal: the robot will \textbf{place low-pressure cushions beside the chair
 before the person stands}, keep them there through the rise, and retract them once the person has
 walked away. Nothing moves at fall time. Prediction still matters: it gives the spoken warning,
@@ -124,12 +125,12 @@ trigger the direction was right in \DirFourTrig{} \DirFourTrigCI{} of \DirFourTr
 
 \paragraph{Camera.} On UP-Fall (\UpNFalls{} falls, \UpHours{}\,h of everyday activity,
 leave-one-participant-out), waist only detected \UpWSens{} at \UpWFA{} false prompts per hour, and
-waist + camera \UpWCSens{} at \UpWCFA{} per hour. Those first models were under-fitted (they reached
-their cap on boosting rounds) and lacked the signed features; with both fixed (v4), waist only detected
+waist + camera \UpWCSens{} at \UpWCFA{} per hour. Those first models lacked the signed features and most
+reached their cap on boosting rounds; with both changed (v4), waist only detected
 \UpFourWSens{} \UpFourWSensCI{} at \UpFourWFA{} false prompts per hour and waist + camera
 \UpFourWCSens{} \UpFourWCSensCI{} at \UpFourWCFA{} per hour. A pre-impact trigger trained on UP-Fall
 fired before the impact marker in \UpPreWFrac{} of falls with the waist alone and \UpPreWCFrac{} with
-waist + camera (\UpPreWFA{} and \UpPreWCFA{} false triggers per hour). UP-Fall publishes only one
+waist + camera (\UpPreWFA{} and \UpPreWCFA{} false triggers per hour; the second is above the 1 per hour target). UP-Fall publishes only one
 optical-flow value per camera per frame, so this tests a camera motion signal, not a pose model.
 
 \paragraph{How much time a fall leaves.} In UP-Fall, the annotated start of a fall precedes the
@@ -143,7 +144,9 @@ values) to fit inside the trigger's head start. With the recorded head starts of
 \TimingSource{} pre-impact model, it would have been in place for \RevTwoInTime{} of
 \RevTwoInTimeN{} test falls (\RevTwoInTimeShare). To cover half of all falls, latch and deployment
 together would have to take at most \MechHalf{}\,s; to cover a quarter, \MechQuarter{}\,s. Moving a
-cushion more than a metre that quickly at floor level, next to a falling person's feet, is not safe.
+cushion more than a metre that quickly at floor level, next to a falling person's feet, would be hard to
+make safe. This comparison depends on the latch and deployment time, which stay placeholders until the
+bench test measures them; a faster mechanism would cover more falls.
 Following our own decision rule (keep the launcher only if it reaches the landing zone in time for a
 pre-set share of falls), we \textbf{replace the reactive launch with staged cushions} and keep the
 launch only as a bench comparison.
