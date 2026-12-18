@@ -13,6 +13,10 @@
 // "NaN" / "undefined" text in the stages; the code modal lists each stage's entries; no
 // console errors except 404s for files that do not exist yet (real/*, scene3d, vendor, video).
 // The robot stage's revision 3 staging timeline panel exists with a SIMULATED label and its plot.
+// The live simulation (first screen) sits above the intro and the stages, runs the 3D scene,
+// every sidebar card carries a SIMULATED badge, the controls drive the cards (trigger fires just
+// after robot.trigger.trigger_s, read from the data in the page), and no NaN text appears at any
+// sampled time; the improvements / proposal sections exist after the stages (rendered or TBD).
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -43,9 +47,143 @@ function chromePath() {
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'];
   return c.find((p) => p && fs.existsSync(p));
 }
-const ALLOWED_404 = /\/data\/real\/|\/js\/scene3d\.js|\/vendor\/|\/video\//;
+// js/sections/* and css/sections.css are written separately; until they exist the page shows TBD panels
+const ALLOWED_404 = /\/data\/real\/|\/js\/scene3d\.js|\/vendor\/|\/video\/|\/js\/sections\/|\/css\/sections\.css/;
 
 const failures = [];
+
+/** Checks of the live simulation section (run at the top of the page). */
+async function liveChecks(page, tag) {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForFunction(() => { const l = document.getElementById('live'); return l && l.dataset.ready === '1'; }, { timeout: 30000 }).catch(() => {});
+  const info = await page.evaluate(() => {
+    const live = document.getElementById('live');
+    if (!live) return { ok: false, why: 'no #live section' };
+    const after = (a, b) => !!(a && b && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING));
+    const stage = live.querySelector('.live-stage'), side = live.querySelector('.live-side');
+    const sr = stage && stage.getBoundingClientRect(), dr = side && side.getBoundingClientRect();
+    const bar = document.getElementById('pbar').getBoundingClientRect().bottom;
+    return {
+      ok: live.dataset.ready === '1', beforeIntro: after(live, document.getElementById('top')), beforeStages: after(live, document.getElementById('stages')),
+      top: Math.round(live.getBoundingClientRect().top - bar), stageTop: sr ? Math.round(sr.top) : -1, stageBottom: sr ? Math.round(sr.bottom) : -1,
+      sideBySide: !!(sr && dr && dr.left >= sr.right - 1), below: !!(sr && dr && dr.top >= sr.bottom - 1), h: innerHeight, w: innerWidth,
+    };
+  });
+  check(info.ok && info.beforeIntro && info.beforeStages && info.top >= 0 && info.top < 60 && info.stageTop < info.h && (info.stageBottom <= info.h + 2 || info.w <= 1100),
+    `[${tag}] live simulation is the first screen, above the intro and the stages, its 3D view inside the first viewport (${JSON.stringify(info)})`);
+  if (info.w > 1100) check(info.sideBySide, `[${tag}] live metrics sidebar sits to the right of the scene`);
+  else check(info.below, `[${tag}] narrow screen: live metrics stack below the scene`);
+  // the 3D scene must really run in the live canvas (or, with --no3d, the 2D fallback is drawn)
+  const mode = await page.evaluate(() => {
+    const live = document.getElementById('live'), c = live.querySelector('.live-stage canvas');
+    const tagText = (live.querySelector('.live-mode') || {}).textContent || '';
+    let webgl = false, drawn = false;
+    if (c) {
+      webgl = !!(c.getContext('webgl2') || c.getContext('webgl'));
+      if (!webgl) { const g = c.getContext('2d'); if (g && c.width) { const px = g.getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < px.length; i += 16) if (px[i] > 0) { drawn = true; break; } } }
+    }
+    return { mode: live.dataset.mode, tagText, webgl, drawn };
+  });
+  if (args.no3d) check(mode.mode === '2d' && mode.drawn && /2D fallback/.test(mode.tagText), `[${tag}] 3D module withheld: the live canvas draws the 2D fallback (${mode.tagText})`);
+  else check(mode.mode === '3d' && mode.webgl && !/fallback/i.test(mode.tagText), `[${tag}] live canvas runs the 3D scene (mode ${mode.mode}, "${mode.tagText}")`);
+  // every sidebar card: SIMULATED badge
+  const NEED = ['imu', 'waist', 'eeg', 'insole', 'risk', 'trigger', 'carts', 'assist', 'caregiver'];
+  const cards = await page.$$eval('#live .live-side .lcard', (cs) => cs.map((c) => ({ key: c.dataset.card, badge: ((c.querySelector('.plot-badge .badge') || {}).textContent || '').trim(), canvases: c.querySelectorAll('canvas').length })));
+  const badCards = cards.filter((c) => c.badge !== 'SIMULATED');
+  check(NEED.every((k) => cards.some((c) => c.key === k)) && badCards.length === 0,
+    `[${tag}] ${cards.length} live metric cards (${cards.map((c) => c.key).join(', ')}), each with a SIMULATED badge${badCards.length ? ': bad ' + JSON.stringify(badCards) : ''}`);
+  // controls helpers
+  const pause = () => page.evaluate(() => { const b = document.querySelector('#live .live-play'); if (document.getElementById('live').dataset.playing === '1') b.click(); });
+  const pick = (re) => page.evaluate((src) => { const b = [...document.querySelectorAll('#live .live-controls button')].find((x) => new RegExp(src, 'i').test(x.textContent)); if (b) b.click(); return !!b; }, re);
+  const seek = (t) => page.evaluate((t) => { const r = document.querySelector('#live .ltl-range'); r.value = String(t); r.dispatchEvent(new Event('input', { bubbles: true })); return +document.getElementById('live').dataset.t; }, t);
+  const state = (k) => page.$eval(`#live .lcard[data-card="${k}"]`, (n) => n.dataset.state || '');
+  await pause();
+  // pre-impact trigger: time read from the scenario file in the page, then the UI is driven
+  await pick('^Sideways fall$');
+  const fall = await page.evaluate(async () => {
+    const d = await (await fetch('data/sim_fall.json')).json();
+    const m = document.querySelector('#live [data-marker="trigger"]'), c = document.querySelector('#live [data-marker="caregiver"]');
+    return { ts: d.robot.trigger.trigger_s, side: d.robot.trigger.side, marker: m ? +m.dataset.t : null, fd: d.robot.fall_detected_s, cmarker: c ? +c.dataset.t : null,
+      hold: ((d.robot.staging_variants || {}).lane_blocked || {}).holds?.[0] || null };
+  });
+  check(typeof fall.ts === 'number' && fall.marker === fall.ts, `[${tag}] the timeline's trigger marker sits at robot.trigger.trigger_s (${fall.marker} vs ${fall.ts})`);
+  await seek(fall.ts - 0.3);
+  const before = await state('trigger');
+  await seek(fall.ts + 0.1);
+  await page.waitForFunction(() => { const n = document.querySelector('#live .lcard[data-card="trigger"]'); return n && n.dataset.state === 'fired'; }, { timeout: 5000 }).catch(() => {});
+  const trg = await page.$eval('#live .lcard[data-card="trigger"]', (n) => ({ state: n.dataset.state, text: n.innerText }));
+  check(before === 'waiting' && trg.state === 'fired' && trg.text.includes(fall.side), `[${tag}] seeking the fall to just after the trigger time shows the trigger fired (before: ${before}, after: ${trg.state}, side ${fall.side})`);
+  if (typeof fall.fd === 'number') {
+    await seek(fall.fd - 0.2); const c0 = await state('caregiver');
+    await seek(fall.fd + 0.1); const c1 = await state('caregiver');
+    check(c0 === 'not-sent' && c1 === 'sent' && fall.cmarker === fall.fd, `[${tag}] caregiver card switches to sent at robot.fall_detected_s (${c0} -> ${c1})`);
+  }
+  // what-if variants: assist mode off keeps the carts docked and shows OFF; a blocked lane holds the right cart
+  if (await pick('^Assist mode off$')) {
+    await seek(5);
+    const a = await page.evaluate(() => ({ assist: document.querySelector('#live .lcard[data-card="assist"]').dataset.state, chip: document.querySelector('#live .live-stage .assist').textContent,
+      carts: document.querySelector('#live .lcard[data-card="carts"]').innerText, note: document.querySelector('#live .live-note').textContent }));
+    check(a.assist === 'off' && /OFF/.test(a.chip) && (a.carts.match(/\bdocked\b/g) || []).length >= 2 && /assist mode off/i.test(a.note), `[${tag}] what-if "assist mode off": assist shown OFF, both carts docked, variant note shown`);
+  }
+  if (fall.hold && await pick('^Object in the right lane$')) {
+    await seek(fall.hold.t);
+    const h = await state('carts');
+    check(h === 'held', `[${tag}] what-if "object in the right lane": the right cart is held at ${fall.hold.t} s (state ${h})`);
+  }
+  await pick('^As designed$');
+  // keyboard: focus the scene, arrows step, space plays and pauses
+  await pause();
+  await seek(2);
+  await page.focus('#live .live-stage');
+  const t0 = await page.$eval('#live', (n) => +n.dataset.t);
+  await page.keyboard.press('ArrowRight');
+  const t1 = await page.$eval('#live', (n) => +n.dataset.t);
+  await page.keyboard.press('Space');
+  const p1 = await page.$eval('#live', (n) => n.dataset.playing);
+  await page.keyboard.press('Space');
+  const p2 = await page.$eval('#live', (n) => n.dataset.playing);
+  await page.click('#live button[aria-label="Step forward 0.1 seconds"]');
+  const t2 = await page.$eval('#live', (n) => +n.dataset.t);
+  await page.keyboard.press('ArrowLeft');
+  const t3 = await page.$eval('#live', (n) => +n.dataset.t);
+  check(Math.abs(t1 - t0 - 0.1) < 0.011 && p1 === '1' && p2 === '0' && Math.abs(t2 - t3 - 0.1) < 0.011,
+    `[${tag}] keyboard: arrow steps 0.1 s (${t0} -> ${t1}), space plays and pauses (${p1}, ${p2}), arrows still step after clicking a button (${t2} -> ${t3})`);
+  // no NaN / undefined / null / Infinity text at sampled times in every scenario and variant
+  const badLive = [];
+  for (const [scen, variants] of [['Ordinary rise', ['']], ['Unsteady rise', ['']], ['Sideways fall', ['As designed', 'Assist mode off', 'Object in the right lane']]]) {
+    await pick('^' + scen + '$');
+    for (const v of variants) {
+      if (v) await pick('^' + v + '$');
+      const [lo, hi, occ] = await page.evaluate(async (scen) => {
+        const r = document.querySelector('#live .ltl-range');
+        const key = document.getElementById('live').dataset.scenario;
+        const d = await (await fetch(`data/sim_${key}.json`)).json();
+        const o = d.truth && d.truth.hip_occlusion;
+        return [+r.min, +r.max, Array.isArray(o) ? (o[0] + o[1]) / 2 : null];
+      }, scen);
+      const times = [lo, lo + 0.05, -0.01, 0, 0.02, hi];
+      for (let k = 1; k < 12; k++) times.push(lo + ((hi - lo) * k) / 12);
+      if (occ !== null) times.push(occ);
+      for (const t of times) {
+        await seek(t);
+        const txt = await page.$eval('#live', (n) => n.innerText);
+        const m = txt.match(/.{0,30}\b(NaN|undefined|Infinity|null)\b.{0,30}/g);
+        if (m) badLive.push(`${scen}${v ? '/' + v : ''} t=${t.toFixed(2)}: ${m[0]}`);
+      }
+    }
+  }
+  check(badLive.length === 0, `[${tag}] no NaN / undefined / Infinity / null text in the live section at sampled times (incl. before the recording and hidden hips)${badLive.length ? ': ' + badLive.slice(0, 3).join(' | ') : ''}`);
+  await pick('^Sideways fall$');
+  await pick('^As designed$');
+  // improvements / proposal mount points after the stages (rendered, or a TBD panel when the module is missing)
+  const ex = await page.evaluate(() => ['improvements', 'proposal'].map((id) => {
+    const n = document.getElementById(id), st = document.getElementById('stages');
+    return { id, exists: !!n, after: !!(n && st && (st.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING)), ready: n && n.dataset.ready, status: n && n.dataset.status, error: n && n.dataset.error, empty: !n || !n.textContent.trim() };
+  }));
+  const onDisk = (id) => fs.existsSync(path.join(ROOT, 'js', 'sections', id + '.js'));
+  const exBad = ex.filter((x) => !x.exists || !x.after || x.ready !== '1' || x.empty || (onDisk(x.id) && x.status !== 'rendered'));
+  check(exBad.length === 0, `[${tag}] improvements and proposal sections follow the stages (${ex.map((x) => `${x.id}: ${x.status}${onDisk(x.id) ? '' : ' (module not written yet)'}`).join(', ')})${exBad.length ? ': ' + JSON.stringify(exBad) : ''}`);
+}
 const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!ok) failures.push(msg); };
 
 // serve the repository root (as the README says) so the page can reach ../video/out/
@@ -88,6 +226,8 @@ try {
     const ids = pipe.stages.map((s) => s.id);
     const present = await page.$$eval('section.stage', (s) => s.map((x) => [x.dataset.stage, x.dataset.ready]));
     check(present.length === ids.length && ids.every((id) => present.some(([s, r]) => s === id && r === '1')), `[${tag}] all ${ids.length} stage sections exist and rendered`);
+    // ---------------------------------------------------------------- live simulation (first screen)
+    await liveChecks(page, tag);
     // load every lazy layout by scrolling through the page once
     await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 700) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 30)); } window.scrollTo(0, 0); });
     // badges on every plot
@@ -160,13 +300,17 @@ try {
     // pipeline bar jumps
     let jumpsOk = true;
     const jumpFail = [];
-    for (const id of ids) {
+    const navIds = await page.$$eval('#pbar-list li', (ls) => ls.map((l) => l.dataset.stage));
+    const extraIds = ['live', 'improvements', 'proposal'];
+    check(ids.every((id) => navIds.includes(id)) && extraIds.every((id) => navIds.includes(id)) && navIds[0] === 'live' && navIds.slice(-2).join() === 'improvements,proposal',
+      `[${tag}] pipeline bar lists Live, the ${ids.length} stages, Improvements and Proposal (${navIds.length} entries)`);
+    for (const id of navIds) {
       await page.click(`#pbar-list li[data-stage="${id}"] button`);
       // wait until smooth scrolling has settled (a fixed delay was too short for long jumps)
       await new Promise((r) => setTimeout(r, 300));
       await page.waitForFunction(() => new Promise((res) => { const y = scrollY; setTimeout(() => res(scrollY === y), 250); }), { timeout: 10000, polling: 300 }).catch(() => {});
       const r = await page.evaluate((id) => {
-        const s = document.getElementById('stage-' + id).getBoundingClientRect();
+        const s = (document.getElementById('stage-' + id) || document.getElementById(id)).getBoundingClientRect();
         const bar = document.getElementById('pbar').getBoundingClientRect();
         const cur = document.querySelector('#pbar-list li.current');
         const atEnd = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
@@ -175,7 +319,7 @@ try {
       const ok = r.cur === id && r.visible && (Math.abs(r.top - r.bar) < 40 || r.atEnd);
       if (!ok) { jumpsOk = false; jumpFail.push(`${id}:${JSON.stringify(r)}`); }
     }
-    check(jumpsOk, `[${tag}] pipeline bar jumps to every stage and highlights it${jumpFail.length ? ': ' + jumpFail.join(' ') : ''}`);
+    check(jumpsOk, `[${tag}] pipeline bar jumps to every entry (live, stages, improvements, proposal) and highlights it${jumpFail.length ? ': ' + jumpFail.join(' ') : ''}`);
     // code modal
     const st = pipe.stages.find((s) => s.code.length > 2);
     await page.click(`button[data-code="${st.id}"]`);
@@ -189,6 +333,29 @@ try {
       fs.mkdirSync(dir, { recursive: true });
       await page.evaluate(() => window.scrollTo(0, 0));
       await new Promise((r) => setTimeout(r, 400));
+      {
+        // first screen: the live simulation, paused at a moment just after the pre-impact trigger
+        await page.evaluate(() => {
+          const b = [...document.querySelectorAll('#live .live-controls button')].find((x) => /fall/i.test(x.textContent));
+          if (b) b.click();
+          const m = document.querySelector('#live [data-marker="trigger"]');
+          const r = document.querySelector('#live .ltl-range');
+          if (m && r) { r.value = String(+m.dataset.t + 0.25); r.dispatchEvent(new Event('input', { bubbles: true })); }
+        });
+        await new Promise((r) => setTimeout(r, 800));
+        const f = path.join(dir, `live_${tag}${args.fixtures ? '_fixtures' : ''}.png`);
+        await page.screenshot({ path: f });
+        console.log('     screenshot ' + f);
+        // the safety view (future-work arm inset) under the overlay chips
+        const viewBtn = (name) => page.evaluate((name) => { const b = [...document.querySelectorAll('#live .live-controls button')].find((x) => x.textContent.trim() === name); if (b) b.click(); return !!b; }, name);
+        if (await viewBtn('safety')) {
+          await new Promise((r) => setTimeout(r, 800));
+          const g2 = path.join(dir, `live_safety_${tag}${args.fixtures ? '_fixtures' : ''}.png`);
+          await page.screenshot({ path: g2 });
+          console.log('     screenshot ' + g2);
+          await viewBtn('wide');
+        }
+      }
       if (args.full) {
         const f = path.join(dir, `full_${tag}${args.fixtures ? '_fixtures' : ''}.png`);
         await page.screenshot({ path: f, fullPage: true });

@@ -19,7 +19,52 @@ import * as finished from './stages/finished.js';
 const MODULES = { question, raw, eeg, motion, features, dataset, training, thresholds, results, robot, timeline, errors, safety, finished };
 const CODE_ICON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5.5 4 2 8l3.5 4M10.5 4 14 8l-3.5 4"/></svg>';
 
+// Sections outside the 14 stages: the live simulation first, the improvements and the proposal last.
+const EXTRA_BEFORE = [{ id: 'live', n: 'L', title: 'Live simulation' }];
+const EXTRA_AFTER = [
+  { id: 'improvements', n: '+', title: 'Improvements', module: './sections/improvements.js' },
+  { id: 'proposal', n: 'P', title: 'Proposal', module: './sections/proposal.js' },
+];
+/** Scroll target of a pipeline-bar entry: #stage-<id> for the 14 stages, #<id> for the others. */
+const targetOf = (id) => document.getElementById('stage-' + id) || document.getElementById(id);
+
+function navItem(id, n, title, aria) {
+  const li = el('li', { 'data-stage': id });
+  const b = el('button', { type: 'button', title: typeof n === 'number' ? `${n}. ${title}` : title, 'aria-label': aria },
+    el('span.n', { text: String(n) }), el('span.t', { text: title }));
+  b.addEventListener('click', () => go(id));
+  li.append(b);
+  return li;
+}
+
+/** Mount an optional section module; a missing or failing module leaves a small TBD panel. */
+async function mountExtra(x) {
+  const host = document.getElementById(x.id);
+  if (!host) return;
+  try {
+    const mod = await import(x.module);
+    if (typeof mod.render !== 'function') throw new Error('no render() export');
+    await mod.render(host);
+    host.dataset.status = 'rendered';
+  } catch (e) {
+    console.warn(`section ${x.id} not available:`, e && e.message);
+    host.replaceChildren(el('div.panel.extra-tbd', { 'data-labeled': '1' },
+      el('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' } },
+        el('h3', { text: x.title, style: { margin: 0 } }), badge('TBD')),
+      el('p.note', { text: `TBD: this section has not been published yet (${x.module.replace('./', 'js/')}).`, style: { margin: '8px 0 0' } })));
+    host.dataset.status = 'tbd';
+    host.dataset.error = String((e && e.message) || e).slice(0, 200);
+  }
+  host.dataset.ready = '1';
+}
+
 async function boot() {
+  // the live simulation is the first screen: start it at once, alongside the stages
+  const liveHost = document.getElementById('live');
+  const liveP = import('./live/hero.js').then((m) => m.render(liveHost)).catch((e) => {
+    console.error('live simulation', e);
+    liveHost.append(el('div.pending', 'The live simulation failed to load: ' + e.message));
+  });
   const pipe = await load('pipeline.json');
   const host = document.getElementById('stages');
   if (!pipe) {
@@ -29,15 +74,12 @@ async function boot() {
   document.getElementById('hero-title').textContent = pipe.title;
   const list = document.getElementById('pbar-list');
   const sections = [];
+  for (const x of EXTRA_BEFORE) list.append(navItem(x.id, x.n, x.title, x.title));
   for (const st of pipe.stages) {
-    const li = el('li', { 'data-stage': st.id });
-    const b = el('button', { type: 'button', title: `${st.n}. ${st.title}`, 'aria-label': `Stage ${st.n}: ${st.title}` },
-      el('span.n', { text: String(st.n) }), el('span.t', { text: st.title }));
-    b.addEventListener('click', () => go(st.id));
-    li.append(b);
-    list.append(li);
+    list.append(navItem(st.id, st.n, st.title, `Stage ${st.n}: ${st.title}`));
     sections.push(buildSection(st));
   }
+  for (const x of EXTRA_AFTER) list.append(navItem(x.id, x.n, x.title, x.title));
   host.append(...sections.map((s) => s.node));
   // render every stage; one failure must not take down the page
   await Promise.all(sections.map(async (s) => {
@@ -53,8 +95,13 @@ async function boot() {
     }
     s.node.dataset.ready = '1';
   }));
+  await Promise.all([liveP, ...EXTRA_AFTER.map(mountExtra)]);
   document.body.dataset.ready = '1';
-  spy(sections);
+  spy([
+    ...EXTRA_BEFORE.map((x) => ({ id: x.id, node: document.getElementById(x.id) })),
+    ...sections.map((s) => ({ id: s.stage.id, node: s.node })),
+    ...EXTRA_AFTER.map((x) => ({ id: x.id, node: document.getElementById(x.id) })),
+  ].filter((x) => x.node));
   if (location.hash) { const t = document.querySelector(location.hash); if (t) t.scrollIntoView(); }
 }
 
@@ -85,10 +132,10 @@ function buildSection(st) {
 }
 
 function go(id) {
-  const t = document.getElementById('stage-' + id);
+  const t = targetOf(id);
   if (!t) return;
   t.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-  history.replaceState(null, '', '#stage-' + id);
+  history.replaceState(null, '', '#' + t.id);
   mark(id);
 }
 
@@ -106,18 +153,23 @@ function mark(id, fromScroll) {
   document.body.dataset.current = id;
 }
 
-function spy(sections) {
+/** Scroll spy over [{ id, node }] in page order (live, the stages, improvements, proposal). */
+function spy(targets) {
   let raf = 0;
   const update = () => {
     raf = 0;
     const barH = document.getElementById('pbar').offsetHeight;
     const probe = barH + Math.min(240, innerHeight * 0.3);
-    let cur = sections[0].stage.id;
-    for (const s of sections) if (s.node.getBoundingClientRect().top <= probe) cur = s.stage.id;
-    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) cur = sections[sections.length - 1].stage.id;
+    let cur = targets[0].id;
+    for (const s of targets) if (s.node.getBoundingClientRect().top <= probe) cur = s.id;
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) cur = targets[targets.length - 1].id;
     mark(cur, true);
   };
-  addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(update); }, { passive: true });
+  addEventListener('scroll', () => {
+    // while a jump from the bar is still scrolling, keep the clicked entry highlighted
+    if (performance.now() < lockUntil) { lockUntil = Math.max(lockUntil, performance.now() + 250); return; }
+    if (!raf) raf = requestAnimationFrame(update);
+  }, { passive: true });
   addEventListener('resize', update);
   update();
 }

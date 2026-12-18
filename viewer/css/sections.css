@@ -1,0 +1,148 @@
+/* Sections after the 14 stages: "Potential improvements" (js/sections/improvements.js) and
+   "The proposal" (js/sections/proposal.js). Uses the palette variables from style.css; every class is ss-*. */
+
+/* the PLACEHOLDER label has no rule in style.css */
+.badge.PLACEHOLDER { color: var(--amber); border: 1px dashed rgba(243, 181, 74, 0.7); background: rgba(10, 17, 29, 0.85); }
+.badge.PLACEHOLDER::before { background: var(--amber); }
+
+.ss-sec {
+  margin-top: 34px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(22, 34, 55, 0.55), rgba(14, 22, 37, 0.5));
+  padding: 22px 26px 26px;
+  position: relative;
+  display: flex; flex-direction: column; gap: 18px;
+}
+.ss-sec::before { /* corner ticks, as on the stages */
+  content: ""; position: absolute; inset: -1px; pointer-events: none; border-radius: 14px; opacity: 0.55;
+  background:
+    linear-gradient(var(--amber), var(--amber)) 0 0 / 14px 1px no-repeat,
+    linear-gradient(var(--amber), var(--amber)) 0 0 / 1px 14px no-repeat,
+    linear-gradient(var(--amber), var(--amber)) 100% 100% / 14px 1px no-repeat,
+    linear-gradient(var(--amber), var(--amber)) 100% 100% / 1px 14px no-repeat;
+}
+.ss-head { border-bottom: 1px solid var(--line); padding-bottom: 16px; }
+.ss-kicker { font: 600 11px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--amber); margin-bottom: 8px; }
+.ss-head h2 { font-size: 26px; line-height: 1.2; margin: 0; }
+.ss-lede { color: var(--text-2); max-width: 96ch; margin: 10px 0 0; font-size: 14.5px; }
+.ss-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.ss-links a.btn { text-decoration: none; display: inline-flex; align-items: center; height: 32px; padding: 0 14px; }
+
+.ss-p { font-size: 13.5px; color: var(--text-2); margin: 0 0 10px; max-width: 110ch; }
+.ss-small { font-size: 12.5px; color: var(--muted); }
+.ss-sub { font: 600 10.5px/1.2 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 12px 0 6px; }
+.ss-list { margin: 0 0 8px; padding-left: 20px; font-size: 13.5px; color: var(--text-2); }
+.ss-list li + li { margin-top: 3px; }
+
+/* card grid: two columns at 1920 and 1366, one below about 1300 px */
+.ss-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(600px, 100%), 1fr)); gap: 16px; align-items: start; }
+.ss-card { display: flex; flex-direction: column; gap: 10px; }
+.ss-card > .ss-p { margin-bottom: 0; }
+.ss-wide { grid-column: 1 / -1; }
+.ss-card .stat-row { gap: 10px; }
+.ss-card .stat { flex: 1 1 170px; }
+.ss-card .stat .v { font-size: 20px; }
+.ss-card .stat .d { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.stat.ss-bad .v { color: var(--coral); }
+.ss-sec .stat .k { padding-right: 96px; } /* room for the PLACEHOLDER / SIMULATED badge */
+
+/* controls: labelled sliders and segmented buttons */
+.ss-ctrls { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: rgba(10, 17, 29, 0.35); }
+.ss-ctrl { display: flex; align-items: center; gap: 10px; flex: 1 1 280px; min-width: 240px; }
+.ss-ctrl label, .ss-lab { font: 12px/1.2 var(--mono); color: var(--text-2); white-space: nowrap; }
+.ss-ctrl input[type=range] { flex: 1; min-width: 120px; accent-color: var(--amber); height: 22px; cursor: pointer; }
+.ss-ctrl input[type=range]:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; border-radius: 4px; }
+.ss-out { font: 600 12.5px/1 var(--mono); color: var(--amber); min-width: 76px; text-align: right; }
+.ss-ctrl .seg { flex: 0 0 auto; }
+
+/* "Improvement" callout at the end of each card */
+.ss-next { display: flex; gap: 12px; align-items: flex-start; border-left: 2px solid var(--amber); padding: 6px 0 6px 12px; background: var(--amber-dim); border-radius: 0 6px 6px 0; font-size: 13px; color: var(--text); }
+.ss-next-k { font: 600 10.5px/1.6 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--amber); flex: 0 0 auto; }
+
+/* a value with its own label, inline */
+.ss-chip { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--text-2); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; margin: 2px 0 8px; background: rgba(10, 17, 29, 0.35); }
+.ss-chip .badge { font-size: 9px; padding: 3px 5px; }
+
+/* three approaches */
+.ss-arms, .ss-arms3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ss-arm { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: rgba(10, 17, 29, 0.35); min-width: 0; }
+.ss-arm .ss-p { font-size: 13px; margin-bottom: 6px; }
+.ss-arm-top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+.ss-arm-top .badge { font-size: 9px; padding: 3px 5px; }
+.ss-arm-proj { border-style: dashed; border-color: rgba(243, 181, 74, 0.45); }
+.ss-flag { font-size: 12.5px; color: var(--amber); border: 1px dashed rgba(243, 181, 74, 0.55); border-radius: 6px; padding: 5px 8px; margin: 4px 0 8px; }
+.ss-bt { display: grid; grid-template-columns: 1.6fr 1fr; gap: 10px; }
+.ss-bt-k { font: 11px/1.2 var(--mono); color: var(--muted); }
+.ss-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.ss-arms-panel { display: flex; flex-direction: column; gap: 10px; }
+
+/* roadmap */
+.ss-roadmap { display: flex; flex-direction: column; gap: 10px; }
+.ss-road-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
+.ss-road-head h3 { margin: 0; }
+.ss-road-head .ss-ctrl { flex: 0 1 auto; min-width: 0; }
+.ss-road { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr)); gap: 10px; }
+.ss-road-item { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: rgba(10, 17, 29, 0.35); }
+.ss-road-top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.ss-road-top .badge { font-size: 9px; padding: 3px 5px; }
+.ss-road-top strong { font-size: 13.5px; }
+.ss-road-item .ss-p { font-size: 12.5px; margin-bottom: 4px; }
+
+/* proposal summary cards */
+.ss-folds { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(520px, 100%), 1fr)); gap: 12px; align-items: start; }
+.ss-fold { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.ss-fold > summary { cursor: pointer; list-style: none; padding: 12px 16px; display: flex; flex-direction: column; gap: 3px; border-radius: var(--radius); }
+.ss-fold > summary::-webkit-details-marker { display: none; }
+.ss-fold > summary::before { content: "+"; font: 600 16px/1 var(--mono); color: var(--cyan); position: absolute; right: 16px; top: 14px; }
+.ss-fold { position: relative; }
+.ss-fold[open] > summary::before { content: "−"; }
+.ss-fold > summary:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.ss-fold-t { font-size: 15px; font-weight: 600; color: var(--text); padding-right: 24px; }
+.ss-fold-l { font-size: 12.5px; color: var(--muted); }
+.ss-fold-b { padding: 0 16px 14px; }
+.ss-steps { margin: 0; padding-left: 20px; font-size: 13.5px; color: var(--text-2); }
+.ss-steps li + li { margin-top: 6px; }
+.ss-steps strong, .ss-rule strong { color: var(--text); }
+.ss-rule { border-left: 2px solid var(--cyan); padding: 4px 0 4px 12px; font-size: 13.5px; color: var(--text-2); }
+
+/* findings */
+.ss-findings { display: flex; flex-direction: column; gap: 10px; }
+.ss-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 10px; }
+.ss-stats .stat .v { font-size: 20px; }
+.ss-stats .stat .d { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+/* blueprint */
+.ss-blueprint img { display: block; width: 100%; height: auto; max-height: 760px; object-fit: contain; border-radius: 6px; border: 1px solid var(--line); background: #0f2742; }
+.ss-bp-link { display: block; margin-bottom: 8px; }
+.ss-bp-link:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; border-radius: 6px; }
+
+/* timeline */
+.ss-timeline { display: flex; flex-direction: column; gap: 12px; }
+.ss-rail { list-style: none; margin: 4px 0 0; padding: 0; display: flex; position: relative; }
+.ss-rail::before { content: ""; position: absolute; left: 6%; right: 6%; top: 15px; height: 1px; background: var(--line-strong); }
+.ss-rail li { flex: 1 1 0; display: flex; justify-content: center; }
+.ss-node { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; background: transparent; border: 0; color: var(--text-2); font: 600 13px/1.2 var(--mono); cursor: pointer; padding: 4px 10px; border-radius: 6px; }
+.ss-dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line-strong); background: var(--panel-solid); transition: background .15s, border-color .15s; }
+.ss-node:hover .ss-dot { border-color: var(--cyan); }
+.ss-node.on { color: var(--cyan); }
+.ss-node.on .ss-dot { border-color: var(--cyan); background: var(--cyan-dim); box-shadow: 0 0 0 4px rgba(79, 214, 236, 0.12); }
+.ss-node:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.ss-tl-detail { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; background: rgba(10, 17, 29, 0.35); }
+.ss-tl-detail h4 { margin: 0 0 6px; font-size: 15px; color: var(--text); }
+.ss-facts { display: grid; grid-template-columns: max-content 1fr; gap: 5px 16px; margin: 6px 0 0; font-size: 13px; }
+.ss-facts dt { color: var(--muted); font-family: var(--mono); font-size: 12px; }
+.ss-facts dd { margin: 0; color: var(--text); font-family: var(--mono); font-size: 12.5px; }
+.ss-tl-plots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+
+@media (max-width: 1500px) {
+  .ss-sec { padding: 18px 18px 22px; }
+}
+@media (max-width: 1240px) {
+  .ss-arms, .ss-arms3 { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) {
+  .ss-two, .ss-tl-plots, .ss-bt { grid-template-columns: 1fr; }
+  .ss-facts { grid-template-columns: 1fr; }
+  .ss-rail { flex-wrap: wrap; }
+}

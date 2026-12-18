@@ -3,18 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Assistive robot: fall-risk pipeline walkthrough</title>
-<meta name="description" content="Interactive walkthrough of an assistive-robot fall-risk pipeline, from raw sensor signals to a quiet offer of help.">
+<title>Steady Step: live simulation and fall-risk pipeline walkthrough</title>
+<meta name="description" content="Steady Step: a live 3D simulation of an assistive robot and an interactive walkthrough of its fall-risk pipeline, from raw sensor signals to a quiet offer of help.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Ccircle cx=%278%27 cy=%278%27 r=%276%27 fill=%27none%27 stroke=%27%234fd6ec%27 stroke-width=%272%27/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/live.css">
+<link rel="stylesheet" href="css/sections.css">
 </head>
 <body>
 <nav class="pbar" id="pbar" aria-label="Pipeline stages">
-  <div class="brand"><b>Fall-risk pipeline</b><span>assistive robot</span></div>
+  <div class="brand"><b>Steady Step</b><span>fall-risk pipeline</span></div>
   <ol id="pbar-list"></ol>
 </nav>
 
 <main id="main">
+  <section class="live" id="live" data-stage="live" aria-labelledby="live-title">
+    <h2 id="live-title" class="live-loading">Steady Step: loading the live simulation…</h2>
+  </section>
   <header class="hero" id="top">
     <div>
       <h1 id="hero-title">Assistive robot: from raw signals to a quiet offer of help</h1>
@@ -34,6 +39,8 @@
     </div>
   </header>
   <div id="stages"></div>
+  <section class="extra" id="improvements" aria-label="Potential improvements"></section>
+  <section class="extra" id="proposal" aria-label="Proposal"></section>
   <p class="footer" id="footer">Built from the project's own data files. No video or EEG leaves the device in the design shown here.</p>
 </main>
 
