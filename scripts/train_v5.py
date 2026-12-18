@@ -232,8 +232,16 @@ def final(a, cfg, run):
     probs["C"] = np.load(cnn_path)["probs"]
     info["C"] = json.load(open(os.path.join(a.out, "cnn.json")))
     sel = (kind == "trig4") & ~is_test
+    if not sel.any():
+        if not a.smoke:
+            raise SystemExit("no out-of-fold v4 trigger moments to select on")
+        # smoke only: capped trigger models rarely reach the recorded threshold, so check the pipeline on dense windows
+        sel = (kind == "dense") & ~is_test
+        run.log(event="smoke_selection_on_dense_windows")
 
     def measure(p, m):
+        if not m.any():
+            return dict(n=0, log_loss=None, accuracy=None)
         ok = np.isfinite(p[m]).all(1)
         return dict(n=int(m.sum()), log_loss=float(log_loss(y[m][ok], p[m][ok], labels=[0, 1, 2])),
                     accuracy=float(np.mean(p[m].argmax(1) == y[m])))
@@ -263,6 +271,7 @@ def final(a, cfg, run):
     res["out_of_fold_detail"] = {k_: dict(
         activity_only_baseline=float(np.mean(act_oof[m] == y[m])),
         by_candidate={nm: float(np.mean(p[m].argmax(1) == y[m])) for nm, p in probs.items()}, n=int(m.sum()))
+        if m.any() else dict(n=0)
         for k_, m in (("trig4", (kind == "trig4") & ~is_test), ("trig3", (kind == "trig3") & ~is_test),
                       ("off_-1.0", (kind == "off") & (off == -1.0) & ~is_test))}
     if not a.smoke:
