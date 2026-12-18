@@ -7,6 +7,8 @@ nothing has to move at fall time. It covers raw EEG and motion data, preprocessi
 features, training on the cluster, results, the robot's behaviour and cushion carts, and
 the safety design, plus a companion 3D video.
 
+**Live site:** https://steady-step-sim.netlify.app (the viewer; rebuilt with `python scripts/build_site.py`, published with `netlify deploy --prod --dir _site --no-build`, checked with `node viewer/qa.mjs --base https://steady-step-sim.netlify.app`).
+
 **Honesty rules used everywhere:** every trace and number is labelled SIMULATED or
 RECORDED; results come only from files written by cluster runs; anything not yet
 measurable is shown as TBD.

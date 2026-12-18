@@ -5,6 +5,7 @@
 //   node viewer/qa.mjs --fixtures <dir>     # answer data/real/* requests from <dir> (test files)
 //   --sizes 1920x1080,1366x768  --stages raw,eeg  (per-stage screenshots with --shots)
 //   --no3d                                  # withhold js/scene3d.js and check the 2D fallback
+//   --base https://<site>                   # check a deployed copy (site root that serves /viewer/ and /video/out/)
 //
 // Chrome: env CHROME_PATH, else the default Windows / macOS / Linux install paths.
 // Asserts: every stage section renders; the pipeline bar jumps to each stage; every canvas
@@ -49,8 +50,9 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
 
 // serve the repository root (as the README says) so the page can reach ../video/out/
 const REPO = path.dirname(ROOT);
-const srv = await serve(REPO);
-const base = `http://127.0.0.1:${srv.address().port}/viewer/index.html`;
+// --base <url>: check a deployed copy instead (e.g. the Netlify site), with no local server
+const srv = args.base ? null : await serve(REPO);
+const base = args.base ? String(args.base).replace(/\/?$/, '/') + 'viewer/index.html' : `http://127.0.0.1:${srv.address().port}/viewer/index.html`;
 const browser = await puppeteer.launch({ executablePath: chromePath(), headless: 'new', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const sizes = (args.sizes ? String(args.sizes) : '1920x1080,1366x768').split(',').map((s) => s.split('x').map(Number));
 try {
@@ -207,7 +209,7 @@ try {
   }
 } finally {
   await browser.close();
-  srv.close();
+  if (srv) srv.close();
 }
 console.log(failures.length ? `\n${failures.length} check(s) FAILED` : '\nall checks passed');
 process.exit(failures.length ? 1 : 0);

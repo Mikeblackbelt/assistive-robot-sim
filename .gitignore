@@ -3,3 +3,5 @@ __pycache__/
 *.pyc
 video/out/
 node_modules/
+_site/
+.netlify/
