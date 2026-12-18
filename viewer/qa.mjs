@@ -11,6 +11,7 @@
 // plot carries a visible SIMULATED / RECORDED / SOURCED / TBD badge inside its frame; no
 // "NaN" / "undefined" text in the stages; the code modal lists each stage's entries; no
 // console errors except 404s for files that do not exist yet (real/*, scene3d, vendor, video).
+// The robot stage's revision 3 staging timeline panel exists with a SIMULATED label and its plot.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -99,6 +100,16 @@ try {
     }));
     const bad = plots.filter((p) => !p.ok);
     check(plots.length > 20 && bad.length === 0, `[${tag}] ${plots.length} plots, each with a visible data-label badge inside its frame${bad.length ? ': ' + JSON.stringify(bad.slice(0, 5)) : ''}`);
+    // stage 10: the revision 3 staging timeline panel is there, labelled SIMULATED, with its plot
+    const staging = await page.evaluate(() => {
+      const p = document.querySelector('#stage-robot [data-qa="staging"]');
+      if (!p) return { ok: false, why: 'panel missing' };
+      const b = p.querySelector('.badge'), fig = p.querySelector('figure.plot');
+      const fb = fig && fig.querySelector('.plot-badge .badge');
+      const why = `panel ${b ? b.textContent.trim() : 'no badge'}, plot ${fb ? fb.textContent.trim() : 'missing'}`;
+      return { ok: !!(b && fb && b.textContent.trim() === 'SIMULATED' && fb.textContent.trim() === 'SIMULATED'), why };
+    });
+    check(staging.ok, `[${tag}] robot stage shows the revision 3 staging timeline labelled SIMULATED (${staging.why})`);
     const orphanCanvas = await page.$$eval('main canvas', (cs) => cs.filter((c) => !c.closest('[data-plot], figure.plot')).length);
     check(orphanCanvas === 0, `[${tag}] every canvas sits inside a labelled plot frame (${orphanCanvas} orphan)`);
     const counts = await page.$$eval('main [data-plot] .plot-badge .badge, main figure.plot .plot-badge .badge', (bs) => bs.reduce((a, b) => { a[b.textContent] = (a[b.textContent] || 0) + 1; return a; }, {}));

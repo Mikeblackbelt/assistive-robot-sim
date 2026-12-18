@@ -1,0 +1,670 @@
+{
+ "label": "Formula manifest for the Steady Step video math layer. Every formula is one the project's code computes (or the physics the simulator integrates); every number is either a placeholder resolved from data files at render time or a code/config literal whose source is listed under 'literals'.",
+ "used_by": "video/math-panels.js",
+ "slots": "In 'latex' and 'plugged', ⟦name⟧ is replaced by values[name] resolved with video/captions-lib.js resolve(). values use captions-lib's {path|format} syntax; LaTeX braces are never passed to resolve(). A value that does not resolve renders as TBD.",
+ "context": {
+  "fall": "viewer/data/sim_fall.json",
+  "v4": "viewer/data/real/v4/results_v4.json",
+  "v4up": "viewer/data/real/v4/results_v4_upfall.json",
+  "v5": "viewer/data/real/v5/results_v5.json",
+  "r3": "docs/design/r3_timing.json"
+ },
+ "aliases": {
+  "_about": "Lookups for keys the placeholder syntax cannot spell (keys containing '-', '+' or '.'). Each alias is a list of raw keys; a key may itself contain {path} placeholders. No value is computed.",
+  "v5pair": [
+   "v5",
+   "test",
+   "paired_difference_at_v4_trigger",
+   "{v5.selection.adopted}-{v5.selection.reference}"
+  ],
+  "v5B": [
+   "v5",
+   "candidates",
+   "{v5.candidates.D.average_of.1}"
+  ],
+  "v5Boof": [
+   "v5",
+   "selection",
+   "out_of_fold",
+   "{v5.candidates.D.average_of.1}"
+  ]
+ },
+ "highlight": "Terms wrapped in \\hlA{...}, \\hlB{...} can be highlighted per frame (video/math-panels.js defines the macros).",
+ "labels": {
+  "SIMULATED": "the simulator's own rules and physics (src/arsim), by construction",
+  "RECORDED": "models fitted and scored on recorded public datasets (SisFall, UP-Fall)",
+  "DESIGN": "design targets of revision 3, not measured"
+ },
+ "panels": [
+  {
+   "id": "fall_ode",
+   "title": "Rigid-body fall",
+   "label": "SIMULATED",
+   "source": "src/arsim/simulate.py · FALL_K, fall_profile",
+   "latex": "\\begin{aligned}\n\\ddot\\theta &= \\hlA{\\frac{3g}{2L}}\\,\\sin\\theta \\;=\\; K\\sin\\theta,\\qquad \\theta(0)=\\theta_0,\\ \\ \\dot\\theta(0)=0\\\\\n\\omega_{n+1} &= \\omega_n + K\\sin\\theta_n\\,\\Delta t,\\qquad \\theta_{n+1}=\\theta_n+\\omega_{n+1}\\,\\Delta t,\\qquad \\Delta t=10^{-4}\\,\\mathrm{s}\\\\\nt_c &= \\min\\{\\,t:\\ \\theta(t)\\ge\\theta_c\\,\\}\n\\end{aligned}",
+   "plugged": "K=\\frac{3\\cdot 9.81}{2\\cdot 1.65}\\,\\mathrm{s^{-2}},\\quad \\theta_0=13^\\circ,\\quad \\theta_c=74^\\circ,\\quad t_{\\mathrm{fall}}=11.5\\,\\mathrm{s}\\ \\Rightarrow\\ t_{\\mathrm{impact}}=⟦imp⟧\\,\\mathrm{s}",
+   "values": {
+    "imp": "{fall.truth.impact_mark|n3}"
+   },
+   "literals": [
+    {
+     "tex": "9.81",
+     "file": "src/arsim/simulate.py",
+     "regex": "^G = 9\\.81$"
+    },
+    {
+     "tex": "1.65",
+     "file": "src/arsim/simulate.py",
+     "regex": "FALL_K = 3 \\* G / \\(2 \\* 1\\.65\\)"
+    },
+    {
+     "tex": "13",
+     "file": "src/arsim/simulate.py",
+     "regex": "lean_deg=13\\.0, hip_occlusion=None,\\s*\\n\\s*lean_t=10\\.6, recover_t=None, fall_t=11\\.5\\)"
+    },
+    {
+     "tex": "74",
+     "file": "src/arsim/simulate.py",
+     "regex": "^FALL_CONTACT_DEG = 74\\.0"
+    },
+    {
+     "tex": "11.5",
+     "file": "src/arsim/simulate.py",
+     "regex": "fall_t=11\\.5"
+    },
+    {
+     "tex": "10^{-4}",
+     "file": "src/arsim/simulate.py",
+     "regex": "dt = 1e-4"
+    }
+   ],
+   "plain": "The simulated person falls sideways as a rigid body of height L pivoting at the feet, integrated step by step from the plateau lean until the body reaches floor contact."
+  },
+  {
+   "id": "fall_energy",
+   "title": "Energy form and contact",
+   "label": "SIMULATED",
+   "source": "src/arsim/simulate.py · fall_profile (contact, uniform deceleration)",
+   "latex": "\\begin{aligned}\n\\hlA{\\tfrac12\\,\\dot\\theta^{2}} &= \\hlB{K\\,(\\cos\\theta_0-\\cos\\theta)}\\quad\\Longrightarrow\\quad t_c=\\int_{\\theta_0}^{\\theta_c}\\frac{d\\theta}{\\sqrt{2K(\\cos\\theta_0-\\cos\\theta)}}\\\\\n\\theta(t_c+u) &= \\theta_c+\\omega_c\\,u-\\frac{\\omega_c}{2t_s}\\,u^{2},\\qquad 0\\le u\\le t_s,\\qquad t_s=\\frac{2\\,(\\theta_s-\\theta_c)}{\\omega_c}\n\\end{aligned}",
+   "plugged": "\\theta_c=74^\\circ,\\quad \\theta_s=80^\\circ\\ \\Rightarrow\\ t_s=⟦ts⟧\\,\\mathrm{s}",
+   "values": {
+    "ts": "{fall.truth.impact_stop_s|n4}"
+   },
+   "literals": [
+    {
+     "tex": "74",
+     "file": "src/arsim/simulate.py",
+     "regex": "^FALL_CONTACT_DEG = 74\\.0"
+    },
+    {
+     "tex": "80",
+     "file": "src/arsim/simulate.py",
+     "regex": "^FALL_STOP_DEG = 80\\.0"
+    }
+   ],
+   "plain": "Energy conservation gives the exact first integral of the fall equation (the simulator integrates it numerically); after first floor contact the body decelerates uniformly to rest on its side."
+  },
+  {
+   "id": "risk_rule",
+   "title": "Illustrative risk rule",
+   "label": "SIMULATED",
+   "source": "src/arsim/risk.py · illustrative_risk",
+   "latex": "\\begin{aligned}\n\\bar{\\mathbf a}_t &= \\frac{1}{|W_t|}\\sum_{n\\in W_t}\\mathbf a_n,\\qquad W_t=(t-2\\,\\mathrm{s},\\,t],\\qquad \\lambda_t=\\operatorname{atan2}(\\bar a_{y},\\bar a_{z})-\\lambda_{\\mathrm{ref}}\\\\\n\\sigma_t &= \\frac{\\big(\\frac{1}{|W_t|}\\sum_{n\\in W_t}\\omega_{x,n}^{2}\\big)^{1/2}}{\\mathrm{RMS}_{\\mathrm{cal}}(\\omega_x)}\\\\\nr_t &= 1-\\hlA{\\exp\\!\\Big[-\\Big(\\frac{\\lambda_t}{7^\\circ}\\Big)^{2}-\\Big(\\frac{\\max(0,\\,\\sigma_t-1)}{4}\\Big)^{2}\\Big]}\n\\end{aligned}",
+   "plugged": "\\text{cue } t=⟦cue⟧\\,\\mathrm{s}\\ <\\ \\text{onset } t=⟦onset⟧\\,\\mathrm{s}\\quad(\\text{lead } ⟦lead⟧\\,\\mathrm{s},\\ \\text{by construction})",
+   "values": {
+    "cue": "{fall.risk.cue_s|n1}",
+    "onset": "{fall.truth.onset_mark|n3}",
+    "lead": "{fall.risk.lead_s|n3}"
+   },
+   "literals": [
+    {
+     "tex": "7",
+     "file": "src/arsim/risk.py",
+     "regex": "\\(roll / 7\\.0\\) \\*\\* 2"
+    },
+    {
+     "tex": "4",
+     "file": "src/arsim/risk.py",
+     "regex": "/ 4\\.0\\) \\*\\* 2"
+    },
+    {
+     "tex": "2\\,\\mathrm{s}",
+     "file": "src/arsim/risk.py",
+     "regex": "\\(t > tk - 2\\.0\\)"
+    }
+   ],
+   "plain": "A hand-written rule, not a trained model: sideways lean of the gravity direction and the sway rate over the last 2 s give the score that drives the simulated scenes."
+  },
+  {
+   "id": "ema_levels",
+   "title": "Background EMA and levels",
+   "label": "SIMULATED",
+   "source": "src/arsim/risk.py · ema, levels",
+   "latex": "\\begin{aligned}\nb_t &= b_{t-1}+\\alpha\\,(r_t-b_{t-1}),\\qquad \\hlA{\\alpha=\\frac{\\Delta t}{\\tau+\\Delta t}}=\\frac{1}{1+30}\\\\\n\\ell_t &= \\begin{cases}3, & r_t\\ge\\theta_{\\mathrm{act}}\\ \\wedge\\ \\max_{n\\in W_t}|\\omega_{x,n}|>15^\\circ/\\mathrm{s}\\\\[2pt]\n2, & r_t\\ge\\theta_{\\mathrm{alert}}\\ \\wedge\\ r_{t-1}\\ge\\theta_{\\mathrm{alert}}\\\\[2pt]\n1, & r_t\\ge\\theta_{\\mathrm{mon}}\\\\[2pt] 0, & \\text{otherwise}\\end{cases}\n\\end{aligned}",
+   "plugged": "(\\theta_{\\mathrm{mon}},\\,\\theta_{\\mathrm{alert}},\\,\\theta_{\\mathrm{act}})=(⟦m⟧,\\ ⟦a⟧,\\ ⟦x⟧),\\qquad \\Delta t=1\\,\\mathrm{s},\\ \\ \\tau=30\\,\\mathrm{s}",
+   "values": {
+    "m": "{fall.risk.thresholds.monitor}",
+    "a": "{fall.risk.thresholds.alert}",
+    "x": "{fall.risk.thresholds.act}"
+   },
+   "literals": [
+    {
+     "tex": "30",
+     "file": "src/arsim/risk.py",
+     "regex": "^BG_TAU_S = 30\\.0"
+    },
+    {
+     "tex": "15",
+     "file": "src/arsim/risk.py",
+     "regex": "np\\.abs\\(gyro\\[m, 0\\]\\)\\) > 15\\.0"
+    },
+    {
+     "tex": "1\\,\\mathrm{s}",
+     "file": "src/arsim/risk.py",
+     "regex": "def ema\\(x, dt=1\\.0"
+    }
+   ],
+   "plain": "The background curve is a 30 s exponential moving average of the 1 s risk updates; Alert needs two consecutive updates above its threshold, and Act also needs motion instability.",
+   "placeholders": "illustrative thresholds of the SIMULATED rule; real thresholds come from validation participants"
+  },
+  {
+   "id": "fast_trigger",
+   "title": "Revision 2.1 fast trigger",
+   "label": "SIMULATED",
+   "source": "src/arsim/risk.py · launcher",
+   "latex": "\\begin{aligned}\nt^{\\star}=\\min\\big\\{\\,t\\in\\mathcal T_{\\mathrm{IMU}}:\\ &|\\omega_{\\mathrm{roll}}(u)|>\\omega^{\\star}\\ \\wedge\\ \\operatorname{sgn}\\omega_{\\mathrm{roll}}(u)=s\\quad\\forall u\\in[t-h,\\,t],\\\\\n&\\hlA{-s\\,\\phi_{\\mathrm{lat}}(t)>\\phi^{\\star}},\\ \\ |\\phi_{\\mathrm{lat}}(t)|>|\\phi_{\\mathrm{fwd}}(t)|,\\ \\ \\ell_{k(t)}\\ge 2,\\ \\ Z_s(t)=1\\,\\big\\}\\\\\nt_{\\mathrm{in\\,place}} &= t^{\\star}+t_{\\mathrm{latch}}+t_{\\mathrm{deploy}},\\qquad B=t_{\\mathrm{impact}}-t^{\\star}\n\\end{aligned}",
+   "plugged": "\\omega^{\\star}=⟦thr⟧^\\circ/\\mathrm{s},\\ h=⟦hold⟧\\,\\mathrm{s},\\ \\phi^{\\star}=⟦cam⟧^\\circ\\ \\Rightarrow\\ t^{\\star}=⟦trig⟧\\,\\mathrm{s},\\ \\ B=⟦budget⟧\\,\\mathrm{s}\\ \\text{vs}\\ ⟦lat⟧+⟦dep⟧\\,\\mathrm{s}",
+   "values": {
+    "thr": "{fall.robot.launcher.config.fast_trigger.roll_rate_dps|n0}",
+    "hold": "{fall.robot.launcher.config.fast_trigger.hold_s|n2}",
+    "cam": "{fall.robot.launcher.config.fast_trigger.camera_side_lean_deg|n0}",
+    "trig": "{fall.robot.launcher.trigger_s|n2}",
+    "budget": "{fall.robot.launcher.budget_s|n3}",
+    "lat": "{fall.robot.launcher.latch_delay_s|n2}",
+    "dep": "{fall.robot.launcher.deploy_s|n2}"
+   },
+   "literals": [],
+   "plain": "The revision 2.1 launcher fires on the first IMU sample where the waist roll rate has stayed above threshold for the hold time and the camera confirms a sideways lean on the same side.",
+   "placeholders": "trigger values, latch delay and deployment time are PLACEHOLDERS (config/launcher.json)"
+  },
+  {
+   "id": "imu_features",
+   "title": "Signed waist features",
+   "label": "RECORDED",
+   "source": "scripts/prep_v3.py · signed_features; scripts/prep_preimpact.py · extra_features; src/arsim/motion.py · gravity_dir",
+   "latex": "\\begin{aligned}\n\\hat{\\mathbf g}_0 &= \\frac{\\sum_{n\\le k_{20}}\\mathbf a_n}{\\big\\|\\sum_{n\\le k_{20}}\\mathbf a_n\\big\\|},\\qquad \\hat{\\mathbf g}_1=\\frac{\\sum_{n>N-k_{20}}\\mathbf a_n}{\\big\\|\\sum_{n>N-k_{20}}\\mathbf a_n\\big\\|},\\qquad \\hlA{\\Delta\\hat{\\mathbf g}=\\hat{\\mathbf g}_1-\\hat{\\mathbf g}_0}\\\\\n\\mathbf{rot} &= \\frac{1}{f_s}\\sum_{n=1}^{N}\\boldsymbol\\omega_n,\\qquad \\mathbf{rot}_{25}=\\frac{1}{f_s}\\sum_{n>N-k_{25}}\\boldsymbol\\omega_n,\\qquad \\mathrm{wpk}_j=\\omega_{n^{\\ast}_j,\\,j},\\ \\ n^{\\ast}_j=\\arg\\max_{n>N-k_{25}}|\\omega_{n,j}|\\\\\n\\tilde{\\mathbf g}_n &= \\frac{(\\mathrm{LP}_{0.5\\,\\mathrm{Hz}}\\ast\\mathbf a)_n}{\\|(\\mathrm{LP}_{0.5\\,\\mathrm{Hz}}\\ast\\mathbf a)_n\\|}\\ \\ (\\text{2nd-order Butterworth, zero phase})\\\\\n\\hlB{\\omega_\\perp(n)} &= \\big\\|\\boldsymbol\\omega_n-(\\boldsymbol\\omega_n\\!\\cdot\\tilde{\\mathbf g}_n)\\,\\tilde{\\mathbf g}_n\\big\\|,\\qquad v_z=\\frac{9.81}{f_s}\\sum_{n>N-k_{50}}\\big(\\mathbf a_n\\!\\cdot\\tilde{\\mathbf g}_n-1\\big)\n\\end{aligned}",
+   "plugged": "f_s=200\\,\\mathrm{Hz},\\quad k_{20}=0.2f_s,\\ \\ k_{25}=0.25f_s,\\ \\ k_{50}=0.5f_s,\\quad \\text{window } N=1\\,\\mathrm{s}\\cdot f_s,\\ \\text{hop } 0.1\\,\\mathrm{s}",
+   "values": {},
+   "literals": [
+    {
+     "tex": "200",
+     "file": "src/arsim/datasets.py",
+     "regex": "^SISFALL_FS = 200\\.0"
+    },
+    {
+     "tex": "0.2",
+     "file": "scripts/prep_v3.py",
+     "regex": "int\\(round\\(0\\.2 \\* fs\\)\\)"
+    },
+    {
+     "tex": "0.25",
+     "file": "scripts/prep_v3.py",
+     "regex": "int\\(round\\(0\\.25 \\* fs\\)\\)"
+    },
+    {
+     "tex": "0.5",
+     "file": "scripts/prep_preimpact.py",
+     "regex": "n05 = int\\(0\\.5 \\* fs\\)"
+    },
+    {
+     "tex": "9.81",
+     "file": "scripts/prep_preimpact.py",
+     "regex": "\\* 9\\.81 / fs"
+    },
+    {
+     "tex": "0.5\\,\\mathrm{Hz}",
+     "file": "src/arsim/motion.py",
+     "regex": "def gravity_dir\\(acc, fs, fc=0\\.5\\)"
+    },
+    {
+     "tex": "2nd-order",
+     "file": "src/arsim/motion.py",
+     "regex": "signal\\.butter\\(2, fc, fs=fs"
+    },
+    {
+     "tex": "0.1\\,\\mathrm{s}",
+     "file": "scripts/prep_v3.py",
+     "regex": "^WINDOW_S, HOP_S = 1\\.0, 0\\.1"
+    }
+   ],
+   "plain": "Each 1 s window of the recorded waist IMU becomes signed features: the gravity direction at its start and end, integrated rotation per axis, the tilt rate about horizontal axes and the vertical velocity."
+  },
+  {
+   "id": "context_diff",
+   "title": "Context: change over 1 s",
+   "label": "RECORDED",
+   "source": "scripts/train_v4.py · lag_index, feature_matrix; config/train_v4.json · direction.context_step_s",
+   "latex": "\\tilde{\\mathbf x}_t=\\big[\\,\\mathbf x_t,\\ \\hlA{\\mathbf x_t-\\mathbf x_{j(t)}}\\,\\big]\\in\\mathbb R^{2d},\\qquad j(t)=\\big\\{\\,j:\\ \\mathrm{trial}_j=\\mathrm{trial}_t,\\ \\ |t_j-(t-\\Delta)|\\le 0.02\\,\\mathrm{s}\\,\\big\\}\\ \\ (\\text{else }\\varnothing\\to\\mathrm{NaN})",
+   "plugged": "\\Delta=1\\,\\mathrm{s}\\quad\\Rightarrow\\quad \\text{pre-impact choice: }⟦feat⟧,\\ \\ M=⟦rounds⟧\\ \\text{rounds},\\ \\ \\text{CV log loss}=⟦ll⟧",
+   "values": {
+    "feat": "{v4.preimpact.choice.features}",
+    "rounds": "{v4.preimpact.choice.best_round}",
+    "ll": "{v4.preimpact.choice.cv_log_loss|n4}"
+   },
+   "literals": [
+    {
+     "tex": "1\\,\\mathrm{s}",
+     "file": "config/train_v4.json",
+     "path": "direction.context_step_s",
+     "value": 1.0
+    },
+    {
+     "tex": "0.02",
+     "file": "scripts/train_v4.py",
+     "regex": "def lag_index\\(te, tid, step, tol=0\\.02\\)"
+    }
+   ],
+   "plain": "Context features append the change of every feature since the window that ended one second earlier in the same recording; missing partners stay NaN, which the trees handle natively."
+  },
+  {
+   "id": "gbm_additive",
+   "title": "Gradient-boosted trees",
+   "label": "RECORDED",
+   "source": "scripts/train_v3.py · clf_multi (sklearn HistGradientBoostingClassifier, HalfMultinomialLoss); config/train_v5.json · gbm",
+   "latex": "\\begin{aligned}\nF^{(m)}_k(\\mathbf x) &= F^{(m-1)}_k(\\mathbf x)+\\hlA{\\nu\\,h^{(m)}_k(\\mathbf x)},\\qquad k\\in\\{\\mathrm{fwd},\\mathrm{bwd},\\mathrm{lat}\\},\\quad m=1,\\dots,M\\\\\np_k(\\mathbf x) &= \\frac{e^{F_k(\\mathbf x)}}{\\sum_{j=1}^{3}e^{F_j(\\mathbf x)}},\\qquad\n\\mathcal L=\\sum_{i}w_{y_i}\\Big[\\log\\sum_{j=1}^{3}e^{F_j(\\mathbf x_i)}-F_{y_i}(\\mathbf x_i)\\Big],\\qquad w_c=\\frac{N}{3\\,n_c}\n\\end{aligned}",
+   "plugged": "\\nu=0.05,\\quad \\text{leaves}\\le 15,\\quad n_{\\mathrm{leaf}}\\ge 10,\\quad M_{⟦bname⟧}=⟦rounds⟧\\ \\ (\\text{grouped 5-fold CV})",
+   "values": {
+    "bname": "{v5.candidates.D.average_of.1}",
+    "rounds": "{alias.v5B.best_round}"
+   },
+   "literals": [
+    {
+     "tex": "0.05",
+     "file": "config/train_v5.json",
+     "path": "gbm.learning_rate"
+    },
+    {
+     "tex": "15",
+     "file": "config/train_v5.json",
+     "path": "gbm.max_leaf_nodes"
+    },
+    {
+     "tex": "10",
+     "file": "config/train_v5.json",
+     "path": "gbm.min_samples_leaf"
+    },
+    {
+     "tex": "5",
+     "file": "config/train_v5.json",
+     "path": "cv_folds"
+    }
+   ],
+   "plain": "The direction model adds one small regression tree per class per round, each shrunk by the learning rate, and turns the three scores into probabilities with a softmax; classes are weighted to balance."
+  },
+  {
+   "id": "newton_leaf",
+   "title": "Newton step per leaf",
+   "label": "RECORDED",
+   "source": "scripts/train_v3.py · clf_multi → sklearn splitting.pyx · compute_node_value, _split_gain; config/train_v5.json · gbm; config/train_v4.json · preimpact",
+   "latex": "\\begin{aligned}\ng_{ik} &= w_i\\,\\big(p_{ik}-\\mathbb 1[y_i=k]\\big),\\qquad h_{ik}=w_i\\,p_{ik}\\,(1-p_{ik})\\\\\nG_\\ell &= \\sum_{i\\in I_\\ell}g_{ik},\\quad H_\\ell=\\sum_{i\\in I_\\ell}h_{ik},\\qquad \\hlA{v_\\ell=-\\,\\nu\\,\\frac{G_\\ell}{H_\\ell+\\lambda}}\\\\\n\\hlB{\\operatorname{Gain}} &= \\frac{G_L^{2}}{H_L+\\lambda}+\\frac{G_R^{2}}{H_R+\\lambda}-\\frac{(G_L+G_R)^{2}}{H_L+H_R+\\lambda}\n\\end{aligned}",
+   "plugged": "\\lambda=1.0\\ (\\text{L2}),\\quad \\nu=0.05\\ \\text{(direction)},\\quad \\nu=0.1,\\ \\text{leaves}\\le 31\\ \\text{(pre-impact)}",
+   "values": {},
+   "literals": [
+    {
+     "tex": "1.0",
+     "file": "config/train_v5.json",
+     "path": "gbm.l2_regularization"
+    },
+    {
+     "tex": "0.05",
+     "file": "config/train_v5.json",
+     "path": "gbm.learning_rate"
+    },
+    {
+     "tex": "0.1",
+     "file": "config/train_v4.json",
+     "path": "preimpact.learning_rate"
+    },
+    {
+     "tex": "31",
+     "file": "config/train_v4.json",
+     "path": "preimpact.max_leaf_nodes"
+    }
+   ],
+   "plain": "Each tree leaf takes a regularised Newton step from the summed gradients and Hessians of its samples, and a split is kept by how much it lowers that second-order loss."
+  },
+  {
+   "id": "cnn_forward",
+   "title": "1D convolutional network",
+   "label": "RECORDED",
+   "source": "scripts/train_v5_cnn.py · raw_window, build_net; config/train_v5.json · cnn",
+   "latex": "\\begin{aligned}\n\\hat x_{c,t} &= \\frac{x_{c,t}-\\mu_c}{\\sigma_c+10^{-6}},\\qquad \\mathbf x\\in\\mathbb R^{6\\times T_0},\\quad T_0=2\\,\\mathrm{s}\\times 50\\,\\mathrm{Hz}\\\\\n(W\\!*\\!\\mathbf x)_{o,t} &= b_o+\\sum_{c}\\sum_{k=0}^{K-1}W_{o,c,k}\\;x_{c,\\;s t+k-p}\\\\\n\\mathrm{BN}(u) &= \\gamma\\,\\frac{u-\\mu_{\\mathcal B}}{\\sqrt{\\sigma^{2}_{\\mathcal B}+\\epsilon}}+\\beta,\\qquad h^{(\\ell)}=\\max\\!\\big(0,\\ \\mathrm{BN}(W^{(\\ell)}\\!*h^{(\\ell-1)})\\big)\\\\\n\\hlA{z_o} &= \\frac{1}{T}\\sum_{t=1}^{T}h^{(3)}_{o,t},\\qquad \\mathbf p=\\operatorname{softmax}\\!\\big(W_{\\mathrm{fc}}\\,\\mathrm{Drop}_{0.3}(\\mathbf z)+\\mathbf b\\big)\n\\end{aligned}",
+   "plugged": "|\\Theta|=\\underbrace{6\\cdot 32\\cdot 7+32}_{\\mathrm{conv}_1}+\\underbrace{2\\cdot 32}_{\\mathrm{BN}}+\\underbrace{32\\cdot 64\\cdot 5+64}_{\\mathrm{conv}_2}+2\\cdot 64+\\underbrace{64\\cdot 64\\cdot 5+64}_{\\mathrm{conv}_3}+2\\cdot 64+\\underbrace{64\\cdot 3+3}_{\\mathrm{fc}}=⟦params⟧",
+   "values": {
+    "params": "{v5.candidates.C.parameters}"
+   },
+   "literals": [
+    {
+     "tex": "2\\,\\mathrm{s}",
+     "file": "config/train_v5.json",
+     "path": "cnn.window_s",
+     "value": 2.0
+    },
+    {
+     "tex": "50\\,\\mathrm{Hz}",
+     "file": "config/train_v5.json",
+     "path": "cnn.rate_hz",
+     "value": 50
+    },
+    {
+     "tex": "10^{-6}",
+     "file": "scripts/train_v5_cnn.py",
+     "regex": "std\\(\\(0, 2\\), keepdims=True\\) \\+ 1e-6"
+    },
+    {
+     "tex": "6\\cdot 32\\cdot 7",
+     "file": "scripts/train_v5_cnn.py",
+     "regex": "nn\\.Conv1d\\(6, 32, 7, padding=3\\)"
+    },
+    {
+     "tex": "32\\cdot 64\\cdot 5",
+     "file": "scripts/train_v5_cnn.py",
+     "regex": "nn\\.Conv1d\\(32, 64, 5, stride=2, padding=2\\)"
+    },
+    {
+     "tex": "64\\cdot 64\\cdot 5",
+     "file": "scripts/train_v5_cnn.py",
+     "regex": "nn\\.Conv1d\\(64, 64, 5, stride=2, padding=2\\)"
+    },
+    {
+     "tex": "64\\cdot 3",
+     "file": "scripts/train_v5_cnn.py",
+     "regex": "nn\\.Linear\\(64, 3\\)"
+    },
+    {
+     "tex": "0.3",
+     "file": "scripts/train_v5_cnn.py",
+     "regex": "nn\\.Dropout\\(0\\.3\\)"
+    }
+   ],
+   "plain": "Candidate C reads the last 2 s of raw accelerometer and gyroscope, standardised per channel, through three convolution, batch-norm and ReLU stages, a global average and a linear softmax layer."
+  },
+  {
+   "id": "weighted_ce",
+   "title": "Balanced cross-entropy",
+   "label": "RECORDED",
+   "source": "scripts/train_v5_cnn.py · main.fit (CrossEntropyLoss(weight=w)), log_loss3",
+   "latex": "\\begin{aligned}\n\\mathcal L_{\\mathrm{CE}} &= -\\,\\frac{\\sum_{i\\in\\mathcal B}w_{y_i}\\,\\log\\operatorname{softmax}\\!\\big(f_\\Theta(\\hat{\\mathbf x}_i)\\big)_{y_i}}{\\sum_{i\\in\\mathcal B}w_{y_i}},\\qquad \\hlA{w_c=\\frac{N}{3\\,\\max(n_c,1)}},\\qquad |\\mathcal B|=128\\\\\ne^{\\star} &= \\arg\\min_{e\\le E}\\ \\frac{1}{N_{\\mathrm{CV}}}\\sum_{f=1}^{5}\\sum_{i\\in\\mathcal V_f}-\\log p^{(e)}_{i,y_i}\n\\end{aligned}",
+   "plugged": "N=⟦ntr⟧\\ \\text{training windows},\\qquad e^{\\star}=⟦be⟧\\ \\text{of}\\ E=⟦me⟧\\ \\text{epochs}",
+   "values": {
+    "ntr": "{v5.candidates.C.n_train_windows_non_test}",
+    "be": "{v5.candidates.C.best_epoch}",
+    "me": "{v5.candidates.C.max_epochs}"
+   },
+   "literals": [
+    {
+     "tex": "128",
+     "file": "scripts/train_v5_cnn.py",
+     "regex": "range\\(0, len\\(order\\), 128\\)"
+    },
+    {
+     "tex": "5",
+     "file": "config/train_v5.json",
+     "path": "cv_folds"
+    }
+   ],
+   "plain": "The network is trained with class-weighted cross-entropy so that forward, backward and lateral falls count equally, and the number of epochs is chosen by grouped cross-validated log loss."
+  },
+  {
+   "id": "adamw",
+   "title": "AdamW update",
+   "label": "RECORDED",
+   "source": "scripts/train_v5_cnn.py · torch.optim.AdamW(lr=1e-3, weight_decay=1e-2)",
+   "latex": "\\begin{aligned}\n\\theta_t &\\leftarrow \\theta_{t-1}-\\hlA{\\eta\\lambda\\,\\theta_{t-1}}\\\\\n\\mathbf m_t &= \\beta_1\\mathbf m_{t-1}+(1-\\beta_1)\\,\\nabla_\\theta\\mathcal L_{\\mathrm{CE}},\\qquad \\mathbf v_t=\\beta_2\\mathbf v_{t-1}+(1-\\beta_2)\\,\\big(\\nabla_\\theta\\mathcal L_{\\mathrm{CE}}\\big)^{2}\\\\\n\\theta_t &\\leftarrow \\theta_t-\\eta\\,\\frac{\\mathbf m_t/(1-\\beta_1^{\\,t})}{\\sqrt{\\mathbf v_t/(1-\\beta_2^{\\,t})}+\\epsilon}\n\\end{aligned}",
+   "plugged": "\\eta=10^{-3},\\qquad \\lambda=10^{-2},\\qquad \\text{batch }128,\\qquad \\text{seed }0",
+   "values": {},
+   "literals": [
+    {
+     "tex": "10^{-3}",
+     "file": "scripts/train_v5_cnn.py",
+     "regex": "lr=1e-3, weight_decay=1e-2"
+    },
+    {
+     "tex": "10^{-2}",
+     "file": "scripts/train_v5_cnn.py",
+     "regex": "lr=1e-3, weight_decay=1e-2"
+    },
+    {
+     "tex": "128",
+     "file": "scripts/train_v5_cnn.py",
+     "regex": "order\\[b:b \\+ 128\\]"
+    },
+    {
+     "tex": "0",
+     "file": "config/train_v5.json",
+     "path": "cnn.seed"
+    }
+   ],
+   "plain": "Weights are updated with Adam's bias-corrected moment estimates plus decoupled weight decay (PyTorch defaults for the betas and epsilon)."
+  },
+  {
+   "id": "ensemble_selection",
+   "title": "Averaging and selection",
+   "label": "RECORDED",
+   "source": "scripts/train_v5.py · final (probs['D'], measure, adoption rule); config/train_v5.json · adoption_margin_pct_points",
+   "latex": "\\begin{aligned}\n\\mathbf p_D(\\mathbf x) &= \\hlA{\\tfrac12\\big(\\mathbf p_C(\\mathbf x)+\\mathbf p_B(\\mathbf x)\\big)},\\qquad \\hat y=\\arg\\max_k p_{D,k}(\\mathbf x)\\\\\n\\mathrm{LL}(\\mathcal M) &= -\\frac1n\\sum_{i=1}^{n}\\log p^{\\mathcal M}_{i,y_i},\\qquad \\mathcal M^{\\star}=\\arg\\min_{\\mathcal M\\in\\{A3,A4,B3,B4,C,D\\}}\\mathrm{LL}(\\mathcal M)\\\\\n&\\text{adopt } \\mathcal M^{\\star}\\iff \\mathrm{acc}(\\mathcal M^{\\star})-\\max\\big(\\mathrm{acc}_{A3},\\mathrm{acc}_{A4}\\big)\\ge 2\\ \\text{points}\n\\end{aligned}",
+   "plugged": "n=⟦n⟧:\\ \\ \\mathrm{LL}_D=⟦lld⟧,\\ \\ \\mathrm{LL}_{⟦bname⟧}=⟦llb⟧,\\ \\ \\mathrm{LL}_C=⟦llc⟧\\ \\Rightarrow\\ \\text{adopted }⟦adopted⟧;\\ \\ \\text{test acc}=⟦acc⟧\\ (n=⟦nt⟧)",
+   "values": {
+    "n": "{v5.selection.out_of_fold.D.n}",
+    "lld": "{v5.selection.out_of_fold.D.log_loss|n4}",
+    "bname": "{v5.candidates.D.average_of.1}",
+    "llb": "{alias.v5Boof.log_loss|n4}",
+    "llc": "{v5.selection.out_of_fold.C.log_loss|n4}",
+    "adopted": "{v5.selection.adopted}",
+    "acc": "{v5.test.by_candidate.D.trig4.accuracy|n3}",
+    "nt": "{v5.test.by_candidate.D.trig4.n}"
+   },
+   "literals": [
+    {
+     "tex": "2",
+     "file": "config/train_v5.json",
+     "path": "adoption_margin_pct_points",
+     "value": 2.0
+    }
+   ],
+   "plain": "Model D averages the class probabilities of the network and the better tree model; the pre-registered rule adopts the candidate with the lowest out-of-fold log loss at the trigger moments."
+  },
+  {
+   "id": "trigger_hold",
+   "title": "Pre-impact trigger",
+   "label": "RECORDED",
+   "source": "scripts/train_v2.py · fires, evaluate_triggers, tune_trigger (used by scripts/train_v4.py); config/train_v4.json · preimpact",
+   "latex": "\\begin{aligned}\ns_t &= \\sigma\\big(F_M(\\tilde{\\mathbf x}_t)\\big),\\qquad \\hlA{f_t=\\prod_{j=0}^{h-1}\\mathbb 1\\big[s_{t-j}\\ge\\tau\\big]}\\\\\n\\ell &= t_m-\\min\\{\\,t:\\ f_t=1,\\ t-t_m\\in[-1,\\,0)\\,\\mathrm{s}\\,\\},\\qquad \\mathrm{FA}=\\sum_{\\text{everyday}}\\sum_t f_t\\,(1-f_{t-1})\\\\\n\\tau &= \\min\\big\\{\\,c:\\ \\mathrm{FA}_{\\mathrm{OOF}}(c)/T_{\\mathrm{OOF}}\\le 1\\,\\mathrm{h^{-1}}\\,\\big\\}\n\\end{aligned}",
+   "plugged": "h=2,\\ \\ \\nu=0.1,\\ \\ M=⟦M⟧,\\ \\ \\tau=⟦thr⟧\\ \\Rightarrow\\ ⟦x⟧/⟦n⟧\\ \\text{falls before impact},\\ \\ \\operatorname{med}\\,\\ell=⟦lead⟧\\,\\mathrm{s}",
+   "values": {
+    "M": "{v4.preimpact.choice.best_round}",
+    "thr": "{v4.preimpact.threshold|n4}",
+    "x": "{v4.preimpact.test.lead_s.n}",
+    "n": "{v4.preimpact.test.n_falls}",
+    "lead": "{v4.preimpact.test.lead_s.median|n3}"
+   },
+   "literals": [
+    {
+     "tex": "2",
+     "file": "config/train_v4.json",
+     "path": "preimpact.hold_steps"
+    },
+    {
+     "tex": "0.1",
+     "file": "config/train_v4.json",
+     "path": "preimpact.learning_rate"
+    },
+    {
+     "tex": "1\\,\\mathrm{h^{-1}}",
+     "file": "config/train_v4.json",
+     "path": "preimpact.fa_target_per_hour",
+     "value": 1.0
+    },
+    {
+     "tex": "[-1,\\,0)",
+     "file": "config/train_v4.json",
+     "path": "preimpact.count_as_pre_impact_rel_marker_s.0",
+     "value": -1.0
+    }
+   ],
+   "plain": "The pre-impact trigger fires when the boosted score stays above its threshold for two consecutive 0.1 s steps; a fall counts as caught if it fires in the second before the impact marker.",
+   "placeholders": "the 1 false trigger per hour target is a PLACEHOLDER (config/train_v4.json)"
+  },
+  {
+   "id": "wilson",
+   "title": "Wilson score interval",
+   "label": "RECORDED",
+   "source": "scripts/train_v2.py · wilson_ci",
+   "latex": "\\hat p=\\frac{x}{n},\\qquad \\mathrm{CI}_{95}=\\frac{\\hat p+\\dfrac{z^{2}}{2n}\\ \\pm\\ \\hlA{z\\sqrt{\\dfrac{\\hat p(1-\\hat p)}{n}+\\dfrac{z^{2}}{4n^{2}}}}}{1+\\dfrac{z^{2}}{n}},\\qquad z=\\Phi^{-1}(0.975)",
+   "plugged": "x=⟦x⟧,\\ n=⟦n⟧\\ \\Rightarrow\\ \\hat p=⟦p⟧,\\qquad \\mathrm{CI}_{95}=[\\,⟦lo⟧,\\ ⟦hi⟧\\,]",
+   "values": {
+    "x": "{v4.preimpact.test.lead_s.n}",
+    "n": "{v4.preimpact.test.n_falls}",
+    "p": "{v4.preimpact.test.pre_impact_fraction|n3}",
+    "lo": "{v4.preimpact.test.pre_impact_ci95.0|n3}",
+    "hi": "{v4.preimpact.test.pre_impact_ci95.1|n3}"
+   },
+   "literals": [
+    {
+     "tex": "0.975",
+     "file": "scripts/train_v2.py",
+     "regex": "def wilson_ci\\(x, n, conf=0\\.95\\)"
+    }
+   ],
+   "plain": "A 95% interval for a proportion that stays inside 0 to 1, here for the share of the test falls the v4 trigger caught before impact."
+  },
+  {
+   "id": "garwood",
+   "title": "Exact Poisson (Garwood) interval",
+   "label": "RECORDED",
+   "source": "scripts/train_v2.py · poisson_ci",
+   "latex": "\\hat\\lambda=\\frac{k}{T},\\qquad \\mathrm{CI}_{95}=\\left[\\ \\frac{\\chi^{2}_{2k,\\ \\alpha/2}}{2T},\\ \\ \\hlA{\\frac{\\chi^{2}_{2k+2,\\ 1-\\alpha/2}}{2T}}\\ \\right],\\qquad \\alpha=0.05\\quad(\\text{lower}=0\\ \\text{if}\\ k=0)",
+   "plugged": "k=⟦k⟧\\ \\text{false triggers in}\\ T=⟦T⟧\\,\\mathrm h\\ \\Rightarrow\\ \\hat\\lambda=⟦rate⟧\\,\\mathrm{h^{-1}},\\quad \\mathrm{CI}_{95}=[\\,⟦lo⟧,\\ ⟦hi⟧\\,]\\,\\mathrm{h^{-1}}",
+   "values": {
+    "k": "{v4.preimpact.test.false_triggers}",
+    "T": "{v4.preimpact.test.monitored_hours_ordinary|n2}",
+    "rate": "{v4.preimpact.test.false_triggers_per_hour|n2}",
+    "lo": "{v4.preimpact.test.false_triggers_per_hour_ci95.0|n3}",
+    "hi": "{v4.preimpact.test.false_triggers_per_hour_ci95.1|n2}"
+   },
+   "literals": [
+    {
+     "tex": "0.05",
+     "file": "scripts/train_v2.py",
+     "regex": "def poisson_ci\\(k, hours, conf=0\\.95\\)"
+    }
+   ],
+   "plain": "An exact interval for an event rate from a Poisson count, here the false triggers per hour of everyday activity of the test participants."
+  },
+  {
+   "id": "cluster_bootstrap",
+   "title": "Participant-cluster bootstrap",
+   "label": "RECORDED",
+   "source": "scripts/train_v3.py · cluster_boot; scripts/train_v5.py · paired_boot; config/train_v5.json · bootstrap_resamples",
+   "latex": "\\begin{aligned}\n\\hlA{S^{*b}} &\\sim \\mathrm{Unif}\\{1,\\dots,J\\}^{J}\\ \\ (\\text{participants, with replacement}),\\qquad \\hat A^{*b}=\\frac{\\sum_{j\\in S^{*b}}c_j}{\\sum_{j\\in S^{*b}}n_j}\\\\\n\\hat\\Delta^{*b} &= \\frac{\\sum_{j\\in S^{*b}}\\big(c^{D}_j-c^{\\mathrm{ref}}_j\\big)}{\\sum_{j\\in S^{*b}}n_j},\\qquad \\mathrm{CI}_{95}=\\big[\\,Q_{0.025}(\\hat\\Delta^{*}),\\ Q_{0.975}(\\hat\\Delta^{*})\\,\\big],\\quad b=1,\\dots,B\n\\end{aligned}",
+   "plugged": "B=2000,\\ J=⟦J⟧:\\ \\ \\hat\\Delta_{⟦adopted⟧-⟦ref⟧}=⟦d⟧\\ \\ [\\,⟦dlo⟧,\\ ⟦dhi⟧\\,],\\qquad \\hat A_D\\in[\\,⟦alo⟧,\\ ⟦ahi⟧\\,]",
+   "values": {
+    "J": "{v5.test.by_candidate.D.trig4.n_participants}",
+    "adopted": "{v5.selection.adopted}",
+    "ref": "{v5.selection.reference}",
+    "d": "{alias.v5pair.difference|n3}",
+    "dlo": "{alias.v5pair.ci95_participant_bootstrap.0|n3}",
+    "dhi": "{alias.v5pair.ci95_participant_bootstrap.1|n3}",
+    "alo": "{v5.test.by_candidate.D.trig4.accuracy_ci95_participant_bootstrap.0|n3}",
+    "ahi": "{v5.test.by_candidate.D.trig4.accuracy_ci95_participant_bootstrap.1|n3}"
+   },
+   "literals": [
+    {
+     "tex": "2000",
+     "file": "config/train_v5.json",
+     "path": "bootstrap_resamples"
+    }
+   ],
+   "plain": "Uncertainty is resampled by whole participants, not by windows, so correlated samples from one person cannot shrink the interval; the paired version compares two models on the same samples."
+  },
+  {
+   "id": "auroc",
+   "title": "AUROC",
+   "label": "RECORDED",
+   "source": "scripts/train_v4.py · alert_rows (sklearn roc_auc_score)",
+   "latex": "\\mathrm{AUROC}=\\hlA{\\Pr(s^{+}>s^{-})}+\\tfrac12\\Pr(s^{+}=s^{-})=\\frac{1}{n_{+}n_{-}}\\sum_{i:\\,y_i=1}\\ \\sum_{j:\\,y_j=0}\\Big(\\mathbb 1[s_i>s_j]+\\tfrac12\\,\\mathbb 1[s_i=s_j]\\Big)",
+   "plugged": "\\text{UP-Fall, leave-one-participant-out:}\\quad \\text{waist}=⟦w⟧,\\qquad \\text{waist+camera}=⟦wc⟧",
+   "values": {
+    "w": "{v4up.alert_rows.waist_v4.auroc_window|n3}",
+    "wc": "{v4up.alert_rows.waist_camera_v4.auroc_window|n3}"
+   },
+   "literals": [],
+   "plain": "The area under the ROC curve is the probability that a randomly chosen fall window scores higher than a randomly chosen everyday window."
+  },
+  {
+   "id": "staging_time",
+   "title": "Revision 3 staging time",
+   "label": "DESIGN",
+   "source": "scripts/design_r3.py · timing (rev3); config/design_r3.json · cart, cushion",
+   "latex": "T_{\\mathrm{stage}}=\\hlA{\\frac{|x_{\\mathrm{dock}}-x_{\\mathrm{stage}}|+|y_{\\mathrm{dock}}-y_{\\mathrm{stage}}|}{v_{\\mathrm{cart}}}}+\\hlB{t_{\\mathrm{unfold}}}",
+   "plugged": "T_{\\mathrm{stage}}=\\frac{|2.8-0.15|+|0.75-0.625|}{0.25}+1.5=\\frac{⟦path⟧}{0.25}+1.5=⟦T⟧\\,\\mathrm{s}\\quad(\\text{while seated})",
+   "values": {
+    "path": "{r3.rev3.path_m|n3}",
+    "T": "{r3.rev3.staging_s|n1}"
+   },
+   "literals": [
+    {
+     "tex": "2.8",
+     "file": "config/design_r3.json",
+     "path": "cart.dock.left.0"
+    },
+    {
+     "tex": "0.15",
+     "file": "config/design_r3.json",
+     "path": "cart.stage.left.0"
+    },
+    {
+     "tex": "0.75",
+     "file": "config/design_r3.json",
+     "path": "cart.dock.left.1"
+    },
+    {
+     "tex": "0.625",
+     "file": "config/design_r3.json",
+     "path": "cart.stage.left.1"
+    },
+    {
+     "tex": "0.25",
+     "file": "config/design_r3.json",
+     "path": "cart.speed_mps"
+    },
+    {
+     "tex": "1.5",
+     "file": "config/design_r3.json",
+     "path": "cushion.unfold_s"
+    }
+   ],
+   "plain": "In revision 3 the cushion carts drive from their docks to the chair and unfold while the person is still seated, so nothing has to race a fall.",
+   "placeholders": "design targets, not measured (config/design_r3.json)"
+  },
+  {
+   "id": "launch_coverage",
+   "title": "Launch coverage C(τ)",
+   "label": "RECORDED",
+   "source": "scripts/design_r3.py · coverage, timing → docs/design/r3_timing.json",
+   "latex": "C(\\tau)=\\frac{1}{N}\\sum_{i=1}^{N}\\hlA{\\mathbb 1\\big[\\ell_i\\ge\\tau\\big]},\\qquad \\ell_i=\\text{head start of fall } i\\ \\ (\\ell_i=-\\infty\\ \\text{if not caught before the marker}),\\qquad \\tau_{2.1}=t_{\\mathrm{latch}}+t_{\\mathrm{deploy}}",
+   "plugged": "\\tau_{2.1}=⟦lat⟧+⟦dep⟧=⟦tot⟧\\,\\mathrm{s}\\ \\Rightarrow\\ C(\\tau_{2.1})=\\frac{⟦k⟧}{⟦N⟧}=⟦C⟧\\qquad(\\text{v4 trigger, test falls})",
+   "values": {
+    "lat": "{r3.rev21.latch_s|n2}",
+    "dep": "{r3.rev21.deploy_s|n2}",
+    "tot": "{r3.rev21.total_s|n2}",
+    "k": "{r3.sources.v4.rev21_falls_in_time}",
+    "N": "{r3.sources.v4.n_falls}",
+    "C": "{r3.sources.v4.rev21_share_of_falls_in_time|n3}"
+   },
+   "literals": [],
+   "plain": "The share of all test falls whose recorded head start is at least the time the revision 2.1 launcher needs; it falls quickly as the mechanism gets slower, which motivated staging the cushions in advance.",
+   "placeholders": "latch delay and deployment time are PLACEHOLDERS (config/launcher.json)"
+  }
+ ]
+}

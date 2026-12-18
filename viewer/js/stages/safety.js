@@ -4,13 +4,13 @@ import { sim, panel, checks } from './common.js';
 export const what = `
 <ul>
 <li><strong>On-device lock:</strong> raw camera video and raw EEG never leave the robot. Only derived features and alerts do.</li>
-<li><strong>Assist mode:</strong> every action needs the user-set assist mode, and the display always shows its state. With it off, the launcher stays disarmed <em>in hardware</em>.</li>
-<li><strong>Hardware interlocks:</strong> the e-stop and the assist-mode switch both cut power to the launcher's latch, in series, independent of the software. The e-stop also cuts motor power.</li>
-<li><strong>Base parked:</strong> drive motors disabled in this build; the robot carries no one's weight, and the launcher acts only on the floor beside the person, never on the person.</li>
-<li><strong>Low-energy launcher:</strong> sealed, low-pressure, pre-inflated cushions on a spring sled that travels at floor level, below knee height. No gas inflators, no pyrotechnics.</li>
-<li><strong>Landing-zone check:</strong> the depth camera must see clear floor in the sled path before a launch; forward and backward falls get the spoken cue only.</li>
-<li><strong>No human trials in this project:</strong> launcher tests use a weighted dummy, a drop rig and an empty floor, with no person near the launcher. Every launch is logged, the cushion repacked by hand and the sled inspected. The adult sponsor reviews the launcher and drop rig first.</li>
-<li><strong>Trip hazard:</strong> a deployed cushion is bright and is retrieved after each test; any future in-home use needs its own review.</li>
+<li><strong>Assist mode:</strong> every action needs the user-set assist mode, and the display always shows its state. With it off, the cushion carts stay in their docks <em>in hardware</em>.</li>
+<li><strong>Hardware interlocks:</strong> the e-stop and the assist-mode switch both cut power to the cart motors, in series, independent of the software.</li>
+<li><strong>Base parked:</strong> drive motors disabled in this build; the robot carries no one's weight, and the carts move only along their side lanes, never toward the person.</li>
+<li><strong>Staged, not launched:</strong> sealed, low-pressure, pre-inflated cushions on slow motorized carts, placed beside the chair while the person is seated. Nothing moves at fall time. No springs, gas inflators or pyrotechnics.</li>
+<li><strong>Clear-path rule:</strong> a cart moves only while the camera sees its lane clear; it stops on contact (bump strip) and waits for anything in its path. If the rise starts before staging is done, the carts stop where they are.</li>
+<li><strong>No human trials in this project:</strong> cart and cushion tests use a weighted dummy, a drop rig and a mannequin in the lane, with no person present. Every staging event is logged. The adult sponsor reviews the carts and drop rig first.</li>
+<li><strong>Trip hazard:</strong> a staged cushion is low (DESIGN thickness), bevelled and high-contrast, and retracts once the person has walked away; step-over and edge-visibility checks are part of the bench tests.</li>
 <li><strong>Encrypted storage</strong> for features and logs, and a <strong>delete-my-data</strong> control.</li>
 <li><strong>Caregiver message</strong> when the user presses Help (in the full design also after a detected fall or more than 60 s at Act): the time and a check-in request, nothing else.</li>
 <li><strong>Future studies</strong> with older adults begin only after the applicable review and participant consent. The <strong>support arm</strong> remains future work.</li>
@@ -56,17 +56,16 @@ export async function render(host) {
       el('div.no', 'No video or EEG sent'))));
   host.append(el('p.note', 'The caregiver card shows only the time and a check-in request; the time here is this computer’s clock, as an example.'));
 
-  // launcher interlocks, read from the simulated fall
-  if (f && f.robot.launcher) {
-    const L = f.robot.launcher, msg = f.robot.caregiver_message;
-    const late = isNum(L.margin_s) && L.margin_s < 0;
-    host.append(panel('Cushion launcher: interlocks in the simulated fall', 'SIMULATED',
+  // cart interlocks, read from the simulated fall (revision 3)
+  if (f && f.robot.staging) {
+    const S = f.robot.staging, T = f.robot.trigger || {}, msg = f.robot.caregiver_message;
+    host.append(panel('Cushion carts: interlocks in the simulated fall', 'SIMULATED',
       el('ul',
-        el('li', `Launcher armed only at Alert with assist mode on: first armed at ${fmt(L.armed_s, 1, { unit: 's' })}; fast trigger at ${fmt(L.trigger_s, 2, { unit: 's' })} on the ${L.side} side.`),
-        el('li', 'Same fall with assist mode off, or with an object in the landing zone: no launch (checks below).'),
-        el('li', `Caregiver flag after the detected fall at ${fmt(f.robot.fall_detected_s, 1, { unit: 's' })} — ${f.robot.fall_detected_rule}. Message fields: ${msg ? msg.fields.join(' + ') : 'TBD'}; never sent: ${msg ? msg.excluded.join(', ') : 'TBD'}.`),
-        late ? el('li', el('b', 'Finding: '), `with the placeholder latch and deployment times, the cushion is in place ${fmt(-L.margin_s, 2)} s after the impact mark. A late sled could reach a person already on the floor, so the design needs a rule for a launch that cannot arrive in time (TBD).`) : null),
-      await checks((c) => /launch|landing|cushion path|sled|caregiver/.test(c))));
+        el('li', `Carts start only with assist mode on and the person seen seated: start ${fmt(S.events.start_s, 1, { unit: 's' })}, both cushions staged ${fmt(S.events.staged_s, 1, { unit: 's' })} (scenario clock; the rise starts at ${fmt(f.truth.rise_start, 1, { unit: 's' })}).`),
+        el('li', `Pre-impact trigger at ${fmt(T.trigger_s, 2, { unit: 's' })} on the ${T.side || 'TBD'} side: spoken cue and a log entry only; no hardware moves.`),
+        el('li', 'Same fall with assist mode off: the carts never leave the docks; an object in a lane makes that cart wait (checks below).'),
+        el('li', `Caregiver flag after the detected fall at ${fmt(f.robot.fall_detected_s, 1, { unit: 's' })} — ${f.robot.fall_detected_rule}. Message fields: ${msg ? msg.fields.join(' + ') : 'TBD'}; never sent: ${msg ? msg.excluded.join(', ') : 'TBD'}.`)),
+      await checks((c) => /carts|staged|lane|assist mode OFF: cart|anything moves|caregiver/.test(c))));
   }
 
   // delete-my-data demo

@@ -5,26 +5,59 @@
 //
 // Everything drawn is a pure function of the loaded scenario JSON and of t (seconds on the
 // scenario clock): there is no internal clock, so frames can be rendered in any order.
+// t may be negative, down to robot.staging.t[0] (the carts are staged before the recorded clip
+// starts): before the first camera frame the person is drawn exactly as in that frame (seated).
 //
 // Frames: the data use x forward (the person starts seated at x~0 facing +x), y left, z up.
 // All scene objects live in `root`, which maps data (x, y, z) -> three.js (x, z, -y).
 //
+// Options of createRobotScene(canvas, opts):
+//   pixelRatio (1), hud (true): as before;
+//   design ('rev3', default): which robot design is drawn.
+//     'rev3'  = design revision 3, STAGED CUSHION CARTS (default). Nothing moves at fall time.
+//     'rev21' = the earlier revision 2.1 spring-sled LAUNCHER, kept only for an explicitly
+//               requested "earlier design" comparison (e.g. a second scene drawn as an inset).
+//               The default never shows sleds or a launch.
+//   design3 (optional): the parsed config/design_r3.json. The scenario JSON carries only the cart
+//     poses, so cart / cushion sizes come from (first match) robot.staging.design when an export
+//     writes the config object there, this option, or DESIGN3_FALLBACK below (a commented copy of
+//     config/design_r3.json). Dock and staging spots are read from the staging samples.
+//
+// API: load, setTime, setView, setXray, resize, render, getState, dispose, setViewBlend, setOrbit,
+// setExplode, setInset, setHud, getAnchors, getInsetRect, renderer, views, levelNames (unchanged),
+// plus setDesign('rev3' | 'rev21') and getDesign().
+// Views: wide, closeup, xray, explode, safety, launcher (kept; in rev3 it frames the same area) and
+// staging (rev3: high oblique over both side lanes, both carts, the robot and the chair).
+// Anchors (getAnchors): as before, plus cartL / cartR (cart tops) and cushionL / cushionR (cushion
+// centres). In rev3 bayL / bayR are the cart docks, zoneL / zoneR the open-cushion footprints at
+// the staging spots and `cushion` the cushion on the predicted (trigger) side, else the right one.
+//
+// stateAt(d, t, { design }) (exported, pure) returns, besides the earlier fields:
+//   design: 'rev3' | 'rev21';
+//   staging: { available, label, phase: 'docked' | 'staging' | 'staged' | 'retracting', held,
+//     holdReason, moving, left / right: { x, y, unfold (0 folded .. 1 open), moving, held,
+//     holdReason, phase, dirX, dirY, travel }, events, startS, stagedS, retractS, seatedSinceS }
+//     (poses interpolated between the 0.1 s samples of robot.staging; the phase comes from
+//     robot.staging.events, never from thresholds on the poses);
+//   trigger: { triggerS, side, rule, reached (t >= triggerS) } from robot.trigger;
+//   launcher: the revision 2.1 launcher state (comparison data only; not drawn in rev3).
+//
 // Rules this module enforces on its own canvas (the HUD can be turned off by a caller that
 // draws them itself, e.g. the video):
 //   - a persistent "SIMULATED" label;
-//   - the assist-mode state from robot.assist_mode at t;
+//   - the assist-mode state from robot.assist_mode at t (HUD and the robot's own display);
 //   - "Camera: hips not visible" while the camera keypoints for the hips are missing;
-//   - the launcher state (disarmed / armed / launched / cushion in place, with the deployment
-//     time marked as a PLACEHOLDER);
+//   - rev3: the cushion-cart state ("Getting cushions ready" while staging, "Cushions in place"
+//     once staged, waiting / putting away) on the robot display and the HUD; rev21: the launcher
+//     state (disarmed / armed / launched / cushion in place, deployment time a PLACEHOLDER);
 //   - the robot base never moves: it is parked in front of the chair at
-//     robot.launcher.config.geometry.robot_center, facing the person (-x), outside the forward
-//     landing zone;
-//   - cushion launcher (proposal revision 2.1): two front-corner bays, each with one folded
-//     floor cushion on a spring-loaded floor sled. After the fast trigger the sled slides that
-//     side's cushion in a straight line along the floor from its bay to the person's left or
-//     right landing zone, unfolding in the second half of the travel. It never leaves the floor
-//     and is never aimed at the person. Timing comes from the data (launch_release_s ->
-//     in_place_s; the deployment time is a PLACEHOLDER), so a late cushion is drawn late;
+//     robot.launcher.config.geometry.robot_center, facing the person (-x);
+//   - rev3 (default): two low cushion carts (design cart.size) wait in docks beside the robot
+//     base. Their poses come only from robot.staging (SIMULATED by src/arsim/staging.py): they
+//     drive along the side lanes, stop beside the chair, and a slow hinge unfolds two of the three
+//     cushion panels outward (away from the chair) while the third rides on the cart. Nothing
+//     moves at fall time; after robot.trigger the cushion on the predicted side only glows softly;
+//   - rev21 (explicit option only): the spring-sled launcher drawn from robot.launcher, as before;
 //   - the support arm stays folded; the extended arm appears only in a small inset labelled as
 //     future work.
 import * as THREE from '../vendor/three.module.min.js';
@@ -35,6 +68,7 @@ const C = {
   skin: 0xd9b49a, hair: 0xc9c9c4, cardigan: 0xb8a68a, trousers: 0x5a5560, slipper: 0x6b5446,
   robot: 0x2b3545, robotLight: 0x46566c, robotTop: 0x3a475a, rubber: 0x161b24, grip: 0x8f8678,
   cushion: 0xff9460, zone: 0x5f86ad, bayOff: 0x1e2a38,
+  cart: 0x34404f, border: 0xfff1c4, lane: 0x6f9ac2,
 };
 const LEVEL_NAMES = ['None', 'Monitor', 'Alert', 'Act'];
 const SIDES = ['left', 'right'];
@@ -196,8 +230,9 @@ function rmsAround(stream, key, t, halfS) {
   return m ? Math.sqrt(q / m) : 0;
 }
 
-export function stateAt(d, t) {
+export function stateAt(d, t, opts = {}) {
   const P = prep(d);
+  const design = designName(opts && opts.design);
   const idx = tickIndex(d, t);
   const r = d.risk;
   const level = idx >= 0 ? r.level[idx] : 0;
@@ -212,7 +247,219 @@ export function stateAt(d, t) {
     t, tick: idx >= 0 ? r.t[idx] : null, level, levelName: LEVEL_NAMES[level] || 'None', risk,
     background: idx >= 0 ? r.background[idx] : null, assistMode, baseSpeed, prompt, hipsVisible,
     scenario: d.scenario, launcher: launcherState(d, idx, t),
+    design, staging: stagingAt(d, t), trigger: triggerAt(d, t),
   };
+}
+
+// ---------------------------------------------------------------- design revision 3 (staged cushion carts)
+const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+
+// DESIGN: copy of the geometry fields of config/design_r3.json (revision 3; design targets, not
+// measured). The scenario JSON carries only the cart poses (robot.staging), and the render / QA
+// servers serve viewer/ and video/ only, so the sizes cannot be fetched from config/. Used only
+// when neither robot.staging.design (as an object) nor the design3 option gives them. Keep in step
+// with config/design_r3.json.
+const DESIGN3_FALLBACK = {
+  robot: { center: [2.8, 0.0], half_size: [0.36, 0.5] },
+  cart: { size: [1.0, 0.45, 0.06], dock: { left: [2.8, 0.75], right: [2.8, -0.75] }, stage: { left: [0.15, 0.625], right: [0.15, -0.625] } },
+  cushion: { size_open: [1.0, 1.3], panels: 3, thickness_m: 0.08 },
+};
+const DESIGN_ALIASES = { rev3: 'rev3', r3: 'rev3', 3: 'rev3', rev21: 'rev21', 'rev2.1': 'rev21', r21: 'rev21', 2.1: 'rev21' };
+function designName(x) {
+  if (x === undefined || x === null || x === '') return 'rev3';
+  const k = DESIGN_ALIASES[String(x).toLowerCase()];
+  if (!k) throw new Error('unknown design ' + x + " (use 'rev3' or 'rev21')");
+  return k;
+}
+
+// Cart / cushion geometry for revision 3. Sizes from the design config (see DESIGN3_FALLBACK);
+// dock and staging spots from the SIMULATED samples where the data have them (the first sample
+// while still docked, and the pose at staged_<side>_s), else from the design config.
+export function stagingGeo(d, override) {
+  const S = d && d.robot && d.robot.staging;
+  const ok = (o) => o && typeof o === 'object' && o.cart && o.cushion;
+  const cfg = ok(S && S.design) ? S.design : ok(override) ? override : DESIGN3_FALLBACK;
+  const fb = DESIGN3_FALLBACK;
+  const c = cfg.cart, cu = cfg.cushion;
+  const xy = (a) => ({ x: a[0], y: a[1] });
+  const g = {
+    L: c.size[0], W: c.size[1], H: c.size[2],
+    sx: cu.size_open[0], sy: cu.size_open[1], panels: cu.panels || 3, h: cu.thickness_m,
+    dock: { left: xy((c.dock || fb.cart.dock).left), right: xy((c.dock || fb.cart.dock).right) },
+    stage: { left: xy((c.stage || fb.cart.stage).left), right: xy((c.stage || fb.cart.stage).right) },
+    robotHalfY: ((cfg.robot && cfg.robot.half_size) || fb.robot.half_size)[1],
+    source: cfg === fb ? 'DESIGN3_FALLBACK (copy of config/design_r3.json)' : cfg === override ? 'design3 option' : 'robot.staging.design',
+  };
+  g.pw = g.sy / g.panels;
+  if (S && Array.isArray(S.t) && S.t.length && S.sides) {
+    const ev = S.events || {};
+    const t0 = S.t[0], dt = S.t.length > 1 ? (S.t[S.t.length - 1] - t0) / (S.t.length - 1) : 0.1;
+    const start = num(ev.start_s);
+    for (const side of SIDES) {
+      const s = S.sides[side];
+      if (!s || !s.x || !s.x.length) continue;
+      if (start === null || start > t0) g.dock[side] = { x: s.x[0], y: s.y[0] };
+      const ts = num(ev[`staged_${side}_s`]);
+      if (ts !== null) {
+        const i = Math.min(Math.max(Math.round((ts - t0) / dt), 0), s.x.length - 1);
+        g.stage[side] = { x: s.x[i], y: s.y[i] };
+      }
+    }
+  }
+  return g;
+}
+
+const stagingCache = new WeakMap();
+function stagingPrep(S) {
+  if (stagingCache.has(S)) return stagingCache.get(S);
+  const n = S.t.length, t0 = S.t[0];
+  const dt = n > 1 ? (S.t[n - 1] - t0) / (n - 1) : 0.1;
+  const holds = { left: new Map(), right: new Map() };
+  for (const h of (Array.isArray(S.holds) ? S.holds : [])) {
+    if (!h || !holds[h.side] || num(h.t) === null) continue;
+    holds[h.side].set(Math.round((h.t - t0) / dt), h.reason || 'path not clear');
+  }
+  const out = { n, t0, dt, holds };
+  stagingCache.set(S, out);
+  return out;
+}
+
+function phaseAt(t, start, staged, retract, docked) {
+  if (retract !== null && t >= retract) return docked !== null && t >= docked ? 'docked' : 'retracting';
+  if (staged !== null && t >= staged) return 'staged';
+  if (start !== null && t >= start) return 'staging';
+  return 'docked';
+}
+
+// Cart poses at t from robot.staging (SIMULATED, 0.1 s samples): x, y and unfold interpolated
+// linearly; `moving` is the flag of the sample step that contains t (moving[j] describes the step
+// into sample j); the phase comes from the events. Clamped to the first / last sample.
+export function stagingAt(d, t) {
+  const S = d && d.robot && d.robot.staging;
+  const blank = () => ({ x: null, y: null, unfold: 0, moving: false, held: false, holdReason: null, phase: 'docked', dirX: 0, dirY: 0, travel: 0 });
+  const out = {
+    available: false, label: 'SIMULATED', phase: 'docked', held: false, holdReason: null, moving: false,
+    left: blank(), right: blank(), events: {}, startS: null, stagedS: null, retractS: null, seatedSinceS: null,
+  };
+  if (!S || !Array.isArray(S.t) || S.t.length === 0 || !S.sides) return out;
+  const Q = stagingPrep(S);
+  const ev = S.events || {};
+  Object.assign(out, {
+    available: true, label: S.label || 'SIMULATED', events: ev,
+    startS: num(ev.start_s), stagedS: num(ev.staged_s), retractS: num(ev.retract_start_s), seatedSinceS: num(S.seated_since_s),
+  });
+  const f = Math.min(Math.max((t - Q.t0) / Q.dt, 0), Q.n - 1);
+  const i0 = Math.floor(f), i1 = Math.min(i0 + 1, Q.n - 1), a = f - i0;
+  const j = a > 1e-6 ? i1 : i0;
+  // start_s / retract_start_s are the first samples whose step (from the previous sample) already
+  // moved, so those phases begin one step earlier, in line with the interpolated poses
+  const startEff = out.startS !== null ? out.startS - Q.dt : null;
+  const retractEff = out.retractS !== null ? out.retractS - Q.dt : null;
+  const dockedAt = [];
+  for (const side of SIDES) {
+    const s = S.sides[side];
+    if (!s || !Array.isArray(s.x) || s.x.length !== Q.n) { out[side] = blank(); continue; }
+    const o = out[side];
+    const L = (arr) => arr[i0] + (arr[i1] - arr[i0]) * a;
+    o.x = L(s.x); o.y = L(s.y);
+    o.unfold = Math.min(Math.max(L(s.unfold), 0), 1);
+    o.moving = s.moving[j] === 1 || s.moving[j] === true;
+    if (j > 0) {
+      const dx = s.x[j] - s.x[j - 1], dy = s.y[j] - s.y[j - 1], m = Math.hypot(dx, dy);
+      if (m > 1e-9) { o.dirX = dx / m; o.dirY = dy / m; }
+    }
+    o.travel = o.x - s.x[0];
+    const hr = Q.holds[side].get(j);
+    o.held = hr !== undefined; o.holdReason = o.held ? hr : null;
+    const ds = num(ev[`docked_${side}_s`]);
+    dockedAt.push(ds);
+    o.phase = phaseAt(t, startEff, num(ev[`staged_${side}_s`]), retractEff, ds);
+  }
+  const bothDocked = dockedAt.length === 2 && dockedAt.every((v) => v !== null) ? Math.max(...dockedAt) : null;
+  out.phase = phaseAt(t, startEff, out.stagedS, retractEff, bothDocked);
+  out.moving = out.left.moving || out.right.moving;
+  const hs = out.left.held ? out.left : out.right.held ? out.right : null;
+  out.held = !!hs; out.holdReason = hs ? hs.holdReason : null;
+  return out;
+}
+
+// robot.trigger: the pre-impact trigger time and predicted side. In revision 3 it gives the spoken
+// cue and logs the side; it releases no hardware.
+export function triggerAt(d, t) {
+  const T = d && d.robot && d.robot.trigger;
+  const ts = num(T && T.trigger_s);
+  const side = T && (T.side === 'left' || T.side === 'right') ? T.side : null;
+  return { triggerS: ts, side, rule: (T && T.rule) || null, reached: ts !== null && t >= ts };
+}
+
+// The three cushion panels of one cart, in the cart's local frame (data axes, origin at the cart
+// centre on the floor), for unfold u (0 folded .. 1 open). Matches src/arsim/staging.py
+// cushion_rect and the blueprint section: panel 0 rides on the cart top (z = H .. H + h); the
+// other two lie outward of it (away from the chair) on the floor when open, so the open footprint
+// runs from the cart's inner edge to inner + size_open[1]. Folded, the three panels form a z-fold
+// stack on the cart. Panel 1 turns about its hinge on panel 0's outer edge (phi = pi folded .. 0
+// open); panel 2 is hinged to panel 1's far edge and turns by -phi relative to it, so it stays
+// level while it is carried outward. The hinge height eases from the stack top (H + h) down to the
+// floor panel top (h) with phi (illustrative motion; the design gives only "slow motorised hinge,
+// outward" and the 1.5 s duration, which the data already contain).
+// Each pose: { o: origin, x, y, z: basis vectors } for a panel mesh spanning local x in
+// [-sx/2, sx/2], y in [0, pw], z in [0, h]. Bases are right-handed (x = sgn * data x).
+export function cushionPanelPoses(geo, side, u) {
+  const sg = side === 'left' ? 1 : -1;
+  const phi = Math.PI * (1 - Math.min(Math.max(u, 0), 1));
+  const { W, H, h, pw } = geo;
+  const inner = -sg * W / 2;
+  const dir = (a) => [0, sg * Math.cos(a), Math.sin(a)];
+  const nrm = (a) => [0, -sg * Math.sin(a), Math.cos(a)];
+  const ex = [sg, 0, 0], d0 = dir(0), n0 = nrm(0), d1 = dir(phi), n1 = nrm(phi);
+  const hinge = [0, inner + sg * pw, h + H * (phi / Math.PI)];
+  const p1 = hinge.map((v, k) => v - h * n1[k]);
+  const p2 = hinge.map((v, k) => v + pw * d1[k] - h * n1[k]);
+  return [
+    { o: [0, inner, H], x: ex, y: d0, z: n0 },
+    { o: p1, x: ex, y: d1, z: n1 },
+    { o: p2, x: ex, y: d0, z: n0 },
+  ];
+}
+
+// Display-only: raise solid-body points that lie over a cart (top of panel 0: H + h) or over an
+// open cushion on the floor (h) to that surface + 0.045 m (the floor clamp's clearance). Points
+// are objects with x, y, z (data frame), changed in place. ILLUSTRATIVE: the simulated motion
+// does not model the cushion.
+export function liftOntoCushions(pts, sgSt, geo) {
+  for (const side of SIDES) {
+    const s = sgSt[side];
+    if (!s || s.x === null) continue;
+    const sg = side === 'left' ? 1 : -1, inner = s.y - sg * geo.W / 2;
+    for (const p of pts) {
+      const dx = Math.abs(p.x - s.x), along = sg * (p.y - inner);
+      let surf = null;
+      if (dx <= geo.L / 2 && Math.abs(p.y - s.y) <= geo.W / 2) surf = geo.H + geo.h;
+      else if (s.unfold >= 0.999 && dx <= geo.sx / 2 && along >= 0 && along <= geo.sy) surf = geo.h;
+      if (surf !== null && p.z < surf + 0.045) p.z = surf + 0.045;
+    }
+  }
+}
+
+// Text for the robot display and the HUD (revision 3). Pure in the state.
+export function stagingMessage(st) {
+  const sg = st && st.staging;
+  if (!sg || !sg.available) return { display: null, hud: 'CUSHIONS: no staging data in this file', col: '#9fb2c8' };
+  let display, hud, col;
+  if (sg.phase === 'staging' && sg.held) {
+    display = 'Cushions waiting'; hud = `CUSHIONS: waiting · ${sg.holdReason}`; col = '#ffb547';
+  } else if (sg.phase === 'staging') {
+    display = 'Getting cushions ready'; hud = 'CUSHIONS: getting ready (carts moving)'; col = '#ffb547';
+  } else if (sg.phase === 'staged') {
+    display = 'Cushions in place'; hud = 'CUSHIONS: in place'; col = '#38d6ff';
+  } else if (sg.phase === 'retracting') {
+    display = 'Putting cushions away'; hud = 'CUSHIONS: putting away'; col = '#ffb547';
+  } else {
+    display = 'Cushions docked'; hud = st.assistMode ? 'CUSHIONS: docked' : 'CUSHIONS: docked (assist mode off)'; col = '#9fb2c8';
+  }
+  const tr = st.trigger;
+  if (tr && tr.reached && tr.side) hud += ` · cue: ${tr.side} side predicted, nothing moves`;
+  return { display, hud, col };
 }
 
 // Launcher state at t. Armed / armed side come from the 1 s risk tick at t (like `level`);
@@ -320,6 +567,32 @@ function quiltCanvas() {
     d.addColorStop(0, 'rgba(110,40,15,0.8)'); d.addColorStop(1, 'rgba(110,40,15,0)');
     g.fillStyle = d; g.fillRect(x - 14, y - 14, 28, 28);
   }
+  return c;
+}
+
+// revision 3 cushion panel top (aspect = panel width / length): quilted orange with a
+// high-contrast light border band and a dark keyline (design: "bevelled, high-contrast border";
+// the band width and quilt pattern are illustrative)
+function panelCanvas(aspect) {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = Math.max(64, Math.round(512 * aspect));
+  const g = c.getContext('2d');
+  const W = c.width, H = c.height;
+  g.fillStyle = '#ff9a66'; g.fillRect(0, 0, W, H);
+  const nx = 5, ny = 2, cw = W / nx, ch = H / ny;
+  for (let i = 0; i < nx; i++) {
+    for (let j = 0; j < ny; j++) {
+      const cx = (i + 0.5) * cw, cy = (j + 0.5) * ch;
+      const r = g.createRadialGradient(cx - cw * 0.08, cy - ch * 0.1, 4, cx, cy, Math.max(cw, ch) * 0.7);
+      r.addColorStop(0, 'rgba(255,240,228,0.5)'); r.addColorStop(0.55, 'rgba(255,190,150,0.1)'); r.addColorStop(1, 'rgba(150,60,30,0.38)');
+      g.fillStyle = r; g.fillRect(i * cw, j * ch, cw, ch);
+    }
+  }
+  g.fillStyle = 'rgba(110,40,15,0.75)';
+  for (let i = 1; i < nx; i++) for (let j = 0; j <= ny; j++) { g.beginPath(); g.arc(i * cw, j * ch, 5, 0, Math.PI * 2); g.fill(); }
+  const b = Math.round(W * 0.04);
+  g.lineWidth = b; g.strokeStyle = '#fff1c4'; g.strokeRect(b / 2, b / 2, W - b, H - b);
+  g.lineWidth = 4; g.strokeStyle = '#2a140a'; g.strokeRect(b + 2, b + 2, W - 2 * b - 4, H - 2 * b - 4);
   return c;
 }
 
@@ -519,10 +792,22 @@ function drawDisplay(canvas, st, colorHex) {
   g.fillStyle = col; g.textAlign = 'right';
   g.fillText(st.assistMode ? 'ASSIST MODE: ON' : 'ASSIST MODE: OFF', W - 24, 30);
   g.textAlign = 'left';
+  // revision 3: cushion-cart status (absent for rev21 and for the future-arm inset robot)
+  const cm = st.design === 'rev3' && st.staging ? stagingMessage(st) : null;
+  const cushionText = cm && cm.display;
   if (st.prompt) {
     g.fillStyle = '#ffffff'; g.font = '600 50px Bahnschrift, "Segoe UI", sans-serif';
     const lines = wrapText(g, st.prompt, W - 60);
     lines.forEach((l, i) => g.fillText(l, 30, 92 + i * 60));
+    if (cushionText && lines.length <= 3) {
+      g.fillStyle = cm.col; g.font = '600 26px Bahnschrift, "Segoe UI", sans-serif';
+      g.fillText(cushionText, 30, H - 122);
+    }
+  } else if (cushionText) {
+    g.fillStyle = cm.col === '#9fb2c8' ? '#d9e6f5' : cm.col; g.font = '600 46px Bahnschrift, "Segoe UI", sans-serif';
+    g.fillText(cushionText, 30, 104);
+    g.fillStyle = '#6f84a0'; g.font = '400 30px Bahnschrift, "Segoe UI", sans-serif';
+    g.fillText(st.level >= 1 ? 'Base parked · monitoring closely' : 'Base parked', 30, 172);
   } else {
     g.fillStyle = '#d9e6f5'; g.font = '500 44px Bahnschrift, "Segoe UI", sans-serif';
     g.fillText(st.level >= 1 ? 'Monitoring closely' : 'Standing by', 30, 110);
@@ -633,7 +918,8 @@ function buildChair() {
 }
 
 // ---------------------------------------------------------------- main factory
-export async function createRobotScene(canvas, { pixelRatio = 1, hud = true } = {}) {
+export async function createRobotScene(canvas, { pixelRatio = 1, hud = true, design = 'rev3', design3 = null } = {}) {
+  let designNow = designName(design);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(pixelRatio);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -731,6 +1017,7 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true } = 
     frustum.add(new THREE.Mesh(fgeo, new THREE.MeshBasicMaterial({ color: C.cyan, transparent: true, opacity: 0.035, side: THREE.DoubleSide, depthWrite: false })));
   }
 
+  // REVISION 2.1 ONLY (design: 'rev21', an explicit comparison option; hidden by default):
   // cushion launcher: two front-corner bays, sleds, cushions, landing zones and sled paths.
   // Everything lives in `root` (data frame: 'left' = the person's left = +y) and is built once;
   // placeLauncher() repositions it from the scenario's geometry and update() moves it per frame.
@@ -747,6 +1034,7 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true } = 
   const sledNoseMat = new THREE.MeshStandardMaterial({ color: 0xa3b0c0, roughness: 0.3, metalness: 0.75 });
   const quiltImg = quiltCanvas(), seamImg = seamCanvas();
   const launcherGroup = new THREE.Group();
+  launcherGroup.name = 'launcher-rev21';
   root.add(launcherGroup);
   const lbox = (mat, cast = true) => { const m = new THREE.Mesh(unitBox, mat); m.castShadow = cast; m.receiveShadow = true; launcherGroup.add(m); return m; };
   const setBox = (m, x0, x1, y0, y1, z0, z1) => {
@@ -793,6 +1081,132 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true } = 
     BAY[side] = b;
   }
   const CU = { x: 0, y: 0, sx: 0, sy: 0, h: 0, unfold: 0 };
+
+  // revision 3 (default): two cushion carts, their docks beside the robot base and the side lanes.
+  // Everything lives in `root` (data frame). buildStaging() sizes it from the design geometry;
+  // updateStaging() poses it from robot.staging at t. Small parts not given by the design (bump
+  // strip, wheels, lights, dock bracket) are ILLUSTRATIVE sizes and stay inside the design's
+  // cart.size footprint.
+  // (ILLUSTRATIVE sizes, m: bump strip width and height band, wheel radius / width, body underside,
+  // dock bracket height / half-length and the y where it starts inside the robot base)
+  const ILL = { bump: 0.012, bumpZ0: 0.03, bumpZ1: 0.046, wheelR: 0.02, wheelW: 0.014, bodyZ0: 0.03, bracketH: 0.12, bracketX: 0.18, bracketY0: 0.26 };
+  const SG = { geo: stagingGeo(null, design3), key: '', panelGeo: null, bumpGeo: null };
+  const stagingGroup = new THREE.Group();
+  stagingGroup.name = 'staging-rev3';
+  root.add(stagingGroup);
+  const cartMat = new THREE.MeshStandardMaterial({ color: C.cart, roughness: 0.5, metalness: 0.3 });
+  const bumpMat = new THREE.MeshStandardMaterial({ color: 0x1b2029, roughness: 0.92, metalness: 0 });
+  const padMat = new THREE.MeshStandardMaterial({ color: 0x101a29, roughness: 0.95, metalness: 0 });
+  const panelEdgeMat = new THREE.MeshStandardMaterial({ color: C.border, roughness: 0.75, metalness: 0, emissive: C.border, emissiveIntensity: 0.12 });
+  const panelTopMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0, emissive: 0x6a2a12, emissiveIntensity: 0.3 });
+  const laneMat = new THREE.MeshBasicMaterial({ color: C.lane, transparent: true, opacity: 0.2, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+  const wheelGeo = new THREE.CylinderGeometry(ILL.wheelR, ILL.wheelR, ILL.wheelW, 18); // axis = data y (axle), rolls along x
+  disposables.push(wheelGeo);
+  const CART = {};
+  for (const side of SIDES) {
+    const c = { side, sgn: side === 'left' ? 1 : -1 };
+    c.group = new THREE.Group();
+    stagingGroup.add(c.group);
+    const part = (geo, mat, parent = c.group, cast = true) => { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = true; parent.add(m); return m; };
+    c.body = part(unitBox, cartMat);
+    c.bump = part(new THREE.BufferGeometry(), bumpMat);
+    c.wheels = [0, 1, 2, 3].map(() => part(wheelGeo, bumpMat));
+    c.lightMat = new THREE.MeshBasicMaterial({ color: C.bayOff, toneMapped: false });
+    c.lights = [0, 1].map(() => part(unitBox, c.lightMat, c.group, false)); // on both end faces
+    c.panels = [0, 1, 2].map(() => { const m = part(new THREE.BufferGeometry(), [panelTopMat, panelEdgeMat]); m.matrixAutoUpdate = false; m.renderOrder = 4; return m; });
+    // motion cue (only while the data say the cart is moving): two floor chevrons ahead of the cart
+    c.chevMat = new THREE.MeshBasicMaterial({ color: C.amber, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+    c.chev = [0, 1].map(() => { const m = new THREE.Mesh(arrowGeo, c.chevMat); m.renderOrder = 3; stagingGroup.add(m); return m; });
+    // soft glow on the open cushion's footprint on the predicted side after the trigger (no motion)
+    c.glowMat = new THREE.MeshBasicMaterial({ map: glowTex, color: C.amber, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+    c.glow = new THREE.Mesh(unitPlane, c.glowMat); c.glow.renderOrder = 1; stagingGroup.add(c.glow);
+    // dock: floor pad + bracket on the robot base with a status light
+    c.pad = part(unitBox, padMat, stagingGroup, false);
+    c.bracket = part(unitBox, housingMat, stagingGroup);
+    c.dockLightMat = new THREE.MeshBasicMaterial({ color: C.bayOff, toneMapped: false });
+    c.dockLight = part(unitBox, c.dockLightMat, stagingGroup, false);
+    // side lane: faint edge lines along x and a dashed centre line along the cart path
+    c.laneGeo = new THREE.BufferGeometry();
+    disposables.push(c.laneGeo);
+    c.lane = new THREE.Mesh(c.laneGeo, laneMat); c.lane.frustumCulled = false; c.lane.renderOrder = 2; stagingGroup.add(c.lane);
+    c.shadow = blob(1, 1);
+    CART[side] = c;
+  }
+
+  function buildStaging(geo) {
+    SG.geo = geo;
+    const key = JSON.stringify([geo.L, geo.W, geo.H, geo.sx, geo.sy, geo.pw, geo.h, geo.dock, geo.stage, geo.robotHalfY]);
+    if (key === SG.key) return;
+    SG.key = key;
+    // bevelled cushion panel: caps carry the quilt + high-contrast border texture, the bevel and
+    // the side walls the border colour
+    const bv = Math.min(0.015, geo.h / 4);
+    if (SG.panelGeo) SG.panelGeo.dispose();
+    const pg = new THREE.ExtrudeGeometry(roundedRectShape(geo.sx - 2 * bv, geo.pw - 2 * bv, Math.min(0.035, geo.pw / 6)),
+      { depth: Math.max(geo.h - 2 * bv, 1e-3), bevelEnabled: true, bevelThickness: bv, bevelSize: bv, bevelSegments: 2, curveSegments: 6 });
+    pg.translate(0, geo.pw / 2, bv); // local y in [0, pw] (outward from the hinge), z in [0, h]
+    SG.panelGeo = pg;
+    const tex = new THREE.CanvasTexture(panelCanvas(geo.pw / geo.sx));
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    tex.repeat.set(1 / (geo.sx - 2 * bv), 1 / (geo.pw - 2 * bv)); tex.offset.set(0.5, 0.5); // cap uv = shape xy (m)
+    if (panelTopMat.map) panelTopMat.map.dispose();
+    panelTopMat.map = tex; panelTopMat.needsUpdate = true;
+    // bump strip: rubber ring around the cart body (outer edge = design cart footprint)
+    if (SG.bumpGeo) SG.bumpGeo.dispose();
+    const ring = roundedRectShape(geo.L, geo.W, 0.04);
+    ring.holes.push(roundedRectShape(geo.L - 2 * ILL.bump, geo.W - 2 * ILL.bump, 0.03));
+    SG.bumpGeo = new THREE.ExtrudeGeometry(ring, { depth: ILL.bumpZ1 - ILL.bumpZ0, bevelEnabled: false, curveSegments: 6 });
+    SG.bumpGeo.translate(0, 0, ILL.bumpZ0);
+    for (const side of SIDES) {
+      const c = CART[side], sg = c.sgn;
+      c.panels.forEach((m) => { m.geometry = pg; });
+      c.bump.geometry = SG.bumpGeo;
+      setBox(c.body, -(geo.L / 2 - ILL.bump), geo.L / 2 - ILL.bump, -(geo.W / 2 - ILL.bump), geo.W / 2 - ILL.bump, ILL.bodyZ0, geo.H);
+      // wheels under the body edge, visible in the gap below the body (body underside at ILL.bodyZ0)
+      const wx = geo.L / 2 - 0.12, wy = geo.W / 2 - ILL.bump - ILL.wheelW / 2 - 0.004;
+      [[wx, wy], [wx, -wy], [-wx, wy], [-wx, -wy]].forEach(([x, y], i) => c.wheels[i].position.set(x, y, ILL.wheelR));
+      // status light strips on both end faces (x = +-L/2), above the bump strip; the side faces
+      // are covered by the open panels once staged
+      const lx = geo.L / 2 - ILL.bump;
+      c.lights.forEach((m, i) => { const e = i ? -1 : 1; setBox(m, e * lx, e * (lx + 0.004), -0.12, 0.12, ILL.bumpZ1 + 0.002, Math.max(ILL.bumpZ1 + 0.006, geo.H - 0.003)); });
+      c.group.position.set(geo.dock[side].x, geo.dock[side].y, 0); // until the first update()
+      // dock pad and bracket (bracket spans from the robot base side to just short of the docked cart)
+      const dk = geo.dock[side];
+      setBox(c.pad, dk.x - geo.L / 2 - 0.04, dk.x + geo.L / 2 + 0.04, dk.y - geo.W / 2 - 0.04, dk.y + geo.W / 2 + 0.04, 0.0, 0.004);
+      const yIn = Math.abs(dk.y) - geo.W / 2 - 0.01, yBase = ILL.bracketY0;
+      const y1 = Math.min(geo.robotHalfY, yIn);
+      c.bracket.visible = c.dockLight.visible = y1 > yBase + 0.02;
+      setBox(c.bracket, dk.x - ILL.bracketX, dk.x + ILL.bracketX, sg * yBase, sg * y1, 0, ILL.bracketH);
+      setBox(c.dockLight, dk.x - ILL.bracketX * 0.6, dk.x + ILL.bracketX * 0.6, sg * (y1 - 0.06), sg * (y1 - 0.02), ILL.bracketH, ILL.bracketH + 0.01);
+      // lane markings
+      const st = geo.stage[side], tri = [], z = 0.0035;
+      const quad = (ax, ay, bx, by, w) => {
+        const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy) || 1, nx = -dy / L * w / 2, ny = dx / L * w / 2;
+        tri.push(ax - nx, ay - ny, z, bx - nx, by - ny, z, bx + nx, by + ny, z, ax - nx, ay - ny, z, bx + nx, by + ny, z, ax + nx, ay + ny, z);
+      };
+      const dashed = (ax, ay, bx, by, w, dash, gap) => {
+        const L = Math.hypot(bx - ax, by - ay);
+        if (L < 1e-6) return;
+        const ux = (bx - ax) / L, uy = (by - ay) / L;
+        for (let s = 0; s < L; s += dash + gap) { const e = Math.min(s + dash, L); quad(ax + ux * s, ay + uy * s, ax + ux * e, ay + uy * e, w); }
+      };
+      const xa = Math.min(st.x, dk.x) - geo.L / 2, xb = Math.max(st.x, dk.x) - geo.L / 2;
+      for (const e of [-1, 1]) quad(xa, dk.y + e * geo.W / 2, xb, dk.y + e * geo.W / 2, 0.018);
+      dashed(dk.x - geo.L / 2, dk.y, st.x, dk.y, 0.012, 0.12, 0.1);
+      dashed(st.x, dk.y, st.x, st.y, 0.012, 0.05, 0.04);
+      c.laneGeo.setAttribute('position', new THREE.Float32BufferAttribute(tri, 3));
+      c.laneGeo.computeBoundingSphere();
+    }
+  }
+  // rev3 meaning of the bay / zone anchors: the docks and the open-cushion footprints at the staging spots
+  function placeStagingAnchors() {
+    const geo = SG.geo;
+    for (const side of SIDES) {
+      const sg = CART[side].sgn, dk = geo.dock[side], st = geo.stage[side];
+      (side === 'left' ? A.bayL : A.bayR).position.set(dk.x, dk.y, geo.H + 3 * geo.h + 0.03);
+      (side === 'left' ? A.zoneL : A.zoneR).position.set(st.x, st.y - sg * geo.W / 2 + sg * geo.sy / 2, geo.h + 0.02);
+    }
+  }
 
   // body contact shadow while low (seated on the floor / lying); the feet blob covers standing
   const bodyBlob = blob(1, 1);
@@ -880,7 +1294,8 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true } = 
   // bayL / bayR / zoneL / zoneR follow the PERSON's left / right (data +y / -y), which are the
   // robot's own right / left since it faces the person
   const A = { imu: anchor(), eegAF7: anchor(), eegAF8: anchor(), headband: anchor(), insoleL: anchor(), insoleR: anchor(), hip: anchor(), head: anchor(), walker: anchor(), cop: anchor(),
-    bayL: anchor(), bayR: anchor(), zoneL: anchor(), zoneR: anchor(), cushion: anchor() };
+    bayL: anchor(), bayR: anchor(), zoneL: anchor(), zoneR: anchor(), cushion: anchor(),
+    cartL: anchor(), cartR: anchor(), cushionL: anchor(), cushionR: anchor() };
 
   function placeLauncher(geo) {
     LG.geo = geo;
@@ -932,6 +1347,7 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true } = 
     }
   }
   placeLauncher(LG.geo);
+  buildStaging(SG.geo);
 
   // future-arm inset: a separate small scene with the arm extended, clearly labelled
   const inset = { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(30, 1.4, 0.05, 20), rect: null, auto: true };
@@ -994,8 +1410,11 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true } = 
   }
 
   function drawHud(st) {
-    const ln = launcherLine(st.launcher);
-    const key = `${st.assistMode}|${st.hipsVisible}|${st.scenario}|${ln.text}`;
+    const rev21 = S.design === 'rev21';
+    let ln;
+    if (rev21) ln = launcherLine(st.launcher);
+    else { const m = stagingMessage(st); ln = { text: m.hud, col: m.col }; }
+    const key = `${S.design}|${st.assistMode}|${st.hipsVisible}|${st.scenario}|${ln.text}`;
     if (key === hudState.key) return;
     hudState.key = key;
     const g = hudCanvas.getContext('2d');
@@ -1014,6 +1433,7 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true } = 
     pill(st.assistMode ? 'ASSIST MODE: ON' : 'ASSIST MODE: OFF', '#38d6ff', 'rgba(10,18,32,0.85)', 'rgba(56,214,255,0.8)');
     if (!st.hipsVisible) pill('Camera: hips not visible', '#e8eef6', 'rgba(10,18,32,0.85)', 'rgba(232,238,246,0.6)');
     x = 8; y = 108;
+    if (rev21) pill('EARLIER DESIGN (revision 2.1)', '#ffb547', 'rgba(10,18,32,0.85)', 'rgba(255,181,71,0.8)');
     pill(ln.text, ln.col, 'rgba(10,18,32,0.85)', ln.col);
     hudTex.needsUpdate = true;
   }
@@ -1021,8 +1441,18 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true } = 
   // ---------------------------------------------------------------- state
   const S = {
     data: null, P: null, t: 0, viewA: 'wide', viewB: 'wide', blend: 0, orbit: 0,
-    xray: 0, explodeOverride: null, dispKey: '',
+    xray: 0, explodeOverride: null, dispKey: '', design: designNow,
   };
+  // show one design: rev3 carts (default) or the rev 2.1 launcher (explicit comparison only)
+  function applyDesign() {
+    const r3 = S.design === 'rev3';
+    launcherGroup.visible = !r3;
+    stagingGroup.visible = r3;
+    for (const side of SIDES) CART[side].shadow.visible = r3;
+    if (r3) placeStagingAnchors(); else placeLauncher(LG.geo);
+    hudState.key = ''; S.dispKey = '';
+  }
+  applyDesign();
   const K = Array.from({ length: 25 }, () => V3());
   const Kr = Array.from({ length: 25 }, () => V3());
 
@@ -1058,6 +1488,14 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true } = 
       const zx = Math.min(g.target.left.x, g.target.right.x);
       const cx = (zx + g.center.x) / 2;
       return { pos: V3(g.center.x + 4.6, g.center.y - 0.5, 6.3), target: V3(cx + 0.15, 0.15, 0.1), fov: 34 };
+    },
+    // revision 3: high oblique from the person's front-left over both side lanes, both carts (docks
+    // to staging spots), the robot and the chair; framed from the design geometry
+    staging() {
+      const g = SG.geo;
+      const xs = [g.dock.left.x, g.dock.right.x, g.stage.left.x, g.stage.right.x];
+      const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+      return orbitPose(V3(cx, -0.15, 0.1), 7.6, 62, 52);
     },
   };
   const viewExplode = (v) => (v === 'explode' ? 1 : 0);
@@ -1105,7 +1543,7 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true } = 
     const d = S.data;
     if (!d) return null;
     const P = S.P, t = S.t;
-    const st = stateAt(d, t);
+    const st = stateAt(d, t, { design: S.design });
     const xr = clamp01(S.xray);
     const ex = clamp01(S.explodeOverride !== null ? S.explodeOverride : lerp(viewExplode(S.viewA), viewExplode(S.viewB), easeInOut(S.blend)));
     kpInto(P, P.smooth, t, K);
@@ -1113,6 +1551,10 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true } = 
     // the solid body is not drawn through the floor (keypoint noise puts the lower ankle and foot
     // of the lying body ~10 cm below z = 0); the x-ray skeleton keeps the raw keypoints
     for (let k = 0; k < 25; k++) if (K[k].z < 0.045) K[k].z = 0.045;
+    // rev3: the simulated keypoints do not know about the cushions, so the SOLID body is kept on
+    // top of a cushion it overlaps (same 0.045 m clearance as the floor clamp; display only,
+    // ILLUSTRATIVE). The x-ray skeleton keeps the raw keypoints.
+    if (S.design === 'rev3' && st.staging.available) liftOntoCushions(K, st.staging, SG.geo);
     const pp = person.parts;
 
     // trunk frame
@@ -1306,8 +1748,8 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true } = 
     robot.lensRingMat.color.set(C.cyan).multiplyScalar(0.8);
     ringGlow.material.color.set(col);
     ringGlow.material.opacity = 0.25 + 0.35 * (st.level >= 2 ? pulse : 0.4);
-    updateLauncher(st, t);
-    const dk = `${st.level}|${st.prompt}|${st.assistMode}`;
+    if (S.design === 'rev21') updateLauncher(st, t); else updateStaging(st, t);
+    const dk = `${st.level}|${st.prompt}|${st.assistMode}|${S.design}|${S.design === 'rev3' ? stagingMessage(st).display : ''}`;
     if (dk !== S.dispKey) { S.dispKey = dk; drawDisplay(robot.dispCanvas, st, col); robot.dispTex.needsUpdate = true; }
     if (hudState.enabled) drawHud(st);
     return st;
@@ -1356,6 +1798,71 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true } = 
       b.pathMat.opacity = launched ? (ls.state === 'launching' ? 0.95 : 0.5) : armedHere ? 0.55 + 0.4 * pulse : lerp(0.06, 0.45, wL);
       if (side === (ls.side || ls.armedSide || LG.cushionSide)) A.cushion.position.set(CU.x, CU.y, SLED_T + CU.h + 0.02);
     }
+  }
+
+  // carts, cushion panels, lanes, docks, motion cue and trigger glow at t (pure in t; poses only
+  // from robot.staging, sizes from SG.geo)
+  function updateStaging(st, t) {
+    const sgSt = st.staging, geo = SG.geo, tr = st.trigger;
+    const wS = viewWeight('staging');
+    const pulse = 0.75 + 0.25 * Math.sin(2 * Math.PI * 1.25 * t);
+    laneMat.opacity = lerp(0.16, 0.42, wS);
+    let cushionAnchorSet = false;
+    for (const side of SIDES) {
+      const c = CART[side], s = sgSt[side], sg = c.sgn;
+      const dk = geo.dock[side];
+      const x = s.x !== null ? s.x : dk.x, y = s.y !== null ? s.y : dk.y;
+      const u = s.unfold;
+      c.group.position.set(x, y, 0);
+      const poses = cushionPanelPoses(geo, side, u);
+      c.panels.forEach((m, i) => {
+        const p = poses[i];
+        _x.set(...p.x); _y.set(...p.y); _z.set(...p.z);
+        m.matrix.makeBasis(_x, _y, _z).setPosition(p.o[0], p.o[1], p.o[2]);
+        m.matrixWorldNeedsUpdate = true;
+      });
+      for (const w of c.wheels) w.rotation.y = s.travel / ILL.wheelR;
+      c.shadow.position.set(x, y, 0.002);
+      c.shadow.scale.set(geo.L + 0.3, geo.W + 0.3, 1);
+      // cart light: amber pulse while moving or unfolding (data flag), cyan once staged, dim otherwise
+      const staged = s.phase === 'staged';
+      if (s.moving) c.lightMat.color.set(C.amber).multiplyScalar(pulse);
+      else if (s.held) c.lightMat.color.set(C.amber).multiplyScalar(0.7);
+      else if (staged) c.lightMat.color.set(C.cyan).multiplyScalar(0.85);
+      else c.lightMat.color.set(C.bayOff);
+      const atDock = Math.hypot(x - dk.x, y - dk.y) < 0.02;
+      c.dockLightMat.color.set(atDock ? C.cyan : C.bayOff).multiplyScalar(atDock ? 0.7 : 1);
+      // motion cue: chevrons ahead of the cart, only while it moves along its lane (not during the
+      // short sideways shift next to the chair, where they would point at the seated person)
+      const travelling = s.moving && Math.abs(s.dirX) > 0.5;
+      const ext = Math.abs(s.dirX) * geo.L / 2 + Math.abs(s.dirY) * geo.W / 2;
+      c.chev.forEach((m, k) => {
+        m.visible = travelling;
+        if (!travelling) return;
+        const off = ext + 0.12 + k * 0.13;
+        m.position.set(x + s.dirX * off, y + s.dirY * off, 0.006);
+        m.rotation.set(0, 0, Math.atan2(s.dirY, s.dirX));
+      });
+      c.chevMat.opacity = travelling ? 0.55 + 0.3 * Math.sin(2 * Math.PI * 1.6 * t) : 0;
+      // trigger: a gentle glow on the open cushion of the predicted side (nothing moves)
+      const inner = y - sg * geo.W / 2;
+      const fx = x, fy = inner + sg * geo.sy / 2;
+      const glowOn = tr.reached && tr.side === side && u >= 0.999;
+      c.glow.visible = glowOn;
+      if (glowOn) {
+        const ramp = clamp01((t - tr.triggerS) / 0.4);
+        c.glow.position.set(fx, fy, 0.003);
+        c.glow.scale.set(geo.sx * 1.6, geo.sy * 1.45, 1);
+        c.glowMat.opacity = ramp * (0.4 + 0.12 * Math.sin(2 * Math.PI * 0.8 * t));
+      }
+      // anchors follow the cart and the cushion (folded stack on the cart .. open footprint)
+      (side === 'left' ? A.cartL : A.cartR).position.set(x, y, geo.H + 0.02);
+      const cy = inner + sg * lerp(geo.pw / 2, geo.sy / 2, u);
+      const cz = lerp(geo.H + 3 * geo.h, geo.H + geo.h, u) + 0.02;
+      (side === 'left' ? A.cushionL : A.cushionR).position.set(x, cy, cz);
+      if (side === (tr.side || 'right')) { A.cushion.position.set(x, cy, cz); cushionAnchorSet = true; }
+    }
+    if (!cushionAnchorSet) A.cushion.position.copy(A.cushionR.position);
   }
 
   function insetRect() {
@@ -1411,6 +1918,8 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true } = 
     load(json) {
       S.data = json; S.P = prep(json); S.dispKey = ''; hudState.key = '';
       placeLauncher(S.P.geo);
+      buildStaging(stagingGeo(json, design3));
+      applyDesign();
       const lz = json.robot && json.robot.launcher;
       LG.cushionSide = lz && (lz.side === 'left' || lz.side === 'right') ? lz.side : 'right';
       // metre ticks along the walking line (scale only; no data values)
@@ -1439,7 +1948,7 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true } = 
     setXray(on) { S.xray = typeof on === 'number' ? clamp01(on) : (on ? 1 : 0); S.xrayFromView = false; return api; },
     resize(width, height) { W = Math.max(1, Math.round(width)); H = Math.max(1, Math.round(height)); renderer.setSize(W, H, false); return api; },
     render() { render(); return api; },
-    getState() { return S.data ? stateAt(S.data, S.t) : null; },
+    getState() { return S.data ? stateAt(S.data, S.t, { design: S.design }) : null; },
     dispose() {
       scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); }); });
       inset.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); }); });
@@ -1452,6 +1961,9 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true } = 
     setExplode(x) { S.explodeOverride = x === null || x === undefined ? null : clamp01(x); return api; },
     setInset(rect) { inset.rect = rect; return api; },   // {x,y,w,h} css px, false = never, null = automatic in 'safety'
     setHud(on) { hudState.enabled = !!on; return api; },
+    // 'rev3' (default, staged cushion carts) or 'rev21' (earlier spring-sled launcher, comparison only)
+    setDesign(name) { S.design = designNow = designName(name); applyDesign(); return api; },
+    getDesign() { return S.design; },
     getAnchors() {
       const out = {};
       const all = { ...A, ...robot.anchors };

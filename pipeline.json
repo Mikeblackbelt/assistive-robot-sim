@@ -1,6 +1,6 @@
 {
   "title": "Assistive robot: from raw signals to a quiet offer of help",
-  "version": "1 (proposal revision 2.1: cushion launcher)",
+  "version": "1 (proposal revision 3: staged cushion carts; the revision 2.1 launcher is kept as the earlier design)",
   "stages": [
     {
       "id": "question",
@@ -239,7 +239,8 @@
         "real/importance.json",
         "real/v2/results_v2.json",
         "real/v2/cv_v2.json",
-        "real/v2/thresholds_v2.json"
+        "real/v2/thresholds_v2.json",
+        "real/v5/results_v5.json"
       ],
       "code": [
         "scripts/train.py:sisfall",
@@ -261,15 +262,16 @@
     {
       "id": "robot",
       "n": 10,
-      "title": "Robot behaviour and cushion launcher",
+      "title": "Robot behaviour and staged cushions",
       "inputs": [
         "risk score (1 s)",
-        "fast trigger (IMU 200 Hz + camera 30 fps)",
-        "landing-zone check",
+        "seated check and cart lanes (camera 30 fps)",
+        "pre-impact trigger (IMU 200 Hz + camera 30 fps)",
         "assist mode"
       ],
       "outputs": [
-        "3D scene"
+        "3D scene",
+        "cushion staging timeline"
       ],
       "data": [
         "sim_ordinary.json",
@@ -279,6 +281,8 @@
       "code": [
         "src/arsim/risk.py:illustrative_risk",
         "src/arsim/risk.py:levels",
+        "src/arsim/staging.py:stage_carts",
+        "scripts/export_sim.py:run_staging",
         "src/arsim/risk.py:launcher",
         "scripts/export_sim.py:zone_check",
         "scripts/export_sim.py:cushion_sweep",
@@ -294,12 +298,12 @@
     {
       "id": "timeline",
       "n": 11,
-      "title": "Early-warning and launch timeline",
+      "title": "Early-warning and trigger timeline",
       "inputs": [
         "sensor trace",
         "onset mark",
         "cue",
-        "fast trigger",
+        "pre-impact trigger",
         "impact mark"
       ],
       "outputs": [],

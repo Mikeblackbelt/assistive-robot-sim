@@ -5,7 +5,7 @@ import { sim, real, panel, stat, PENDING } from './common.js';
 export const what = `
 <p>One clock for everything: the sensor trace, the moment balance is visibly lost (the <strong>onset mark</strong>) and the moment the robot speaks (the <strong>cue</strong>). Following the proposal, a cue <strong>before</strong> the onset mark counts as early warning; a cue <strong>at or after</strong> it counts only as detection.</p>
 <p>In the simulator the onset mark is defined by construction (first time the sideways lean passes a set angle). In recorded data no such human mark exists, so two proxies are shown and labelled as proxies.</p>
-<p>Revision 2.1 adds a second deadline: the <strong>impact</strong>. In the simulated sideways fall the plot also marks the launcher's fast trigger and the impact mark; the gap between them is the most time the latch and the cushion deployment may take.</p>`;
+<p>The sideways fall adds the <strong>impact</strong>. The plot marks the pre-impact trigger, which gives the spoken cue and logs the predicted side, and the impact mark. In revision 3 the cushions were staged beside the chair before the rise, so nothing has to move inside this gap; it only has to be long enough for the cue.</p>`;
 
 export const why = `
 <p>“Prediction” only means something if the warning comes first. Showing cue and onset on one clock makes the claim checkable, and keeping the recorded proxies separate stops a detection result from being presented as early warning.</p>`;
@@ -19,15 +19,15 @@ function scenarioPlot(host, d, sc) {
   p.strip({ x: r.t, w: 1, align: 'end', values: r.level, color: (v) => [null, 'rgba(246,212,142,0.55)', C.amber, C.coral][v], height: 6, top: true });
   if (d.truth.onset_mark != null) p.vline({ x: d.truth.onset_mark, color: C.violet, dash: [4, 3], label: `onset mark ${fmt(d.truth.onset_mark, 2)} s` });
   if (r.cue_s != null) p.vline({ x: r.cue_s, color: C.coral, width: 2, label: `cue ${fmt(r.cue_s, 1)} s`, labelOffset: 16 });
-  const L = d.robot && d.robot.launcher;
-  if (L && isNum(L.trigger_s)) p.vline({ x: L.trigger_s, color: C.amber, width: 2, label: `fast trigger ${fmt(L.trigger_s, 2)} s`, labelOffset: 32 });
+  const L = d.robot && (d.robot.trigger || d.robot.launcher);
+  if (L && isNum(L.trigger_s)) p.vline({ x: L.trigger_s, color: C.amber, width: 2, label: `pre-impact trigger ${fmt(L.trigger_s, 2)} s`, labelOffset: 32 });
   if (isNum(d.truth.impact_mark)) p.vline({ x: d.truth.impact_mark, color: C.text, dash: [4, 3], label: `impact mark ${fmt(d.truth.impact_mark, 2)} s`, labelOffset: 48 });
   if (r.naive_cue_s != null && d.scenario !== 'fall') p.vline({ x: r.naive_cue_s, color: C.amberPale, dash: [2, 3], label: `naive lean rule would prompt (${r.naive_cue_s} s)` });
   p.draw();
   let chip;
   if (r.timing) chip = el('span.timing-chip.' + r.timing, { text: `${r.timing.toUpperCase()}: cue ${fmt(Math.abs(r.lead_s), 2)} s ${r.timing === 'before' ? 'before' : r.timing === 'after' ? 'after' : 'at'} the onset mark` });
   else chip = el('span.timing-chip.none', { text: r.cue_s == null && d.truth.onset_mark == null ? 'no onset, no cue: quiet pass (correct)' : 'no classification' });
-  const budget = L && isNum(L.budget_s) ? el('span.timing-chip.none', { text: `trigger → impact: ${fmt(L.budget_s, 2)} s for latch + deployment (by construction)` }) : null;
+  const budget = L && isNum(L.trigger_s) && isNum(d.truth.impact_mark) ? el('span.timing-chip.none', { text: `trigger → impact: ${fmt(d.truth.impact_mark - L.trigger_s, 2)} s for the spoken cue (cushions already staged)` }) : null;
   return el('div', { style: { display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap', marginTop: '8px' } }, chip, budget,
     el('span.note', { text: d.truth.onset_rule ? `onset rule: ${d.truth.onset_rule}` : '' }));
 }

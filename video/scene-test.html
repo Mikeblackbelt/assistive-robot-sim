@@ -3,14 +3,19 @@
 <style>html,body{margin:0;background:#0b1220;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style></head>
 <body><canvas id="c"></canvas>
 <script type="module">
-// Dev page for scene3d.js: ?s=ordinary|unsteady&t=seconds&view=wide|closeup|xray|explode|safety&xray=0|1
+// Dev page for scene3d.js:
+//   ?s=ordinary|unsteady|fall  &t=seconds (may be negative, down to robot.staging.t[0], to watch the
+//   carts being staged before the clip)  &view=wide|closeup|xray|explode|safety|launcher|staging
+//   &xray=0|1  &design=rev3|rev21 (default rev3, staged cushion carts; rev21 = the earlier
+//   spring-sled launcher, comparison only)
 // In a normal browser it plays the scenario; under render.mjs renderFrame(i) shows t + i/30.
 import { createRobotScene } from '../viewer/js/scene3d.js';
 const q = new URLSearchParams(location.search);
 const s = q.get('s') || 'ordinary', t0 = Number(q.get('t') || 7), view = q.get('view') || 'wide';
+const design = q.get('design') || 'rev3';
 const data = await (await fetch(`../viewer/data/sim_${s}.json`)).json();
 const canvas = document.getElementById('c');
-const api = await createRobotScene(canvas, { pixelRatio: 1 });
+const api = await createRobotScene(canvas, { pixelRatio: 1, design });
 api.resize(innerWidth, innerHeight);
 api.load(data).setView(view).setXray(q.get('xray') === '1' || view === 'xray' || view === 'explode');
 window.api = api;
@@ -19,5 +24,11 @@ window.glRenderer = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : '';
 window.videoInfo = { fps: 30, frames: 30 * 24 };
 window.renderFrame = async (i) => { api.setTime(t0 + i / 30).render(); };
 window.videoReady = true;
-if (!navigator.webdriver) { const start = performance.now(); const loop = () => { api.setTime((t0 + (performance.now() - start) / 1000) % data.duration_s).render(); requestAnimationFrame(loop); }; loop(); }
+// playback loops over [tMin, duration_s): tMin = the earlier of t and 0
+const tMin = Math.min(0, t0), span = Math.max(1e-3, data.duration_s - tMin);
+if (!navigator.webdriver) {
+  const start = performance.now();
+  const loop = () => { api.setTime(tMin + ((t0 - tMin + (performance.now() - start) / 1000) % span)).render(); requestAnimationFrame(loop); };
+  loop();
+}
 </script></body></html>

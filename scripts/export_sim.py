@@ -124,7 +124,8 @@ def scenario(name):
                      "budget_s = impact mark - fast-trigger time: the most time latch + deployment may take in this simulated fall.")
     stg = run_staging(sim)
     stg.update(seated_since_s=SEATED_SINCE_S, seated_since_note="SIMULATED assumption: seated this long before the clip starts",
-               design="config/design_r3.json (DESIGN targets: speed, sizes, unfold time)")
+               design={k: DESIGN3[k] for k in ("robot", "cart", "cushion", "chair_box") if k in DESIGN3},
+               design_source="config/design_r3.json (DESIGN targets: speed, sizes, unfold time)")
     trg = run_launcher(sim, rk, lvl, assist, zone_clear=True)  # trigger timing and side only
     cue = R.first_cue(rk["t"], lvl)
     timing, lead = R.classify_timing(cue, sim["truth"]["onset_mark"])

@@ -52,16 +52,19 @@ function findBrowser() {
 }
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json',
-  '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.md': 'text/plain' };
+  '.css': 'text/css', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.png': 'image/png', '.svg': 'image/svg+xml', '.md': 'text/plain' };
 
-// tiny static server: only the project's viewer/ and video/ folders
+// tiny static server: only the project's viewer/ and video/ folders, plus two files from docs/
+// (the formula manifest and the design timing that the math panels read)
+const DOCS_ALLOWED = ['/docs/video_math.json', '/docs/design/r3_timing.json'];
 function serve() {
   return new Promise((resolve) => {
     const srv = http.createServer((req, res) => {
       const u = decodeURIComponent(new URL(req.url, 'http://x').pathname);
       const top = u.split('/')[1];
       const file = path.resolve(ROOT, '.' + u);
-      if (!['viewer', 'video'].includes(top) || !file.startsWith(path.join(ROOT, top)) || file.includes(path.join('video', 'out'))) {
+      const docOk = DOCS_ALLOWED.includes(u);
+      if (!(docOk || ['viewer', 'video'].includes(top)) || !file.startsWith(path.join(ROOT, top)) || file.includes(path.join('video', 'out'))) {
         res.writeHead(404); res.end(); return;
       }
       fs.readFile(file, (err, buf) => {
