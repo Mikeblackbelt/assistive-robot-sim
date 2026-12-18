@@ -84,6 +84,13 @@
    "observed": "Features_1&0.5_Vision.csv and every CameraResizedOF.csv are documented as a 20x20 optical-flow grid per camera (800 values), but all 400 cells of each camera hold the same number in every window and frame.",
    "cause": "The published grid is one value per camera, repeated; the paper does not say how it was computed.",
    "change": "The camera row uses one optical-flow value per camera per frame and says so wherever it is shown. Features from the raw video (about 170 GB for one camera) were not fetched. The fetch script checks every frame and counts any that differ."
+  },
+  {
+   "id": "v4-context-lag",
+   "where": "scripts/train_v4.py, before any v4 job ran",
+   "observed": "Reusing train_v2.context for the v4 'context' features would have given an all-zero change on every window.",
+   "cause": "train_v2.context pairs each window with its neighbour only when the two are exactly one step apart; v2's Alert windows were 1 s apart, but the v3/v4 windows are 0.1 s apart, so no window ever found a partner one second back.",
+   "change": "train_v4.lag_index looks back by time (the window ending 1.0 s earlier in the same trial, a missing value when there is none); tests/test_core.py test_v4_helpers checks that the change is the one-second difference, not zero."
   }
  ]
 }

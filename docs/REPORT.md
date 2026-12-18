@@ -44,6 +44,10 @@ named next to it. The viewer reads those files directly; nothing in it is typed 
 | 109842 | UP-Fall, small run (held-out participants never scored) | COMPLETED | 00:01:49 |
 | 109843 | UP-Fall, full, leave-one-participant-out | COMPLETED | 00:17:11 |
 | 109844 | v3 part G, UP-Fall direction | COMPLETED | 00:00:52 |
+| 109870 | v4 SisFall, small run (no test or UMAFall scoring) | COMPLETED | 00:00:21 |
+| 109871 | v4 UP-Fall, small run (held-out participants never scored) | COMPLETED | 00:09:03 |
+| 109872 | v4 SisFall, full (D4, E4, F4) | COMPLETED | 00:12:11 |
+| 109873 | v4 UP-Fall, full (U1, U2) | COMPLETED | 01:29:47 |
 
 Source: `sacct --parsable2` output (`runs/sacct_jobs.txt` on the cluster), converted to `viewer/data/real/jobs.json` by `scripts/jobs_from_sacct.py`. The SisFall, direction and UMAFall results of 109755 are identical to 109484 (fixed seed). Commits are recorded in each
 `manifest.json`.
@@ -217,7 +221,26 @@ missing in the dataset paper. Raw files were deleted after compaction; SHA-256 o
 fetch manifest. The published camera "20x20 optical-flow grid" held one value per camera in every frame fetched
 (0 exceptions), so the camera row uses one motion value per camera (errors log: upfall-camera-grid).
 Results: `viewer/data/real/upfall/`; direction (job 109844): `viewer/data/real/v3/results_v3_upfall.json`.
-Disclosures: the pre-registered 400-round cap was reached in every outer fold of the waist-only and camera-only rows (the waist + camera row stopped earlier), so those two rows may be slightly under-fitted; the cap was not raised after seeing results. On UP-Fall most cues still come after the impact marker (see the report's UP-Fall table).
+Disclosures: the pre-registered 400-round cap was reached in 14 of 17 outer folds of the waist-only row and in all 17 of the camera-only row (the waist + camera row stopped earlier), so those two rows may be slightly under-fitted; the cap was not raised after seeing results. On UP-Fall most cues still come after the impact marker (see the report's UP-Fall table).
+
+## 10. v4: context features; fuller UP-Fall models and a UP-Fall pre-impact trigger (jobs 109870–109873)
+
+Pre-registered in `config/train_v4.json` before any fit (commit dcb07c0); smoke runs 109870 and 109871 scored no
+held-out participant. Results: `viewer/data/real/v4/` (`results_v4.json`, `results_v4_upfall.json`); numbers are
+quoted in the LaTeX documents through `numbers.tex`.
+- **SisFall (D4, E4, F4):** each window also gets the change of every feature since the window ending one second
+  earlier ("context"). Grouped CV on the non-test participants chose context for both the direction and the
+  pre-impact model; the v3 feature set stayed in both grids, and its v4 refit reproduces the v3 test numbers
+  exactly (same seed and data). The pre-impact gain also shows out of fold on the non-test participants.
+  Direction improved slightly from half a second out, not at one second.
+- **UP-Fall (U1, U2):** the waist rows gained the signed and pre-impact features and a 2000-round cap; both were
+  changed together, so their separate shares are unknown. U2 adds a pre-impact trigger trained as on SisFall.
+  UP-Fall participants had been scored before (issue #3); v4 was pre-registered to be reported whatever its result.
+- **Caught before running:** the v2 context helper would have produced all-zero context at a 0.1 s hop
+  (errors log: v4-context-lag).
+- **Test-set history:** the 9 SisFall test participants have now been scored by the baseline, v2, v3 and v4 runs.
+- **Design check:** `scripts/design_r3.py` now uses the v4 head starts; the revision 2.1 launch would still be in time
+  for only a minority of falls, so the revision 3 decision stands.
 
 ## 9. Design revision 3: staged cushions
 

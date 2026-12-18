@@ -13,12 +13,18 @@
 \item \textbf{Fall detection is accurate but late.} The waist-only Alert model (v2) detects \VtwoSens{}
   \VtwoSensCI{} of SisFall test falls at \VtwoFA{} \VtwoFACI{} false prompts per hour, with its warning a
   median \VtwoCue{}\,s after the impact marker.
-\item \textbf{Pre-impact detection improved with signed features.} The v3 pre-impact model triggers before
-  the impact marker in \PreThreeFrac{} \PreThreeFracCI{} of \PreNFalls{} test falls (v2: \PreFrac{}), median
-  head start \PreThreeLeadMed{}\,s (v2: \PreLeadMed{}\,s).
+\item \textbf{Pre-impact detection improved twice.} The v4 pre-impact model (signed + context features)
+  triggers before the impact marker in \PreFourFrac{} \PreFourFracCI{} of \PreNFalls{} test falls (v3:
+  \PreThreeFrac{}; v2: \PreFrac{}), median head start \PreFourLeadMed{}\,s (v3: \PreThreeLeadMed{}\,s;
+  v2: \PreLeadMed{}\,s), with \PreFourFT{} false triggers in \PreHours\,h.
 \item \textbf{Direction now works.} Forward / backward / lateral accuracy at the moment the trigger fires is
-  \DirTrig{} \DirTrigCI{} (majority baseline \DirTrigMaj{}); previously \DirOneAcc{} one second before
-  impact against \DirOneMaj{}.
+  \DirTrig{} \DirTrigCI{} with v3 (majority baseline \DirTrigMaj{}) and \DirFourTrig{} \DirFourTrigCI{} at the
+  earlier v4 trigger (baseline \DirFourTrigMaj{}); one second before impact it stays near
+  \DirFourOne{} (baseline \DirFourOneMaj{}).
+\item \textbf{UP-Fall rows were under-fitted.} With the signed and pre-impact features and a higher cap on
+  boosting rounds, waist-only detection rose from \UpWSens{} to \UpFourWSens{} \UpFourWSensCI{}
+  (\UpFourWFA{} false prompts per hour) and waist + camera from \UpWCSens{} to \UpFourWCSens{}
+  \UpFourWCSensCI{} (\UpFourWCFA{} per hour).
 \item \textbf{A reactive launch is too slow.} With the recorded head starts, the revision~2.1 launch
   (\RevTwoTotal{}\,s, \PLACEHOLDER) would be in place for \RevTwoInTime{} of \RevTwoInTimeN{} falls.
   Revision~3 stages the cushions before the person stands.
@@ -43,8 +49,8 @@ for a false-prompt target of \FATarget{} per hour (\PLACEHOLDER), then locked; e
 pre-registered in \texttt{config/} before it is fitted; the impact marker is the largest deviation of
 $|a|$ from 1\,g (an automatic proxy, not a human mark); 95\% intervals are Wilson for proportions, exact
 Poisson for rates and participant-cluster bootstrap for direction accuracy. The SisFall test participants
-have now been scored by several runs (baseline, v2, v3); every choice was made without them, and the
-history is listed in \texttt{config/train\_v3.json}.
+have now been scored by several runs (baseline, v2, v3, v4); every choice was made without them, and the
+history is listed in \texttt{config/train\_v4.json}.
 
 \section{Fall detection (Alert model)}
 \begin{center}
@@ -67,12 +73,17 @@ false-prompt rate rose to \UmaGbmFA{} per hour (threshold rule: \UmaThrFA{}).
 Trigger (SisFall test) & Before impact & Median head start & False triggers & Lead $\geq$ 0.2\,s \\ \midrule
 Tilt-rate rule (v2) & \TiltPre & --- & \TiltFA{} / h & --- \\
 Pre-impact model v2 & \two{\PreFrac}{\PreFracCI} & \two{\PreLeadMed\,s}{(n \PreLeadN)} & \two{\PreFT{} in \PreHours\,h}{\PreFTCI{} / h} & \PreLeadAtLeastTwo \\
-\two{Pre-impact model v3}{(\PreThreeFeatures)} & \two{\PreThreeFrac}{\PreThreeFracCI} & \two{\PreThreeLeadMed\,s}{(n \PreThreeLeadN)} & \two{\PreThreeFT{} in \PreHours\,h}{\PreThreeFTCI{} / h} & \PreThreeAtLeastTwo \\ \bottomrule
+\two{Pre-impact model v3}{(\PreThreeFeatures)} & \two{\PreThreeFrac}{\PreThreeFracCI} & \two{\PreThreeLeadMed\,s}{(n \PreThreeLeadN)} & \two{\PreThreeFT{} in \PreHours\,h}{\PreThreeFTCI{} / h} & \PreThreeAtLeastTwo \\
+\two{Pre-impact model v4}{(\PreFourFeatures)} & \two{\PreFourFrac}{\PreFourFracCI} & \two{\PreFourLeadMed\,s}{(n \PreFourLeadN)} & \two{\PreFourFT{} in \PreHours\,h}{\PreFourFTCI{} / h} & \PreFourAtLeastTwo \\ \bottomrule
 \end{tabular}
 \end{center}
 Out of fold on the non-test participants (where the threshold is set), v2 caught \PreOOF{} before impact at
 \PreOOFFA{} false triggers per hour. Near-falls triggered (v2): \PreNear{}. Lateral falls caught before
-impact (v2): \PreLat{}.
+impact (v2): \PreLat{}. v4 adds, to every window, the change of each feature since the window ending one
+second earlier (``context''); grouped cross-validation chose it over the v3 features. Out of fold on the
+non-test participants v4 caught \PreFourOOF{} before impact (v3: \PreThreeOOF{}) at \PreFourOOFFA{} false
+triggers per hour (v3: \PreThreeOOFFA{}), so the test gain is not a test-set accident. v4 triggered on
+\PreFourNear{} of near-falls (v2: \PreNear{}) and caught \PreFourLat{} of lateral falls before impact.
 
 \section{Fall direction}
 The baseline direction model used orientation-free window features ($|a|$, $|\omega|$, size of the tilt
@@ -85,17 +96,21 @@ peak rotation, recent mean acceleration). One model serves all offsets; the feat
 \begin{tabular}{@{}lcccc@{}}
 \toprule
 \two{SisFall test}{(n \DirThreeN{} falls)} & 1\,s before & 0.5\,s before & 0.2\,s before & at marker \\ \midrule
-v3, chosen features & \two{\DirThreeOne}{\DirThreeOneCI} & \two{\DirThreeHalf}{\DirThreeHalfCI} & \two{\DirThreeFifth}{\DirThreeFifthCI} & \two{\DirThreeZero}{\DirThreeZeroCI} \\
+v3 features (base+signed) & \two{\DirThreeOne}{\DirThreeOneCI} & \two{\DirThreeHalf}{\DirThreeHalfCI} & \two{\DirThreeFifth}{\DirThreeFifthCI} & \two{\DirThreeZero}{\DirThreeZeroCI} \\
+v4, + context (\DirFourFeatures) & \two{\DirFourOne}{\DirFourOneCI} & \two{\DirFourHalf}{\DirFourHalfCI} & \two{\DirFourFifth}{\DirFourFifthCI} & \two{\DirFourZero}{\DirFourZeroCI} \\
 v3, orientation-free features only & \DirBaseOne & \DirBaseHalf & \DirBaseFifth & \DirBaseZero \\
 Always the most common direction & \DirThreeOneMaj & \DirThreeHalfMaj & \DirThreeFifthMaj & \DirThreeZeroMaj \\
-\two{Lateral precision}{/ recall (chosen)} & \DirThreeOneLatP{} / \DirThreeOneLatR & \DirThreeHalfLatP{} / \DirThreeHalfLatR & \DirThreeFifthLatP{} / \DirThreeFifthLatR & \DirThreeZeroLatP{} / \DirThreeZeroLatR \\ \bottomrule
+\two{Lateral precision}{/ recall (v3)} & \DirThreeOneLatP{} / \DirThreeOneLatR & \DirThreeHalfLatP{} / \DirThreeHalfLatR & \DirThreeFifthLatP{} / \DirThreeFifthLatR & \DirThreeZeroLatP{} / \DirThreeZeroLatR \\ \bottomrule
 \end{tabular}
 \end{center}
 At the moment the v3 pre-impact trigger fired (\DirTrigN{} test falls caught before the marker), accuracy was
 \DirTrig{} \DirTrigCI{} against \DirTrigMaj{} for the majority baseline; lateral precision \DirTrigLatP{},
 recall \DirTrigLatR{}. Within UMAFall (leave-one-participant-out, its own axes, fixed model): \UmaThreeOne{}
 \UmaThreeOneCI{} one second before impact (baseline \UmaThreeOneMaj) and \UmaThreeZero{} \UmaThreeZeroCI{} at
-the marker. Within UP-Fall, 0.2\,s before impact: waist \UpDirW{}, waist + camera \UpDirWC{} (baseline
+the marker. v4 (context features, chosen by grouped cross-validation) helps slightly from half a second out but not
+at one second; at the earlier v4 trigger (\DirFourTrigN{} falls) it was right in \DirFourTrig{} \DirFourTrigCI{}
+(baseline \DirFourTrigMaj{}; lateral precision \DirFourTrigLatP{}, recall \DirFourTrigLatR{}), and within
+UMAFall \UmaFourOne{} one second before impact. Within UP-Fall, 0.2\,s before impact: waist \UpDirW{}, waist + camera \UpDirWC{} (baseline
 \UpDirWMaj). Left versus right is not labelled in any public dataset used; it needs the team's recordings.
 
 \section{Camera: UP-Fall}
@@ -107,7 +122,23 @@ we fetched, so the camera input here is one motion value per camera per frame (t
 \two{Row (\UpNFalls{} falls,}{\UpHours\,h everyday)} & Falls detected & False prompts / h & AUROC & Cued before impact \\ \midrule
 Waist only & \two{\UpWSens}{\UpWSensCI} & \two{\UpWFA}{\UpWFACI} & \UpWAUROC & \UpWBefore \\
 Camera only & \two{\UpCSens}{\UpCSensCI} & \two{\UpCFA}{\UpCFACI} & \UpCAUROC & \UpCBefore \\
-Waist + camera & \two{\UpWCSens}{\UpWCSensCI} & \two{\UpWCFA}{\UpWCFACI} & \UpWCAUROC & \UpWCBefore \\ \bottomrule
+Waist + camera & \two{\UpWCSens}{\UpWCSensCI} & \two{\UpWCFA}{\UpWCFACI} & \UpWCAUROC & \UpWCBefore \\ \midrule
+Waist only, v4 & \two{\UpFourWSens}{\UpFourWSensCI} & \two{\UpFourWFA}{\UpFourWFACI} & \UpFourWAUROC & \UpFourWBefore \\
+Waist + camera, v4 & \two{\UpFourWCSens}{\UpFourWCSensCI} & \two{\UpFourWCFA}{\UpFourWCFACI} & \UpFourWCAUROC & \UpFourWCBefore \\ \bottomrule
+\end{tabular}
+\end{center}
+The first rows used orientation-free waist features and reached their 400-round cap in most outer folds. The v4
+rows add the signed and pre-impact waist features and allow up to 2000 rounds (the outer folds settled between
+\UpFourWRoundsLo{} and \UpFourWRoundsHi{} rounds for the waist); both changes were made together, so their
+separate shares are not known. The Alert is built from windows that are mostly ``falling'', so it is
+structurally late. v4 therefore also trains a pre-impact trigger, as on SisFall (1\,s windows every 0.1\,s,
+\PLACEHOLDER{} target of \FATarget{} false trigger per hour, leave-one-participant-out):
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+UP-Fall pre-impact (\UpPreHours\,h everyday) & Before impact & Median head start & False triggers / h \\ \midrule
+Waist & \two{\UpPreWFrac}{\UpPreWFracCI} & \UpPreWLeadMed\,s & \two{\UpPreWFA}{\UpPreWFACI} \\
+Waist + camera & \two{\UpPreWCFrac}{\UpPreWCFracCI} & \UpPreWCLeadMed\,s & \two{\UpPreWCFA}{\UpPreWCFACI} \\ \bottomrule
 \end{tabular}
 \end{center}
 Onset to impact (model-free; onset = UP-Fall's annotated start of falling, impact = peak belt acceleration):
@@ -150,7 +181,7 @@ show revision~2.1.
 \section{Limitations}
 Staged falls by young adults onto mats are not real falls of older adults. The impact marker is automatic.
 UP-Fall's camera signal is one value per camera. Left versus right is unlabelled. The SisFall test participants
-have been scored more than once (choices were never made on them). None of the robot hardware exists yet.
+have been scored more than once (choices were never made on them). On UP-Fall, v4 changed features and the round cap together. None of the robot hardware exists yet.
 
 \begin{thebibliography}{9}
 \bibitem{upfall} Mart\'inez-Villase\~nor, L., et al. (2019). UP-Fall Detection Dataset: A Multimodal Approach. \emph{Sensors}, 19(9), 1988.

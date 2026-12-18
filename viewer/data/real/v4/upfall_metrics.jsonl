@@ -1,0 +1,280 @@
+{"t": 0.001, "event": "run_start"}
+{"t": 127.175, "event": "alert_windows", "n": 63816, "waist_features": 42}
+{"t": 195.89, "event": "alert_outer", "row": "waist_v4", "participant": 1, "rounds": 499, "falls": 15, "detected": 15, "false_prompts": 0}
+{"t": 264.96, "event": "alert_outer", "row": "waist_v4", "participant": 2, "rounds": 495, "falls": 15, "detected": 14, "false_prompts": 0}
+{"t": 331.38, "event": "alert_outer", "row": "waist_v4", "participant": 3, "rounds": 388, "falls": 15, "detected": 15, "false_prompts": 0}
+{"t": 399.371, "event": "alert_outer", "row": "waist_v4", "participant": 4, "rounds": 464, "falls": 15, "detected": 13, "false_prompts": 1}
+{"t": 466.421, "event": "alert_outer", "row": "waist_v4", "participant": 5, "rounds": 397, "falls": 15, "detected": 13, "false_prompts": 1}
+{"t": 533.253, "event": "alert_outer", "row": "waist_v4", "participant": 6, "rounds": 410, "falls": 15, "detected": 15, "false_prompts": 0}
+{"t": 600.343, "event": "alert_outer", "row": "waist_v4", "participant": 7, "rounds": 424, "falls": 15, "detected": 13, "false_prompts": 0}
+{"t": 666.66, "event": "alert_outer", "row": "waist_v4", "participant": 8, "rounds": 403, "falls": 15, "detected": 14, "false_prompts": 0}
+{"t": 733.051, "event": "alert_outer", "row": "waist_v4", "participant": 9, "rounds": 418, "falls": 15, "detected": 15, "false_prompts": 0}
+{"t": 797.561, "event": "alert_outer", "row": "waist_v4", "participant": 10, "rounds": 321, "falls": 15, "detected": 9, "false_prompts": 0}
+{"t": 862.055, "event": "alert_outer", "row": "waist_v4", "participant": 11, "rounds": 321, "falls": 15, "detected": 14, "false_prompts": 0}
+{"t": 932.852, "event": "alert_outer", "row": "waist_v4", "participant": 12, "rounds": 585, "falls": 15, "detected": 9, "false_prompts": 0}
+{"t": 998.721, "event": "alert_outer", "row": "waist_v4", "participant": 13, "rounds": 381, "falls": 15, "detected": 11, "false_prompts": 0}
+{"t": 1064.865, "event": "alert_outer", "row": "waist_v4", "participant": 14, "rounds": 393, "falls": 15, "detected": 12, "false_prompts": 0}
+{"t": 1129.259, "event": "alert_outer", "row": "waist_v4", "participant": 15, "rounds": 323, "falls": 15, "detected": 8, "false_prompts": 0}
+{"t": 1201.152, "event": "alert_outer", "row": "waist_v4", "participant": 16, "rounds": 668, "falls": 15, "detected": 9, "false_prompts": 0}
+{"t": 1268.0, "event": "alert_outer", "row": "waist_v4", "participant": 17, "rounds": 441, "falls": 15, "detected": 15, "false_prompts": 0}
+{"t": 1268.012, "event": "alert_row_done", "row": "waist_v4", "sensitivity": 0.8392156862745098, "fa_per_h": 0.5111291191085006, "auroc": 0.9909767711750392}
+{"t": 1338.513, "event": "alert_outer", "row": "waist_camera_v4", "participant": 1, "rounds": 391, "falls": 15, "detected": 15, "false_prompts": 0}
+{"t": 1410.552, "event": "alert_outer", "row": "waist_camera_v4", "participant": 2, "rounds": 452, "falls": 15, "detected": 14, "false_prompts": 0}
+{"t": 1481.001, "event": "alert_outer", "row": "waist_camera_v4", "participant": 3, "rounds": 368, "falls": 15, "detected": 15, "false_prompts": 0}
+{"t": 1554.423, "event": "alert_outer", "row": "waist_camera_v4", "participant": 4, "rounds": 499, "falls": 15, "detected": 14, "false_prompts": 0}
+{"t": 1629.673, "event": "alert_outer", "row": "waist_camera_v4", "participant": 5, "rounds": 556, "falls": 15, "detected": 15, "false_prompts": 2}
+{"t": 1700.901, "event": "alert_outer", "row": "waist_camera_v4", "participant": 6, "rounds": 393, "falls": 15, "detected": 14, "false_prompts": 0}
+{"t": 1772.515, "event": "alert_outer", "row": "waist_camera_v4", "participant": 7, "rounds": 411, "falls": 15, "detected": 14, "false_prompts": 0}
+{"t": 1842.371, "event": "alert_outer", "row": "waist_camera_v4", "participant": 8, "rounds": 335, "falls": 15, "detected": 15, "false_prompts": 0}
+{"t": 1912.046, "event": "alert_outer", "row": "waist_camera_v4", "participant": 9, "rounds": 329, "falls": 15, "detected": 15, "false_prompts": 0}
+{"t": 1983.1, "event": "alert_outer", "row": "waist_camera_v4", "participant": 10, "rounds": 392, "falls": 15, "detected": 12, "false_prompts": 0}
+{"t": 2054.462, "event": "alert_outer", "row": "waist_camera_v4", "participant": 11, "rounds": 417, "falls": 15, "detected": 15, "false_prompts": 0}
+{"t": 2128.351, "event": "alert_outer", "row": "waist_camera_v4", "participant": 12, "rounds": 508, "falls": 15, "detected": 10, "false_prompts": 0}
+{"t": 2199.685, "event": "alert_outer", "row": "waist_camera_v4", "participant": 13, "rounds": 405, "falls": 15, "detected": 15, "false_prompts": 0}
+{"t": 2270.414, "event": "alert_outer", "row": "waist_camera_v4", "participant": 14, "rounds": 380, "falls": 15, "detected": 13, "false_prompts": 1}
+{"t": 2340.905, "event": "alert_outer", "row": "waist_camera_v4", "participant": 15, "rounds": 363, "falls": 15, "detected": 11, "false_prompts": 0}
+{"t": 2411.492, "event": "alert_outer", "row": "waist_camera_v4", "participant": 16, "rounds": 380, "falls": 15, "detected": 12, "false_prompts": 0}
+{"t": 2483.962, "event": "alert_outer", "row": "waist_camera_v4", "participant": 17, "rounds": 458, "falls": 15, "detected": 10, "false_prompts": 0}
+{"t": 2483.975, "event": "alert_row_done", "row": "waist_camera_v4", "sensitivity": 0.8980392156862745, "fa_per_h": 0.766693678662751, "auroc": 0.9941000909158549}
+{"t": 2791.618, "event": "preimpact_windows", "n": 159070, "positive": 1078, "everyday": 136423, "falls": 255, "dropped_fall_trials_without_events": 0}
+{"t": 2807.898, "event": "cv_fold", "model": "upfall_pre_waist_1", "fold": 0, "n_train": 97657, "n_val": 31650}
+{"t": 2824.289, "event": "cv_fold", "model": "upfall_pre_waist_1", "fold": 1, "n_train": 96797, "n_val": 32510}
+{"t": 2840.696, "event": "cv_fold", "model": "upfall_pre_waist_1", "fold": 2, "n_train": 96662, "n_val": 32645}
+{"t": 2857.064, "event": "cv_fold", "model": "upfall_pre_waist_1", "fold": 3, "n_train": 96805, "n_val": 32502}
+{"t": 2857.064, "event": "cv_curve", "model": "upfall_pre_waist_1", "best_round": 117, "best_loss": 0.01038, "cap": 1500, "reached_cap": false}
+{"t": 2863.749, "event": "trigger_threshold", "model": "upfall_pre_waist_1", "thr": 0.9997933659647128, "target": 1.0, "candidates": 343}
+{"t": 2864.685, "event": "pre_outer", "row": "waist", "participant": 1, "rounds": 117, "falls": 15, "pre_impact": 2, "false_triggers": 0}
+{"t": 2880.999, "event": "cv_fold", "model": "upfall_pre_waist_2", "fold": 0, "n_train": 97726, "n_val": 31650}
+{"t": 2897.48, "event": "cv_fold", "model": "upfall_pre_waist_2", "fold": 1, "n_train": 96866, "n_val": 32510}
+{"t": 2913.883, "event": "cv_fold", "model": "upfall_pre_waist_2", "fold": 2, "n_train": 96731, "n_val": 32645}
+{"t": 2930.216, "event": "cv_fold", "model": "upfall_pre_waist_2", "fold": 3, "n_train": 96805, "n_val": 32571}
+{"t": 2930.216, "event": "cv_curve", "model": "upfall_pre_waist_2", "best_round": 126, "best_loss": 0.01024, "cap": 1500, "reached_cap": false}
+{"t": 2937.149, "event": "trigger_threshold", "model": "upfall_pre_waist_2", "thr": 0.999739661338544, "target": 1.0, "candidates": 343}
+{"t": 2938.161, "event": "pre_outer", "row": "waist", "participant": 2, "rounds": 126, "falls": 15, "pre_impact": 8, "false_triggers": 0}
+{"t": 2954.405, "event": "cv_fold", "model": "upfall_pre_waist_3", "fold": 0, "n_train": 97701, "n_val": 31650}
+{"t": 2970.656, "event": "cv_fold", "model": "upfall_pre_waist_3", "fold": 1, "n_train": 96866, "n_val": 32485}
+{"t": 2987.029, "event": "cv_fold", "model": "upfall_pre_waist_3", "fold": 2, "n_train": 96706, "n_val": 32645}
+{"t": 3003.459, "event": "cv_fold", "model": "upfall_pre_waist_3", "fold": 3, "n_train": 96780, "n_val": 32571}
+{"t": 3003.459, "event": "cv_curve", "model": "upfall_pre_waist_3", "best_round": 124, "best_loss": 0.00945, "cap": 1500, "reached_cap": false}
+{"t": 3010.341, "event": "trigger_threshold", "model": "upfall_pre_waist_3", "thr": 0.9997080088462053, "target": 1.0, "candidates": 343}
+{"t": 3011.335, "event": "pre_outer", "row": "waist", "participant": 3, "rounds": 124, "falls": 15, "pre_impact": 10, "false_triggers": 0}
+{"t": 3027.564, "event": "cv_fold", "model": "upfall_pre_waist_4", "fold": 0, "n_train": 97600, "n_val": 31650}
+{"t": 3043.909, "event": "cv_fold", "model": "upfall_pre_waist_4", "fold": 1, "n_train": 96866, "n_val": 32384}
+{"t": 3060.269, "event": "cv_fold", "model": "upfall_pre_waist_4", "fold": 2, "n_train": 96605, "n_val": 32645}
+{"t": 3076.589, "event": "cv_fold", "model": "upfall_pre_waist_4", "fold": 3, "n_train": 96679, "n_val": 32571}
+{"t": 3076.589, "event": "cv_curve", "model": "upfall_pre_waist_4", "best_round": 166, "best_loss": 0.00867, "cap": 1500, "reached_cap": false}
+{"t": 3084.5, "event": "trigger_threshold", "model": "upfall_pre_waist_4", "thr": 0.9987421349258683, "target": 1.0, "candidates": 343}
+{"t": 3085.788, "event": "pre_outer", "row": "waist", "participant": 4, "rounds": 166, "falls": 15, "pre_impact": 15, "false_triggers": 3}
+{"t": 3102.035, "event": "cv_fold", "model": "upfall_pre_waist_5", "fold": 0, "n_train": 97674, "n_val": 31650}
+{"t": 3118.584, "event": "cv_fold", "model": "upfall_pre_waist_5", "fold": 1, "n_train": 96940, "n_val": 32384}
+{"t": 3134.884, "event": "cv_fold", "model": "upfall_pre_waist_5", "fold": 2, "n_train": 96605, "n_val": 32719}
+{"t": 3151.103, "event": "cv_fold", "model": "upfall_pre_waist_5", "fold": 3, "n_train": 96753, "n_val": 32571}
+{"t": 3151.103, "event": "cv_curve", "model": "upfall_pre_waist_5", "best_round": 160, "best_loss": 0.00979, "cap": 1500, "reached_cap": false}
+{"t": 3158.895, "event": "trigger_threshold", "model": "upfall_pre_waist_5", "thr": 0.9993384221946988, "target": 1.0, "candidates": 343}
+{"t": 3160.154, "event": "pre_outer", "row": "waist", "participant": 5, "rounds": 160, "falls": 15, "pre_impact": 13, "false_triggers": 0}
+{"t": 3176.518, "event": "cv_fold", "model": "upfall_pre_waist_6", "fold": 0, "n_train": 97963, "n_val": 31650}
+{"t": 3192.948, "event": "cv_fold", "model": "upfall_pre_waist_6", "fold": 1, "n_train": 96940, "n_val": 32673}
+{"t": 3209.376, "event": "cv_fold", "model": "upfall_pre_waist_6", "fold": 2, "n_train": 96894, "n_val": 32719}
+{"t": 3225.706, "event": "cv_fold", "model": "upfall_pre_waist_6", "fold": 3, "n_train": 97042, "n_val": 32571}
+{"t": 3225.706, "event": "cv_curve", "model": "upfall_pre_waist_6", "best_round": 136, "best_loss": 0.01018, "cap": 1500, "reached_cap": false}
+{"t": 3232.853, "event": "trigger_threshold", "model": "upfall_pre_waist_6", "thr": 0.9995616616683823, "target": 1.0, "candidates": 344}
+{"t": 3233.934, "event": "pre_outer", "row": "waist", "participant": 6, "rounds": 136, "falls": 15, "pre_impact": 3, "false_triggers": 0}
+{"t": 3250.211, "event": "cv_fold", "model": "upfall_pre_waist_7", "fold": 0, "n_train": 97634, "n_val": 31650}
+{"t": 3266.606, "event": "cv_fold", "model": "upfall_pre_waist_7", "fold": 1, "n_train": 96611, "n_val": 32673}
+{"t": 3283.104, "event": "cv_fold", "model": "upfall_pre_waist_7", "fold": 2, "n_train": 96894, "n_val": 32390}
+{"t": 3299.405, "event": "cv_fold", "model": "upfall_pre_waist_7", "fold": 3, "n_train": 96713, "n_val": 32571}
+{"t": 3299.406, "event": "cv_curve", "model": "upfall_pre_waist_7", "best_round": 140, "best_loss": 0.0095, "cap": 1500, "reached_cap": false}
+{"t": 3306.722, "event": "trigger_threshold", "model": "upfall_pre_waist_7", "thr": 0.9996185506727925, "target": 1.0, "candidates": 341}
+{"t": 3307.833, "event": "pre_outer", "row": "waist", "participant": 7, "rounds": 140, "falls": 15, "pre_impact": 10, "false_triggers": 0}
+{"t": 3324.308, "event": "cv_fold", "model": "upfall_pre_waist_8", "fold": 0, "n_train": 97634, "n_val": 32831}
+{"t": 3340.756, "event": "cv_fold", "model": "upfall_pre_waist_8", "fold": 1, "n_train": 97792, "n_val": 32673}
+{"t": 3357.241, "event": "cv_fold", "model": "upfall_pre_waist_8", "fold": 2, "n_train": 98075, "n_val": 32390}
+{"t": 3373.649, "event": "cv_fold", "model": "upfall_pre_waist_8", "fold": 3, "n_train": 97894, "n_val": 32571}
+{"t": 3373.649, "event": "cv_curve", "model": "upfall_pre_waist_8", "best_round": 130, "best_loss": 0.01073, "cap": 1500, "reached_cap": false}
+{"t": 3380.659, "event": "trigger_threshold", "model": "upfall_pre_waist_8", "thr": 0.9997198807666564, "target": 1.0, "candidates": 344}
+{"t": 3381.696, "event": "pre_outer", "row": "waist", "participant": 8, "rounds": 130, "falls": 15, "pre_impact": 8, "false_triggers": 0}
+{"t": 3398.035, "event": "cv_fold", "model": "upfall_pre_waist_9", "fold": 0, "n_train": 96426, "n_val": 32831}
+{"t": 3414.38, "event": "cv_fold", "model": "upfall_pre_waist_9", "fold": 1, "n_train": 96584, "n_val": 32673}
+{"t": 3430.653, "event": "cv_fold", "model": "upfall_pre_waist_9", "fold": 2, "n_train": 98075, "n_val": 31182}
+{"t": 3447.051, "event": "cv_fold", "model": "upfall_pre_waist_9", "fold": 3, "n_train": 96686, "n_val": 32571}
+{"t": 3447.051, "event": "cv_curve", "model": "upfall_pre_waist_9", "best_round": 130, "best_loss": 0.01071, "cap": 1500, "reached_cap": false}
+{"t": 3454.072, "event": "trigger_threshold", "model": "upfall_pre_waist_9", "thr": 0.9996409108113856, "target": 1.0, "candidates": 343}
+{"t": 3455.117, "event": "pre_outer", "row": "waist", "participant": 9, "rounds": 130, "falls": 15, "pre_impact": 11, "false_triggers": 0}
+{"t": 3471.539, "event": "cv_fold", "model": "upfall_pre_waist_10", "fold": 0, "n_train": 96426, "n_val": 32840}
+{"t": 3487.853, "event": "cv_fold", "model": "upfall_pre_waist_10", "fold": 1, "n_train": 96593, "n_val": 32673}
+{"t": 3504.207, "event": "cv_fold", "model": "upfall_pre_waist_10", "fold": 2, "n_train": 98084, "n_val": 31182}
+{"t": 3520.616, "event": "cv_fold", "model": "upfall_pre_waist_10", "fold": 3, "n_train": 96695, "n_val": 32571}
+{"t": 3520.616, "event": "cv_curve", "model": "upfall_pre_waist_10", "best_round": 186, "best_loss": 0.0116, "cap": 1500, "reached_cap": false}
+{"t": 3528.869, "event": "trigger_threshold", "model": "upfall_pre_waist_10", "thr": 0.9997699279001522, "target": 1.0, "candidates": 327}
+{"t": 3530.302, "event": "pre_outer", "row": "waist", "participant": 10, "rounds": 186, "falls": 15, "pre_impact": 11, "false_triggers": 0}
+{"t": 3546.592, "event": "cv_fold", "model": "upfall_pre_waist_11", "fold": 0, "n_train": 96400, "n_val": 32840}
+{"t": 3562.883, "event": "cv_fold", "model": "upfall_pre_waist_11", "fold": 1, "n_train": 96567, "n_val": 32673}
+{"t": 3579.199, "event": "cv_fold", "model": "upfall_pre_waist_11", "fold": 2, "n_train": 98058, "n_val": 31182}
+{"t": 3595.473, "event": "cv_fold", "model": "upfall_pre_waist_11", "fold": 3, "n_train": 96695, "n_val": 32545}
+{"t": 3595.473, "event": "cv_curve", "model": "upfall_pre_waist_11", "best_round": 169, "best_loss": 0.01152, "cap": 1500, "reached_cap": false}
+{"t": 3603.404, "event": "trigger_threshold", "model": "upfall_pre_waist_11", "thr": 0.9997320629551619, "target": 1.0, "candidates": 343}
+{"t": 3604.725, "event": "pre_outer", "row": "waist", "participant": 11, "rounds": 169, "falls": 15, "pre_impact": 9, "false_triggers": 0}
+{"t": 3621.108, "event": "cv_fold", "model": "upfall_pre_waist_12", "fold": 0, "n_train": 96440, "n_val": 32840}
+{"t": 3637.472, "event": "cv_fold", "model": "upfall_pre_waist_12", "fold": 1, "n_train": 96567, "n_val": 32713}
+{"t": 3653.721, "event": "cv_fold", "model": "upfall_pre_waist_12", "fold": 2, "n_train": 98098, "n_val": 31182}
+{"t": 3670.176, "event": "cv_fold", "model": "upfall_pre_waist_12", "fold": 3, "n_train": 96735, "n_val": 32545}
+{"t": 3670.176, "event": "cv_curve", "model": "upfall_pre_waist_12", "best_round": 147, "best_loss": 0.01216, "cap": 1500, "reached_cap": false}
+{"t": 3677.574, "event": "trigger_threshold", "model": "upfall_pre_waist_12", "thr": 0.9997998677940111, "target": 1.0, "candidates": 343}
+{"t": 3678.743, "event": "pre_outer", "row": "waist", "participant": 12, "rounds": 147, "falls": 15, "pre_impact": 6, "false_triggers": 0}
+{"t": 3695.162, "event": "cv_fold", "model": "upfall_pre_waist_13", "fold": 0, "n_train": 96440, "n_val": 32895}
+{"t": 3711.43, "event": "cv_fold", "model": "upfall_pre_waist_13", "fold": 1, "n_train": 96622, "n_val": 32713}
+{"t": 3727.495, "event": "cv_fold", "model": "upfall_pre_waist_13", "fold": 2, "n_train": 98153, "n_val": 31182}
+{"t": 3743.789, "event": "cv_fold", "model": "upfall_pre_waist_13", "fold": 3, "n_train": 96790, "n_val": 32545}
+{"t": 3743.789, "event": "cv_curve", "model": "upfall_pre_waist_13", "best_round": 191, "best_loss": 0.01202, "cap": 1500, "reached_cap": false}
+{"t": 3752.246, "event": "trigger_threshold", "model": "upfall_pre_waist_13", "thr": 0.9998220363254415, "target": 1.0, "candidates": 343}
+{"t": 3753.715, "event": "pre_outer", "row": "waist", "participant": 13, "rounds": 191, "falls": 15, "pre_impact": 13, "false_triggers": 0}
+{"t": 3770.004, "event": "cv_fold", "model": "upfall_pre_waist_14", "fold": 0, "n_train": 96436, "n_val": 32895}
+{"t": 3786.263, "event": "cv_fold", "model": "upfall_pre_waist_14", "fold": 1, "n_train": 96618, "n_val": 32713}
+{"t": 3802.388, "event": "cv_fold", "model": "upfall_pre_waist_14", "fold": 2, "n_train": 98149, "n_val": 31182}
+{"t": 3818.603, "event": "cv_fold", "model": "upfall_pre_waist_14", "fold": 3, "n_train": 96790, "n_val": 32541}
+{"t": 3818.603, "event": "cv_curve", "model": "upfall_pre_waist_14", "best_round": 119, "best_loss": 0.0115, "cap": 1500, "reached_cap": false}
+{"t": 3825.298, "event": "trigger_threshold", "model": "upfall_pre_waist_14", "thr": 0.9994233959781907, "target": 1.0, "candidates": 343}
+{"t": 3826.254, "event": "pre_outer", "row": "waist", "participant": 14, "rounds": 119, "falls": 15, "pre_impact": 8, "false_triggers": 0}
+{"t": 3842.685, "event": "cv_fold", "model": "upfall_pre_waist_15", "fold": 0, "n_train": 96436, "n_val": 32852}
+{"t": 3859.132, "event": "cv_fold", "model": "upfall_pre_waist_15", "fold": 1, "n_train": 96575, "n_val": 32713}
+{"t": 3875.371, "event": "cv_fold", "model": "upfall_pre_waist_15", "fold": 2, "n_train": 98106, "n_val": 31182}
+{"t": 3891.655, "event": "cv_fold", "model": "upfall_pre_waist_15", "fold": 3, "n_train": 96747, "n_val": 32541}
+{"t": 3891.656, "event": "cv_curve", "model": "upfall_pre_waist_15", "best_round": 142, "best_loss": 0.01192, "cap": 1500, "reached_cap": false}
+{"t": 3899.002, "event": "trigger_threshold", "model": "upfall_pre_waist_15", "thr": 0.9995821275438788, "target": 1.0, "candidates": 343}
+{"t": 3900.149, "event": "pre_outer", "row": "waist", "participant": 15, "rounds": 142, "falls": 15, "pre_impact": 7, "false_triggers": 0}
+{"t": 3916.722, "event": "cv_fold", "model": "upfall_pre_waist_16", "fold": 0, "n_train": 96703, "n_val": 32852}
+{"t": 3932.936, "event": "cv_fold", "model": "upfall_pre_waist_16", "fold": 1, "n_train": 96842, "n_val": 32713}
+{"t": 3949.16, "event": "cv_fold", "model": "upfall_pre_waist_16", "fold": 2, "n_train": 98373, "n_val": 31182}
+{"t": 3965.598, "event": "cv_fold", "model": "upfall_pre_waist_16", "fold": 3, "n_train": 96747, "n_val": 32808}
+{"t": 3965.598, "event": "cv_curve", "model": "upfall_pre_waist_16", "best_round": 176, "best_loss": 0.01134, "cap": 1500, "reached_cap": false}
+{"t": 3973.721, "event": "trigger_threshold", "model": "upfall_pre_waist_16", "thr": 0.9994262267903673, "target": 1.0, "candidates": 343}
+{"t": 3975.085, "event": "pre_outer", "row": "waist", "participant": 16, "rounds": 176, "falls": 15, "pre_impact": 11, "false_triggers": 0}
+{"t": 3991.522, "event": "cv_fold", "model": "upfall_pre_waist_17", "fold": 0, "n_train": 96642, "n_val": 32852}
+{"t": 4008.014, "event": "cv_fold", "model": "upfall_pre_waist_17", "fold": 1, "n_train": 96781, "n_val": 32713}
+{"t": 4024.302, "event": "cv_fold", "model": "upfall_pre_waist_17", "fold": 2, "n_train": 98373, "n_val": 31121}
+{"t": 4040.731, "event": "cv_fold", "model": "upfall_pre_waist_17", "fold": 3, "n_train": 96686, "n_val": 32808}
+{"t": 4040.731, "event": "cv_curve", "model": "upfall_pre_waist_17", "best_round": 139, "best_loss": 0.01144, "cap": 1500, "reached_cap": false}
+{"t": 4047.968, "event": "trigger_threshold", "model": "upfall_pre_waist_17", "thr": 0.9996807948110369, "target": 1.0, "candidates": 343}
+{"t": 4049.069, "event": "pre_outer", "row": "waist", "participant": 17, "rounds": 139, "falls": 15, "pre_impact": 10, "false_triggers": 0}
+{"t": 4049.092, "event": "pre_row_done", "row": "waist", "pre_impact": 0.6078431372549019, "fa_per_h": 0.7916553660306546}
+{"t": 4066.591, "event": "cv_fold", "model": "upfall_pre_waist_camera_1", "fold": 0, "n_train": 97657, "n_val": 31650}
+{"t": 4083.962, "event": "cv_fold", "model": "upfall_pre_waist_camera_1", "fold": 1, "n_train": 96797, "n_val": 32510}
+{"t": 4101.391, "event": "cv_fold", "model": "upfall_pre_waist_camera_1", "fold": 2, "n_train": 96662, "n_val": 32645}
+{"t": 4118.656, "event": "cv_fold", "model": "upfall_pre_waist_camera_1", "fold": 3, "n_train": 96805, "n_val": 32502}
+{"t": 4118.656, "event": "cv_curve", "model": "upfall_pre_waist_camera_1", "best_round": 149, "best_loss": 0.00908, "cap": 1500, "reached_cap": false}
+{"t": 4126.593, "event": "trigger_threshold", "model": "upfall_pre_waist_camera_1", "thr": 0.9999278976486207, "target": 1.0, "candidates": 343}
+{"t": 4127.892, "event": "pre_outer", "row": "waist_camera", "participant": 1, "rounds": 149, "falls": 15, "pre_impact": 8, "false_triggers": 0}
+{"t": 4145.312, "event": "cv_fold", "model": "upfall_pre_waist_camera_2", "fold": 0, "n_train": 97726, "n_val": 31650}
+{"t": 4162.671, "event": "cv_fold", "model": "upfall_pre_waist_camera_2", "fold": 1, "n_train": 96866, "n_val": 32510}
+{"t": 4180.188, "event": "cv_fold", "model": "upfall_pre_waist_camera_2", "fold": 2, "n_train": 96731, "n_val": 32645}
+{"t": 4197.61, "event": "cv_fold", "model": "upfall_pre_waist_camera_2", "fold": 3, "n_train": 96805, "n_val": 32571}
+{"t": 4197.61, "event": "cv_curve", "model": "upfall_pre_waist_camera_2", "best_round": 140, "best_loss": 0.00928, "cap": 1500, "reached_cap": false}
+{"t": 4205.308, "event": "trigger_threshold", "model": "upfall_pre_waist_camera_2", "thr": 0.9998946890025219, "target": 1.0, "candidates": 342}
+{"t": 4206.586, "event": "pre_outer", "row": "waist_camera", "participant": 2, "rounds": 140, "falls": 15, "pre_impact": 12, "false_triggers": 0}
+{"t": 4223.744, "event": "cv_fold", "model": "upfall_pre_waist_camera_3", "fold": 0, "n_train": 97701, "n_val": 31650}
+{"t": 4241.16, "event": "cv_fold", "model": "upfall_pre_waist_camera_3", "fold": 1, "n_train": 96866, "n_val": 32485}
+{"t": 4258.568, "event": "cv_fold", "model": "upfall_pre_waist_camera_3", "fold": 2, "n_train": 96706, "n_val": 32645}
+{"t": 4276.045, "event": "cv_fold", "model": "upfall_pre_waist_camera_3", "fold": 3, "n_train": 96780, "n_val": 32571}
+{"t": 4276.045, "event": "cv_curve", "model": "upfall_pre_waist_camera_3", "best_round": 140, "best_loss": 0.00849, "cap": 1500, "reached_cap": false}
+{"t": 4283.703, "event": "trigger_threshold", "model": "upfall_pre_waist_camera_3", "thr": 0.9998665763810999, "target": 1.0, "candidates": 342}
+{"t": 4284.947, "event": "pre_outer", "row": "waist_camera", "participant": 3, "rounds": 140, "falls": 15, "pre_impact": 10, "false_triggers": 0}
+{"t": 4302.074, "event": "cv_fold", "model": "upfall_pre_waist_camera_4", "fold": 0, "n_train": 97600, "n_val": 31650}
+{"t": 4319.305, "event": "cv_fold", "model": "upfall_pre_waist_camera_4", "fold": 1, "n_train": 96866, "n_val": 32384}
+{"t": 4336.618, "event": "cv_fold", "model": "upfall_pre_waist_camera_4", "fold": 2, "n_train": 96605, "n_val": 32645}
+{"t": 4353.985, "event": "cv_fold", "model": "upfall_pre_waist_camera_4", "fold": 3, "n_train": 96679, "n_val": 32571}
+{"t": 4353.985, "event": "cv_curve", "model": "upfall_pre_waist_camera_4", "best_round": 167, "best_loss": 0.00811, "cap": 1500, "reached_cap": false}
+{"t": 4362.442, "event": "trigger_threshold", "model": "upfall_pre_waist_camera_4", "thr": 0.9991559274165792, "target": 1.0, "candidates": 342}
+{"t": 4363.89, "event": "pre_outer", "row": "waist_camera", "participant": 4, "rounds": 167, "falls": 15, "pre_impact": 15, "false_triggers": 3}
+{"t": 4380.896, "event": "cv_fold", "model": "upfall_pre_waist_camera_5", "fold": 0, "n_train": 97674, "n_val": 31650}
+{"t": 4398.086, "event": "cv_fold", "model": "upfall_pre_waist_camera_5", "fold": 1, "n_train": 96940, "n_val": 32384}
+{"t": 4415.264, "event": "cv_fold", "model": "upfall_pre_waist_camera_5", "fold": 2, "n_train": 96605, "n_val": 32719}
+{"t": 4432.497, "event": "cv_fold", "model": "upfall_pre_waist_camera_5", "fold": 3, "n_train": 96753, "n_val": 32571}
+{"t": 4432.497, "event": "cv_curve", "model": "upfall_pre_waist_camera_5", "best_round": 139, "best_loss": 0.00887, "cap": 1500, "reached_cap": false}
+{"t": 4440.131, "event": "trigger_threshold", "model": "upfall_pre_waist_camera_5", "thr": 0.9998858891418549, "target": 1.0, "candidates": 342}
+{"t": 4441.378, "event": "pre_outer", "row": "waist_camera", "participant": 5, "rounds": 139, "falls": 15, "pre_impact": 12, "false_triggers": 0}
+{"t": 4458.656, "event": "cv_fold", "model": "upfall_pre_waist_camera_6", "fold": 0, "n_train": 97963, "n_val": 31650}
+{"t": 4475.949, "event": "cv_fold", "model": "upfall_pre_waist_camera_6", "fold": 1, "n_train": 96940, "n_val": 32673}
+{"t": 4493.341, "event": "cv_fold", "model": "upfall_pre_waist_camera_6", "fold": 2, "n_train": 96894, "n_val": 32719}
+{"t": 4510.88, "event": "cv_fold", "model": "upfall_pre_waist_camera_6", "fold": 3, "n_train": 97042, "n_val": 32571}
+{"t": 4510.881, "event": "cv_curve", "model": "upfall_pre_waist_camera_6", "best_round": 163, "best_loss": 0.0088, "cap": 1500, "reached_cap": false}
+{"t": 4519.261, "event": "trigger_threshold", "model": "upfall_pre_waist_camera_6", "thr": 0.9998523137284046, "target": 1.0, "candidates": 344}
+{"t": 4520.696, "event": "pre_outer", "row": "waist_camera", "participant": 6, "rounds": 163, "falls": 15, "pre_impact": 4, "false_triggers": 0}
+{"t": 4537.923, "event": "cv_fold", "model": "upfall_pre_waist_camera_7", "fold": 0, "n_train": 97634, "n_val": 31650}
+{"t": 4555.267, "event": "cv_fold", "model": "upfall_pre_waist_camera_7", "fold": 1, "n_train": 96611, "n_val": 32673}
+{"t": 4572.391, "event": "cv_fold", "model": "upfall_pre_waist_camera_7", "fold": 2, "n_train": 96894, "n_val": 32390}
+{"t": 4589.692, "event": "cv_fold", "model": "upfall_pre_waist_camera_7", "fold": 3, "n_train": 96713, "n_val": 32571}
+{"t": 4589.692, "event": "cv_curve", "model": "upfall_pre_waist_camera_7", "best_round": 139, "best_loss": 0.00813, "cap": 1500, "reached_cap": false}
+{"t": 4597.33, "event": "trigger_threshold", "model": "upfall_pre_waist_camera_7", "thr": 0.9998433254429383, "target": 1.0, "candidates": 343}
+{"t": 4598.577, "event": "pre_outer", "row": "waist_camera", "participant": 7, "rounds": 139, "falls": 15, "pre_impact": 12, "false_triggers": 0}
+{"t": 4615.967, "event": "cv_fold", "model": "upfall_pre_waist_camera_8", "fold": 0, "n_train": 97634, "n_val": 32831}
+{"t": 4633.492, "event": "cv_fold", "model": "upfall_pre_waist_camera_8", "fold": 1, "n_train": 97792, "n_val": 32673}
+{"t": 4650.887, "event": "cv_fold", "model": "upfall_pre_waist_camera_8", "fold": 2, "n_train": 98075, "n_val": 32390}
+{"t": 4668.298, "event": "cv_fold", "model": "upfall_pre_waist_camera_8", "fold": 3, "n_train": 97894, "n_val": 32571}
+{"t": 4668.298, "event": "cv_curve", "model": "upfall_pre_waist_camera_8", "best_round": 161, "best_loss": 0.00898, "cap": 1500, "reached_cap": false}
+{"t": 4676.568, "event": "trigger_threshold", "model": "upfall_pre_waist_camera_8", "thr": 0.9998756485355402, "target": 1.0, "candidates": 344}
+{"t": 4677.973, "event": "pre_outer", "row": "waist_camera", "participant": 8, "rounds": 161, "falls": 15, "pre_impact": 9, "false_triggers": 0}
+{"t": 4695.121, "event": "cv_fold", "model": "upfall_pre_waist_camera_9", "fold": 0, "n_train": 96426, "n_val": 32831}
+{"t": 4712.525, "event": "cv_fold", "model": "upfall_pre_waist_camera_9", "fold": 1, "n_train": 96584, "n_val": 32673}
+{"t": 4729.51, "event": "cv_fold", "model": "upfall_pre_waist_camera_9", "fold": 2, "n_train": 98075, "n_val": 31182}
+{"t": 4746.955, "event": "cv_fold", "model": "upfall_pre_waist_camera_9", "fold": 3, "n_train": 96686, "n_val": 32571}
+{"t": 4746.955, "event": "cv_curve", "model": "upfall_pre_waist_camera_9", "best_round": 162, "best_loss": 0.00883, "cap": 1500, "reached_cap": false}
+{"t": 4755.219, "event": "trigger_threshold", "model": "upfall_pre_waist_camera_9", "thr": 0.9998710371715155, "target": 1.0, "candidates": 343}
+{"t": 4756.632, "event": "pre_outer", "row": "waist_camera", "participant": 9, "rounds": 162, "falls": 15, "pre_impact": 8, "false_triggers": 0}
+{"t": 4773.892, "event": "cv_fold", "model": "upfall_pre_waist_camera_10", "fold": 0, "n_train": 96426, "n_val": 32840}
+{"t": 4791.346, "event": "cv_fold", "model": "upfall_pre_waist_camera_10", "fold": 1, "n_train": 96593, "n_val": 32673}
+{"t": 4808.5, "event": "cv_fold", "model": "upfall_pre_waist_camera_10", "fold": 2, "n_train": 98084, "n_val": 31182}
+{"t": 4825.894, "event": "cv_fold", "model": "upfall_pre_waist_camera_10", "fold": 3, "n_train": 96695, "n_val": 32571}
+{"t": 4825.895, "event": "cv_curve", "model": "upfall_pre_waist_camera_10", "best_round": 205, "best_loss": 0.01003, "cap": 1500, "reached_cap": false}
+{"t": 4835.311, "event": "trigger_threshold", "model": "upfall_pre_waist_camera_10", "thr": 0.9999549324687149, "target": 1.0, "candidates": 342}
+{"t": 4837.055, "event": "pre_outer", "row": "waist_camera", "participant": 10, "rounds": 205, "falls": 15, "pre_impact": 11, "false_triggers": 0}
+{"t": 4854.361, "event": "cv_fold", "model": "upfall_pre_waist_camera_11", "fold": 0, "n_train": 96400, "n_val": 32840}
+{"t": 4871.672, "event": "cv_fold", "model": "upfall_pre_waist_camera_11", "fold": 1, "n_train": 96567, "n_val": 32673}
+{"t": 4888.794, "event": "cv_fold", "model": "upfall_pre_waist_camera_11", "fold": 2, "n_train": 98058, "n_val": 31182}
+{"t": 4906.168, "event": "cv_fold", "model": "upfall_pre_waist_camera_11", "fold": 3, "n_train": 96695, "n_val": 32545}
+{"t": 4906.168, "event": "cv_curve", "model": "upfall_pre_waist_camera_11", "best_round": 149, "best_loss": 0.00926, "cap": 1500, "reached_cap": false}
+{"t": 4914.077, "event": "trigger_threshold", "model": "upfall_pre_waist_camera_11", "thr": 0.9998433540542292, "target": 1.0, "candidates": 342}
+{"t": 4915.393, "event": "pre_outer", "row": "waist_camera", "participant": 11, "rounds": 149, "falls": 15, "pre_impact": 10, "false_triggers": 0}
+{"t": 4932.691, "event": "cv_fold", "model": "upfall_pre_waist_camera_12", "fold": 0, "n_train": 96440, "n_val": 32840}
+{"t": 4950.005, "event": "cv_fold", "model": "upfall_pre_waist_camera_12", "fold": 1, "n_train": 96567, "n_val": 32713}
+{"t": 4967.159, "event": "cv_fold", "model": "upfall_pre_waist_camera_12", "fold": 2, "n_train": 98098, "n_val": 31182}
+{"t": 4984.527, "event": "cv_fold", "model": "upfall_pre_waist_camera_12", "fold": 3, "n_train": 96735, "n_val": 32545}
+{"t": 4984.527, "event": "cv_curve", "model": "upfall_pre_waist_camera_12", "best_round": 167, "best_loss": 0.0092, "cap": 1500, "reached_cap": false}
+{"t": 4992.901, "event": "trigger_threshold", "model": "upfall_pre_waist_camera_12", "thr": 0.9999393469288196, "target": 1.0, "candidates": 342}
+{"t": 4994.351, "event": "pre_outer", "row": "waist_camera", "participant": 12, "rounds": 167, "falls": 15, "pre_impact": 10, "false_triggers": 0}
+{"t": 5011.493, "event": "cv_fold", "model": "upfall_pre_waist_camera_13", "fold": 0, "n_train": 96440, "n_val": 32895}
+{"t": 5028.891, "event": "cv_fold", "model": "upfall_pre_waist_camera_13", "fold": 1, "n_train": 96622, "n_val": 32713}
+{"t": 5046.119, "event": "cv_fold", "model": "upfall_pre_waist_camera_13", "fold": 2, "n_train": 98153, "n_val": 31182}
+{"t": 5063.492, "event": "cv_fold", "model": "upfall_pre_waist_camera_13", "fold": 3, "n_train": 96790, "n_val": 32545}
+{"t": 5063.492, "event": "cv_curve", "model": "upfall_pre_waist_camera_13", "best_round": 127, "best_loss": 0.00895, "cap": 1500, "reached_cap": false}
+{"t": 5070.78, "event": "trigger_threshold", "model": "upfall_pre_waist_camera_13", "thr": 0.9997813806244623, "target": 1.0, "candidates": 342}
+{"t": 5071.919, "event": "pre_outer", "row": "waist_camera", "participant": 13, "rounds": 127, "falls": 15, "pre_impact": 13, "false_triggers": 0}
+{"t": 5089.263, "event": "cv_fold", "model": "upfall_pre_waist_camera_14", "fold": 0, "n_train": 96436, "n_val": 32895}
+{"t": 5106.661, "event": "cv_fold", "model": "upfall_pre_waist_camera_14", "fold": 1, "n_train": 96618, "n_val": 32713}
+{"t": 5123.797, "event": "cv_fold", "model": "upfall_pre_waist_camera_14", "fold": 2, "n_train": 98149, "n_val": 31182}
+{"t": 5141.203, "event": "cv_fold", "model": "upfall_pre_waist_camera_14", "fold": 3, "n_train": 96790, "n_val": 32541}
+{"t": 5141.203, "event": "cv_curve", "model": "upfall_pre_waist_camera_14", "best_round": 156, "best_loss": 0.00821, "cap": 1500, "reached_cap": false}
+{"t": 5149.304, "event": "trigger_threshold", "model": "upfall_pre_waist_camera_14", "thr": 0.9998322771560169, "target": 1.0, "candidates": 342}
+{"t": 5150.67, "event": "pre_outer", "row": "waist_camera", "participant": 14, "rounds": 156, "falls": 15, "pre_impact": 11, "false_triggers": 1}
+{"t": 5167.884, "event": "cv_fold", "model": "upfall_pre_waist_camera_15", "fold": 0, "n_train": 96436, "n_val": 32852}
+{"t": 5185.257, "event": "cv_fold", "model": "upfall_pre_waist_camera_15", "fold": 1, "n_train": 96575, "n_val": 32713}
+{"t": 5202.347, "event": "cv_fold", "model": "upfall_pre_waist_camera_15", "fold": 2, "n_train": 98106, "n_val": 31182}
+{"t": 5219.508, "event": "cv_fold", "model": "upfall_pre_waist_camera_15", "fold": 3, "n_train": 96747, "n_val": 32541}
+{"t": 5219.508, "event": "cv_curve", "model": "upfall_pre_waist_camera_15", "best_round": 175, "best_loss": 0.00925, "cap": 1500, "reached_cap": false}
+{"t": 5228.115, "event": "trigger_threshold", "model": "upfall_pre_waist_camera_15", "thr": 0.9998718791337093, "target": 1.0, "candidates": 342}
+{"t": 5229.646, "event": "pre_outer", "row": "waist_camera", "participant": 15, "rounds": 175, "falls": 15, "pre_impact": 9, "false_triggers": 0}
+{"t": 5246.868, "event": "cv_fold", "model": "upfall_pre_waist_camera_16", "fold": 0, "n_train": 96703, "n_val": 32852}
+{"t": 5264.24, "event": "cv_fold", "model": "upfall_pre_waist_camera_16", "fold": 1, "n_train": 96842, "n_val": 32713}
+{"t": 5281.335, "event": "cv_fold", "model": "upfall_pre_waist_camera_16", "fold": 2, "n_train": 98373, "n_val": 31182}
+{"t": 5298.608, "event": "cv_fold", "model": "upfall_pre_waist_camera_16", "fold": 3, "n_train": 96747, "n_val": 32808}
+{"t": 5298.608, "event": "cv_curve", "model": "upfall_pre_waist_camera_16", "best_round": 146, "best_loss": 0.00926, "cap": 1500, "reached_cap": false}
+{"t": 5306.429, "event": "trigger_threshold", "model": "upfall_pre_waist_camera_16", "thr": 0.9998957410112673, "target": 1.0, "candidates": 342}
+{"t": 5307.726, "event": "pre_outer", "row": "waist_camera", "participant": 16, "rounds": 146, "falls": 15, "pre_impact": 9, "false_triggers": 0}
+{"t": 5324.966, "event": "cv_fold", "model": "upfall_pre_waist_camera_17", "fold": 0, "n_train": 96642, "n_val": 32852}
+{"t": 5342.316, "event": "cv_fold", "model": "upfall_pre_waist_camera_17", "fold": 1, "n_train": 96781, "n_val": 32713}
+{"t": 5359.685, "event": "cv_fold", "model": "upfall_pre_waist_camera_17", "fold": 2, "n_train": 98373, "n_val": 31121}
+{"t": 5376.918, "event": "cv_fold", "model": "upfall_pre_waist_camera_17", "fold": 3, "n_train": 96686, "n_val": 32808}
+{"t": 5376.919, "event": "cv_curve", "model": "upfall_pre_waist_camera_17", "best_round": 167, "best_loss": 0.0068, "cap": 1500, "reached_cap": false}
+{"t": 5385.287, "event": "trigger_threshold", "model": "upfall_pre_waist_camera_17", "thr": 0.9999079356777123, "target": 1.0, "candidates": 342}
+{"t": 5386.738, "event": "pre_outer", "row": "waist_camera", "participant": 17, "rounds": 167, "falls": 15, "pre_impact": 0, "false_triggers": 0}
+{"t": 5386.764, "event": "pre_row_done", "row": "waist_camera", "pre_impact": 0.6392156862745098, "fa_per_h": 1.0555404880408727}
+{"t": 5386.779, "event": "run_end", "status": "completed"}

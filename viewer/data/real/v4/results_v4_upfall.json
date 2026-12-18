@@ -1,0 +1,886 @@
+{
+ "label": "RECORDED",
+ "version": "v4",
+ "dataset": "UP-Fall",
+ "note": "leave-one-participant-out; every choice inside the inner folds",
+ "alert_rows": {
+  "waist_v4": {
+   "n_falls": 255,
+   "falls_detected": 214,
+   "sensitivity_fall": 0.8392156862745098,
+   "sensitivity_fall_ci95": [
+    0.7891494431288135,
+    0.8792133484742171
+   ],
+   "false_prompts": 2,
+   "everyday_hours": 3.913,
+   "false_prompts_per_hour": 0.5111291191085006,
+   "false_prompts_per_hour_ci95": [
+    0.06190010759104116,
+    1.8463741217188978
+   ],
+   "fall_trials_with_alert_before_onset": 0,
+   "by_fall_type": {
+    "forward, hands": {
+     "n": 51,
+     "detected": 46
+    },
+    "forward, knees": {
+     "n": 51,
+     "detected": 33
+    },
+    "backward": {
+     "n": 51,
+     "detected": 47
+    },
+    "sideward": {
+     "n": 51,
+     "detected": 42
+    },
+    "sitting into empty chair": {
+     "n": 51,
+     "detected": 46
+    }
+   },
+   "cue_minus_onset_s": {
+    "n": 214,
+    "median": 1.282167911529541,
+    "q25": 0.9799181222915649,
+    "q75": 1.7031509280204773
+   },
+   "cue_minus_impact_marker_s": {
+    "n": 214,
+    "median": 0.17266356945037842,
+    "q25": 0.03253781795501709,
+    "q75": 0.6678159832954407,
+    "before": 43,
+    "at_or_after": 171
+   },
+   "share_of_all_falls_cued_before_impact_marker": 0.16862745098039217,
+   "share_of_all_falls_cued_before_impact_marker_ci95": [
+    0.12766751857040856,
+    0.21942316477692
+   ],
+   "auroc_window": 0.9909767711750392,
+   "inputs": [
+    "waist"
+   ],
+   "outer_folds_at_round_cap": 0,
+   "per_participant": [
+    {
+     "participant": 1,
+     "rounds": 499,
+     "reached_cap": false,
+     "threshold": 0.9976707954463866,
+     "threshold_search": "refined",
+     "false_prompts": 0,
+     "hours": 0.23253305382198758
+    },
+    {
+     "participant": 2,
+     "rounds": 495,
+     "reached_cap": false,
+     "threshold": 0.9978785277004003,
+     "threshold_search": "refined",
+     "false_prompts": 0,
+     "hours": 0.23258126609855226
+    },
+    {
+     "participant": 3,
+     "rounds": 388,
+     "reached_cap": false,
+     "threshold": 0.9977028624915866,
+     "threshold_search": "refined",
+     "false_prompts": 0,
+     "hours": 0.23267052776283692
+    },
+    {
+     "participant": 4,
+     "rounds": 464,
+     "reached_cap": false,
+     "threshold": 0.9971336958650043,
+     "threshold_search": "refined",
+     "false_prompts": 1,
+     "hours": 0.2326942680279414
+    },
+    {
+     "participant": 5,
+     "rounds": 397,
+     "reached_cap": false,
+     "threshold": 0.9961588450941982,
+     "threshold_search": "refined",
+     "false_prompts": 1,
+     "hours": 0.2326951595809724
+    },
+    {
+     "participant": 6,
+     "rounds": 410,
+     "reached_cap": false,
+     "threshold": 0.9936208282743956,
+     "threshold_search": "grid",
+     "false_prompts": 0,
+     "hours": 0.2242997618516286
+    },
+    {
+     "participant": 7,
+     "rounds": 424,
+     "reached_cap": false,
+     "threshold": 0.9955342005095943,
+     "threshold_search": "refined",
+     "false_prompts": 0,
+     "hours": 0.2326079848077562
+    },
+    {
+     "participant": 8,
+     "rounds": 403,
+     "reached_cap": false,
+     "threshold": 0.9961240802223337,
+     "threshold_search": "refined",
+     "false_prompts": 0,
+     "hours": 0.19927288571993512
+    },
+    {
+     "participant": 9,
+     "rounds": 418,
+     "reached_cap": false,
+     "threshold": 0.9964407816062657,
+     "threshold_search": "refined",
+     "false_prompts": 0,
+     "hours": 0.23270236710707345
+    },
+    {
+     "participant": 10,
+     "rounds": 321,
+     "reached_cap": false,
+     "threshold": 0.9985805838497988,
+     "threshold_search": "refined",
+     "false_prompts": 0,
+     "hours": 0.2326668668455547
+    },
+    {
+     "participant": 11,
+     "rounds": 321,
+     "reached_cap": false,
+     "threshold": 0.9978793421659268,
+     "threshold_search": "refined",
+     "false_prompts": 0,
+     "hours": 0.23263953195677872
+    },
+    {
+     "participant": 12,
+     "rounds": 585,
+     "reached_cap": false,
+     "threshold": 0.9993546887152526,
+     "threshold_search": "refined",
+     "false_prompts": 0,
+     "hours": 0.2326417873965369
+    },
+    {
+     "participant": 13,
+     "rounds": 381,
+     "reached_cap": false,
+     "threshold": 0.9982821169952161,
+     "threshold_search": "grid",
+     "false_prompts": 0,
+     "hours": 0.23262752771377565
+    },
+    {
+     "participant": 14,
+     "rounds": 393,
+     "reached_cap": false,
+     "threshold": 0.9988294879228236,
+     "threshold_search": "refined",
+     "false_prompts": 0,
+     "hours": 0.23261966612603935
+    },
+    {
+     "participant": 15,
+     "rounds": 323,
+     "reached_cap": false,
+     "threshold": 0.999107264363141,
+     "threshold_search": "grid",
+     "false_prompts": 0,
+     "hours": 0.23261517372396262
+    },
+    {
+     "participant": 16,
+     "rounds": 668,
+     "reached_cap": false,
+     "threshold": 0.999571595949005,
+     "threshold_search": "grid",
+     "false_prompts": 0,
+     "hours": 0.23247028615739607
+    },
+    {
+     "participant": 17,
+     "rounds": 441,
+     "reached_cap": false,
+     "threshold": 0.9983699482493646,
+     "threshold_search": "refined",
+     "false_prompts": 0,
+     "hours": 0.2325675000084771
+    }
+   ]
+  },
+  "waist_camera_v4": {
+   "n_falls": 255,
+   "falls_detected": 229,
+   "sensitivity_fall": 0.8980392156862745,
+   "sensitivity_fall_ci95": [
+    0.8547982097887388,
+    0.929465643941985
+   ],
+   "false_prompts": 3,
+   "everyday_hours": 3.913,
+   "false_prompts_per_hour": 0.766693678662751,
+   "false_prompts_per_hour_ci95": [
+    0.1581106685963074,
+    2.240604280560537
+   ],
+   "fall_trials_with_alert_before_onset": 0,
+   "by_fall_type": {
+    "forward, hands": {
+     "n": 51,
+     "detected": 47
+    },
+    "forward, knees": {
+     "n": 51,
+     "detected": 41
+    },
+    "backward": {
+     "n": 51,
+     "detected": 49
+    },
+    "sideward": {
+     "n": 51,
+     "detected": 43
+    },
+    "sitting into empty chair": {
+     "n": 51,
+     "detected": 49
+    }
+   },
+   "cue_minus_onset_s": {
+    "n": 229,
+    "median": 1.1947739124298096,
+    "q25": 0.8806488513946533,
+    "q75": 1.593214988708496
+   },
+   "cue_minus_impact_marker_s": {
+    "n": 229,
+    "median": 0.15573787689208984,
+    "q25": -5.0067901611328125e-06,
+    "q75": 0.50730299949646,
+    "before": 58,
+    "at_or_after": 171
+   },
+   "share_of_all_falls_cued_before_impact_marker": 0.22745098039215686,
+   "share_of_all_falls_cued_before_impact_marker_ci95": [
+    0.18026919326682833,
+    0.28272255220819337
+   ],
+   "auroc_window": 0.9941000909158549,
+   "inputs": [
+    "waist",
+    "camera"
+   ],
+   "outer_folds_at_round_cap": 0,
+   "per_participant": [
+    {
+     "participant": 1,
+     "rounds": 391,
+     "reached_cap": false,
+     "threshold": 0.9982314929856342,
+     "threshold_search": "refined",
+     "false_prompts": 0,
+     "hours": 0.23253305382198758
+    },
+    {
+     "participant": 2,
+     "rounds": 452,
+     "reached_cap": false,
+     "threshold": 0.9983488838184116,
+     "threshold_search": "refined",
+     "false_prompts": 0,
+     "hours": 0.23258126609855226
+    },
+    {
+     "participant": 3,
+     "rounds": 368,
+     "reached_cap": false,
+     "threshold": 0.9981815103874495,
+     "threshold_search": "refined",
+     "false_prompts": 0,
+     "hours": 0.23267052776283692
+    },
+    {
+     "participant": 4,
+     "rounds": 499,
+     "reached_cap": false,
+     "threshold": 0.997890268424164,
+     "threshold_search": "refined",
+     "false_prompts": 0,
+     "hours": 0.2326942680279414
+    },
+    {
+     "participant": 5,
+     "rounds": 556,
+     "reached_cap": false,
+     "threshold": 0.9985427124557116,
+     "threshold_search": "refined",
+     "false_prompts": 2,
+     "hours": 0.2326951595809724
+    },
+    {
+     "participant": 6,
+     "rounds": 393,
+     "reached_cap": false,
+     "threshold": 0.9972212049344759,
+     "threshold_search": "refined",
+     "false_prompts": 0,
+     "hours": 0.2242997618516286
+    },
+    {
+     "participant": 7,
+     "rounds": 411,
+     "reached_cap": false,
+     "threshold": 0.9986952508030349,
+     "threshold_search": "refined",
+     "false_prompts": 0,
+     "hours": 0.2326079848077562
+    },
+    {
+     "participant": 8,
+     "rounds": 335,
+     "reached_cap": false,
+     "threshold": 0.998312919726025,
+     "threshold_search": "refined",
+     "false_prompts": 0,
+     "hours": 0.19927288571993512
+    },
+    {
+     "participant": 9,
+     "rounds": 329,
+     "reached_cap": false,
+     "threshold": 0.9920770248312997,
+     "threshold_search": "refined",
+     "false_prompts": 0,
+     "hours": 0.23270236710707345
+    },
+    {
+     "participant": 10,
+     "rounds": 392,
+     "reached_cap": false,
+     "threshold": 0.9992364593709623,
+     "threshold_search": "refined",
+     "false_prompts": 0,
+     "hours": 0.2326668668455547
+    },
+    {
+     "participant": 11,
+     "rounds": 417,
+     "reached_cap": false,
+     "threshold": 0.9992581485255305,
+     "threshold_search": "refined",
+     "false_prompts": 0,
+     "hours": 0.23263953195677872
+    },
+    {
+     "participant": 12,
+     "rounds": 508,
+     "reached_cap": false,
+     "threshold": 0.9993103035972325,
+     "threshold_search": "refined",
+     "false_prompts": 0,
+     "hours": 0.2326417873965369
+    },
+    {
+     "participant": 13,
+     "rounds": 405,
+     "reached_cap": false,
+     "threshold": 0.9982666291088609,
+     "threshold_search": "refined",
+     "false_prompts": 0,
+     "hours": 0.23262752771377565
+    },
+    {
+     "participant": 14,
+     "rounds": 380,
+     "reached_cap": false,
+     "threshold": 0.998460240692931,
+     "threshold_search": "refined",
+     "false_prompts": 1,
+     "hours": 0.23261966612603935
+    },
+    {
+     "participant": 15,
+     "rounds": 363,
+     "reached_cap": false,
+     "threshold": 0.9995015399939589,
+     "threshold_search": "refined",
+     "false_prompts": 0,
+     "hours": 0.23261517372396262
+    },
+    {
+     "participant": 16,
+     "rounds": 380,
+     "reached_cap": false,
+     "threshold": 0.9986684147027765,
+     "threshold_search": "refined",
+     "false_prompts": 0,
+     "hours": 0.23247028615739607
+    },
+    {
+     "participant": 17,
+     "rounds": 458,
+     "reached_cap": false,
+     "threshold": 0.998205578542548,
+     "threshold_search": "refined",
+     "false_prompts": 0,
+     "hours": 0.2325675000084771
+    }
+   ]
+  }
+ },
+ "preimpact_rows": {
+  "waist": {
+   "n_falls": 255,
+   "pre_impact": 155,
+   "pre_impact_fraction": 0.6078431372549019,
+   "pre_impact_ci95": [
+    0.5467430440273789,
+    0.6657422365400584
+   ],
+   "any_trigger_fraction": 0.6196078431372549,
+   "early_trigger_fraction": 0.00784313725490196,
+   "false_triggers": 3,
+   "everyday_window_hours": 3.79,
+   "false_triggers_per_hour": 0.7916553660306546,
+   "false_triggers_per_hour_ci95": [
+    0.1632583686346265,
+    2.313552923705853
+   ],
+   "lead_s": {
+    "n": 155,
+    "median": 0.19737005233764648,
+    "q25": 0.13603849411010738,
+    "q75": 0.29857652187347417
+   },
+   "lead_at_least": {
+    "0.1": 0.5215686274509804,
+    "0.15": 0.4117647058823529,
+    "0.2": 0.2980392156862745,
+    "0.3": 0.1450980392156863,
+    "0.5": 0.0196078431372549
+   },
+   "by_fall_type": {
+    "forward, hands": {
+     "n": 51,
+     "pre_impact": 38
+    },
+    "forward, knees": {
+     "n": 51,
+     "pre_impact": 28
+    },
+    "backward": {
+     "n": 51,
+     "pre_impact": 38
+    },
+    "sideward": {
+     "n": 51,
+     "pre_impact": 37
+    },
+    "sitting into empty chair": {
+     "n": 51,
+     "pre_impact": 14
+    }
+   },
+   "auroc_window": 0.9968179770773803,
+   "inputs": [
+    "waist"
+   ],
+   "outer_folds_at_round_cap": 0,
+   "per_participant": [
+    {
+     "participant": 1,
+     "rounds": 117,
+     "reached_cap": false,
+     "threshold": 0.9997933659647128,
+     "false_triggers": 0,
+     "hours": 0.22572222222222224
+    },
+    {
+     "participant": 2,
+     "rounds": 126,
+     "reached_cap": false,
+     "threshold": 0.999739661338544,
+     "false_triggers": 0,
+     "hours": 0.22386111111111115
+    },
+    {
+     "participant": 3,
+     "rounds": 124,
+     "reached_cap": false,
+     "threshold": 0.9997080088462053,
+     "false_triggers": 0,
+     "hours": 0.2245277777777778
+    },
+    {
+     "participant": 4,
+     "rounds": 166,
+     "reached_cap": false,
+     "threshold": 0.9987421349258683,
+     "false_triggers": 3,
+     "hours": 0.2272777777777778
+    },
+    {
+     "participant": 5,
+     "rounds": 160,
+     "reached_cap": false,
+     "threshold": 0.9993384221946988,
+     "false_triggers": 0,
+     "hours": 0.22530555555555556
+    },
+    {
+     "participant": 6,
+     "rounds": 136,
+     "reached_cap": false,
+     "threshold": 0.9995616616683823,
+     "false_triggers": 0,
+     "hours": 0.21736111111111112
+    },
+    {
+     "participant": 7,
+     "rounds": 140,
+     "reached_cap": false,
+     "threshold": 0.9996185506727925,
+     "false_triggers": 0,
+     "hours": 0.22661111111111112
+    },
+    {
+     "participant": 8,
+     "rounds": 130,
+     "reached_cap": false,
+     "threshold": 0.9997198807666564,
+     "false_triggers": 0,
+     "hours": 0.19361111111111112
+    },
+    {
+     "participant": 9,
+     "rounds": 130,
+     "reached_cap": false,
+     "threshold": 0.9996409108113856,
+     "false_triggers": 0,
+     "hours": 0.22719444444444448
+    },
+    {
+     "participant": 10,
+     "rounds": 186,
+     "reached_cap": false,
+     "threshold": 0.9997699279001522,
+     "false_triggers": 0,
+     "hours": 0.227
+    },
+    {
+     "participant": 11,
+     "rounds": 169,
+     "reached_cap": false,
+     "threshold": 0.9997320629551619,
+     "false_triggers": 0,
+     "hours": 0.22755555555555557
+    },
+    {
+     "participant": 12,
+     "rounds": 147,
+     "reached_cap": false,
+     "threshold": 0.9997998677940111,
+     "false_triggers": 0,
+     "hours": 0.2267777777777778
+    },
+    {
+     "participant": 13,
+     "rounds": 191,
+     "reached_cap": false,
+     "threshold": 0.9998220363254415,
+     "false_triggers": 0,
+     "hours": 0.22494444444444447
+    },
+    {
+     "participant": 14,
+     "rounds": 119,
+     "reached_cap": false,
+     "threshold": 0.9994233959781907,
+     "false_triggers": 0,
+     "hours": 0.22505555555555556
+    },
+    {
+     "participant": 15,
+     "rounds": 142,
+     "reached_cap": false,
+     "threshold": 0.9995821275438788,
+     "false_triggers": 0,
+     "hours": 0.227
+    },
+    {
+     "participant": 16,
+     "rounds": 176,
+     "reached_cap": false,
+     "threshold": 0.9994262267903673,
+     "false_triggers": 0,
+     "hours": 0.21916666666666668
+    },
+    {
+     "participant": 17,
+     "rounds": 139,
+     "reached_cap": false,
+     "threshold": 0.9996807948110369,
+     "false_triggers": 0,
+     "hours": 0.22055555555555556
+    }
+   ]
+  },
+  "waist_camera": {
+   "n_falls": 255,
+   "pre_impact": 163,
+   "pre_impact_fraction": 0.6392156862745098,
+   "pre_impact_ci95": [
+    0.578610041615825,
+    0.6956891387530487
+   ],
+   "any_trigger_fraction": 0.6509803921568628,
+   "early_trigger_fraction": 0.011764705882352941,
+   "false_triggers": 4,
+   "everyday_window_hours": 3.79,
+   "false_triggers_per_hour": 1.0555404880408727,
+   "false_triggers_per_hour_ci95": [
+    0.28759925709409484,
+    2.7026028771873727
+   ],
+   "lead_s": {
+    "n": 163,
+    "median": 0.2290400981903078,
+    "q25": 0.16319003105163588,
+    "q75": 0.32328007221221944
+   },
+   "lead_at_least": {
+    "0.1": 0.5843137254901961,
+    "0.15": 0.5019607843137255,
+    "0.2": 0.3686274509803922,
+    "0.3": 0.18823529411764706,
+    "0.5": 0.03529411764705882
+   },
+   "by_fall_type": {
+    "forward, hands": {
+     "n": 51,
+     "pre_impact": 37
+    },
+    "forward, knees": {
+     "n": 51,
+     "pre_impact": 34
+    },
+    "backward": {
+     "n": 51,
+     "pre_impact": 37
+    },
+    "sideward": {
+     "n": 51,
+     "pre_impact": 39
+    },
+    "sitting into empty chair": {
+     "n": 51,
+     "pre_impact": 16
+    }
+   },
+   "auroc_window": 0.9977013476187788,
+   "inputs": [
+    "waist",
+    "camera"
+   ],
+   "outer_folds_at_round_cap": 0,
+   "per_participant": [
+    {
+     "participant": 1,
+     "rounds": 149,
+     "reached_cap": false,
+     "threshold": 0.9999278976486207,
+     "false_triggers": 0,
+     "hours": 0.22572222222222224
+    },
+    {
+     "participant": 2,
+     "rounds": 140,
+     "reached_cap": false,
+     "threshold": 0.9998946890025219,
+     "false_triggers": 0,
+     "hours": 0.22386111111111115
+    },
+    {
+     "participant": 3,
+     "rounds": 140,
+     "reached_cap": false,
+     "threshold": 0.9998665763810999,
+     "false_triggers": 0,
+     "hours": 0.2245277777777778
+    },
+    {
+     "participant": 4,
+     "rounds": 167,
+     "reached_cap": false,
+     "threshold": 0.9991559274165792,
+     "false_triggers": 3,
+     "hours": 0.2272777777777778
+    },
+    {
+     "participant": 5,
+     "rounds": 139,
+     "reached_cap": false,
+     "threshold": 0.9998858891418549,
+     "false_triggers": 0,
+     "hours": 0.22530555555555556
+    },
+    {
+     "participant": 6,
+     "rounds": 163,
+     "reached_cap": false,
+     "threshold": 0.9998523137284046,
+     "false_triggers": 0,
+     "hours": 0.21736111111111112
+    },
+    {
+     "participant": 7,
+     "rounds": 139,
+     "reached_cap": false,
+     "threshold": 0.9998433254429383,
+     "false_triggers": 0,
+     "hours": 0.22661111111111112
+    },
+    {
+     "participant": 8,
+     "rounds": 161,
+     "reached_cap": false,
+     "threshold": 0.9998756485355402,
+     "false_triggers": 0,
+     "hours": 0.19361111111111112
+    },
+    {
+     "participant": 9,
+     "rounds": 162,
+     "reached_cap": false,
+     "threshold": 0.9998710371715155,
+     "false_triggers": 0,
+     "hours": 0.22719444444444448
+    },
+    {
+     "participant": 10,
+     "rounds": 205,
+     "reached_cap": false,
+     "threshold": 0.9999549324687149,
+     "false_triggers": 0,
+     "hours": 0.227
+    },
+    {
+     "participant": 11,
+     "rounds": 149,
+     "reached_cap": false,
+     "threshold": 0.9998433540542292,
+     "false_triggers": 0,
+     "hours": 0.22755555555555557
+    },
+    {
+     "participant": 12,
+     "rounds": 167,
+     "reached_cap": false,
+     "threshold": 0.9999393469288196,
+     "false_triggers": 0,
+     "hours": 0.2267777777777778
+    },
+    {
+     "participant": 13,
+     "rounds": 127,
+     "reached_cap": false,
+     "threshold": 0.9997813806244623,
+     "false_triggers": 0,
+     "hours": 0.22494444444444447
+    },
+    {
+     "participant": 14,
+     "rounds": 156,
+     "reached_cap": false,
+     "threshold": 0.9998322771560169,
+     "false_triggers": 1,
+     "hours": 0.22505555555555556
+    },
+    {
+     "participant": 15,
+     "rounds": 175,
+     "reached_cap": false,
+     "threshold": 0.9998718791337093,
+     "false_triggers": 0,
+     "hours": 0.227
+    },
+    {
+     "participant": 16,
+     "rounds": 146,
+     "reached_cap": false,
+     "threshold": 0.9998957410112673,
+     "false_triggers": 0,
+     "hours": 0.21916666666666668
+    },
+    {
+     "participant": 17,
+     "rounds": 167,
+     "reached_cap": false,
+     "threshold": 0.9999079356777123,
+     "false_triggers": 0,
+     "hours": 0.22055555555555556
+    }
+   ]
+  }
+ },
+ "fa_target_per_hour": 1.0,
+ "fa_target_is_placeholder": true,
+ "feature_names_waist": [
+  "svm_mean",
+  "svm_std",
+  "svm_max",
+  "svm_min",
+  "svm_range",
+  "jerk_max",
+  "freefall_frac",
+  "gyro_max",
+  "gyro_mean",
+  "tilt_change",
+  "lean_from_ref",
+  "sway_amp",
+  "step_count",
+  "step_time",
+  "step_time_cv",
+  "vert_vel_peak",
+  "vz_end",
+  "svm_last",
+  "tilt_rate_max",
+  "tilt_rate_hold",
+  "gyro_max_last",
+  "g0_x",
+  "g0_y",
+  "g0_z",
+  "g1_x",
+  "g1_y",
+  "g1_z",
+  "dg_x",
+  "dg_y",
+  "dg_z",
+  "rot_x",
+  "rot_y",
+  "rot_z",
+  "rot25_x",
+  "rot25_y",
+  "rot25_z",
+  "wpk_x",
+  "wpk_y",
+  "wpk_z",
+  "a10_x",
+  "a10_y",
+  "a10_z"
+ ]
+}

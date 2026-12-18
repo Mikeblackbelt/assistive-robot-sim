@@ -43,6 +43,10 @@ def timing(d, launcher):
     if v3 and v3.get("preimpact", {}).get("test"):
         p = v3["preimpact"]["test"]
         runs.append(("v3", "viewer/data/real/v3/results_v3.json", p["lead_s"]["values"], p["n_falls"]))
+    v4 = load("viewer/data/real/v4/results_v4.json")
+    if v4 and v4.get("label") == "RECORDED" and v4.get("preimpact", {}).get("test"):
+        p = v4["preimpact"]["test"]
+        runs.append(("v4", "viewer/data/real/v4/results_v4.json", p["lead_s"]["values"], p["n_falls"]))
     for name, src, leads, n in runs:
         grid = [round(0.01 * i, 2) for i in range(0, 61)]
         out["sources"][name] = dict(

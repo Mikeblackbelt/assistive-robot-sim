@@ -5,6 +5,7 @@ import { direction } from './direction.js';
 import { v2Section } from './v2.js';
 import { upfallSection } from './upfall.js';
 import { v3Section } from './v3.js';
+import { v4Section } from './v4.js';
 
 export const what = `
 <p>The test participants are scored <strong>once</strong>, with thresholds fixed on validation. The <strong>ablation table</strong> adds one sensor at a time: waist threshold rule → waist model → + camera → + insoles → + EEG. An extra row (waist model with no new sensor) separates what the model adds from what a sensor adds.</p>
@@ -83,6 +84,7 @@ export async function render(host) {
   await v2Section(host);
   await v3Section(host);
   await upfallSection(host);
+  await v4Section(host);
 
   // ------------------------------------------------ ROC / PR
   const g = el('div.grid2');

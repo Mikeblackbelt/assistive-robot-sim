@@ -102,7 +102,12 @@ ordinary activity (95\% CI \BaseGbmFACI{}) against our provisional target of \FA
 start of \PreLeadMed{}\,s. Adding signed motion features (v3) raised this to \PreThreeFrac{}
 \PreThreeFracCI{}, with a median head start of \PreThreeLeadMed{}\,s and \PreThreeFT{} false trigger
 in the test participants' everyday activity (95\% CI \PreThreeFTCI{} per hour);
-\PreThreeAtLeastTwo{} of all test falls were caught at least 0.2\,s early.
+\PreThreeAtLeastTwo{} of all test falls were caught at least 0.2\,s early. Adding how each feature
+changed over the preceding second (v4) raised this again to \PreFourFrac{} \PreFourFracCI{}, with a
+median head start of \PreFourLeadMed{}\,s, \PreFourFT{} false triggers (95\% CI \PreFourFTCI{} per hour)
+and \PreFourAtLeastTwo{} of falls caught at least 0.2\,s early; out of fold on the non-test
+participants the gain was similar (\PreFourOOF{} against \PreThreeOOF{} for v3, both at
+\PreFourOOFFA{} false triggers per hour).
 
 \paragraph{Direction.} The earlier direction model used only orientation-free features and was barely
 better than always guessing the most common direction (\DirOneAcc{} vs \DirOneMaj{} one second
@@ -111,12 +116,21 @@ before impact; \UmaDirAcc{} vs about \UmaDirMaj{} when moved to UMAFall). With s
 before, and \DirTrig{} \DirTrigCI{} at the moment the pre-impact trigger fired (\DirTrigN{} falls;
 always-majority baseline \DirTrigMaj{}). For lateral falls at the trigger, precision was
 \DirTrigLatP{} and recall \DirTrigLatR{}. Within UMAFall, with its own sensor axes, accuracy was
-\UmaThreeOne{} one second before impact (baseline \UmaThreeOneMaj{}).
+\UmaThreeOne{} one second before impact (baseline \UmaThreeOneMaj{}). The v4 context features
+helped slightly from half a second out (\DirFourHalf{} vs \DirThreeHalf{} at 0.5\,s, \DirFourFifth{} vs
+\DirThreeFifth{} at 0.2\,s) but not at one second (\DirFourOne{}); at the earlier, more frequent v4
+trigger the direction was right in \DirFourTrig{} \DirFourTrigCI{} of \DirFourTrigN{} falls (baseline
+\DirFourTrigMaj{}).
 
 \paragraph{Camera.} On UP-Fall (\UpNFalls{} falls, \UpHours{}\,h of everyday activity,
 leave-one-participant-out), waist only detected \UpWSens{} at \UpWFA{} false prompts per hour, and
-waist + camera \UpWCSens{} at \UpWCFA{} per hour. UP-Fall publishes only one optical-flow value per
-camera per frame, so this tests a camera motion signal, not a pose model.
+waist + camera \UpWCSens{} at \UpWCFA{} per hour. Those first models were under-fitted (they reached
+their cap on boosting rounds) and lacked the signed features; with both fixed (v4), waist only detected
+\UpFourWSens{} \UpFourWSensCI{} at \UpFourWFA{} false prompts per hour and waist + camera
+\UpFourWCSens{} \UpFourWCSensCI{} at \UpFourWCFA{} per hour. A pre-impact trigger trained on UP-Fall
+fired before the impact marker in \UpPreWFrac{} of falls with the waist alone and \UpPreWCFrac{} with
+waist + camera (\UpPreWFA{} and \UpPreWCFA{} false triggers per hour). UP-Fall publishes only one
+optical-flow value per camera per frame, so this tests a camera motion signal, not a pose model.
 
 \paragraph{How much time a fall leaves.} In UP-Fall, the annotated start of a fall precedes the
 impact marker by a median of \OnsetImpactMed{}\,s (interquartile range \OnsetImpactQa{}--\OnsetImpactQb{}\,s,
