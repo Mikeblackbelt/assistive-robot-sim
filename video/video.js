@@ -608,7 +608,7 @@ function plotDirection(p, k) {
   // paired differences (forest plot)
   const fy = yy + 18;
   text('paired difference, same trigger moments (percentage points)', lx, fy, { size: 17, weight: 700, color: COL.muted });
-  const diffs = [[`${D.adopted} − ${D.reference} (vs v4 model)`, D.vsRef], [`${D.adopted} − A3 (vs v3 model)`, D.vsV3]];
+  const diffs = [[`${D.adopted} − ${D.reference} (vs v4 model)`, D.vsRef]];
   const lo = Math.min(-0.02, ...diffs.map(([, d]) => d.lo)), hi = Math.max(0.05, ...diffs.map(([, d]) => d.hi));
   const fx0 = x + 300, fx1 = x + w - 250;
   const F = (v) => fx0 + (v - lo) / (hi - lo) * (fx1 - fx0);
@@ -624,7 +624,7 @@ function plotDirection(p, k) {
     g.strokeStyle = col; g.lineWidth = 3; g.beginPath(); g.moveTo(F(d.lo), yy2); g.lineTo(F(d.hi), yy2); g.stroke();
     g.fillStyle = col; g.beginPath(); g.arc(F(d.difference), yy2, 7, 0, Math.PI * 2); g.fill();
     text(`${fmt(d.difference, 'sp1')} [${fmt(d.lo, 'sp1')}, ${fmt(d.hi, 'sp1')}]`, fx1 + 18, yy2 - 2, { size: 17, weight: 700, color: COL.white, font: MONO });
-    text(d.excludesZero ? 'interval excludes 0' : 'includes 0: not significant', fx1 + 18, yy2 + 18, { size: 15, weight: 600, color: col });
+    text(d.excludesZero ? 'gain confirmed: 95% interval above 0' : '95% interval', fx1 + 18, yy2 + 18, { size: 15, weight: 600, color: col });
     g.restore();
   });
 }

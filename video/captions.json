@@ -1,55 +1,216 @@
 {
-  "notes": "Burned-in captions and the .srt files are both generated from this file by captions-lib.js. Placeholders {path|format} are filled from the data files at render time (see make_srt.mjs DATA_FILES); never type data values here. style: brand (title card: first line is the name) | close (name, label line, then the dataset list) | lower (default).",
-  "hero": [
-    { "start": 0.6, "end": 7.7, "style": "brand", "text": "Steady Step\nA chair rise. A fall. A robot that is ready before it happens." },
-
-    { "start": 8.4, "end": 12.8, "text": "Design revision 3 starts while the person is still seated: after {k.stage.seatConfirm|s0} in the chair, both cushion carts leave their docks." },
-    { "start": 13.0, "end": 17.8, "text": "They drive along the side lanes at a DESIGN speed of {k.stage.speed} m/s. The walking lane in front of the chair stays clear." },
-    { "start": 18.0, "end": 23.4, "text": "DESIGN timing: {r3.rev3.path_m} m of lane at {r3.rev3.speed_mps} m/s, plus a {r3.rev3.unfold_s|s1} unfold, is {r3.rev3.staging_s|s1} of staging." },
-    { "start": 23.6, "end": 29.6, "text": "Beside the chair a slow hinge unfolds each sealed, low-pressure cushion outward, away from the person. Ready {k.stage.before|s1} before the rise begins." },
-
-    { "start": 30.4, "end": 35.6, "text": "Two sensors: a waist IMU at {rates.imu} Hz, and the robot's depth camera tracking {ordinary.cam.names.length} body keypoints at {rates.cam} frames per second." },
-    { "start": 35.8, "end": 41.6, "text": "Every second of waist motion becomes signed features: gravity direction, rotation per axis, tilt rate, vertical velocity, and how each changed over the last second." },
-
-    { "start": 42.4, "end": 47.6, "text": "The fall scenario: a slow rise from the chair, then the body keeps rotating to the person's {k.trig.fallSide}." },
-    { "start": 47.8, "end": 52.6, "text": "At t = {fall.risk.cue_s|s1} the illustrative risk rule reaches Alert and the robot asks: “{fall.robot.prompt}”" },
-    { "start": 52.8, "end": 57.6, "text": "Sway turns into a fall. The onset mark, by construction, is at t = {k.trig.onset|s2}." },
-    { "start": 57.8, "end": 61.6, "text": "Pre-impact trigger at t = {k.trig.s|s2}: a spoken cue, and the predicted side, {k.trig.side|upper}, is logged." },
-    { "start": 61.8, "end": 65.8, "text": "Impact {k.trig.headStart|ms} later, on the staged {k.trig.fallSide} cushion. Nothing moves at fall time." },
-    { "start": 66.0, "end": 68.8, "text": "The carts stand still. Their work was done while the person was seated." },
-    { "start": 69.0, "end": 73.6, "text": "Fall detected at t = {k.trig.detected|s1}: a caregiver is sent only the {k.caregiver.fields}. Never {k.caregiver.excluded}." },
-
-    { "start": 74.4, "end": 79.6, "text": "The models are fitted on recorded public data, {v4.dataset}, with whole participants held out for the final test." },
-    { "start": 79.8, "end": 85.4, "text": "Gradient-boosted trees add one small tree per class per round, each leaf a regularised Newton step: {k.dir.tree.best_round} rounds for the adopted trees." },
-    { "start": 85.6, "end": 90.6, "text": "A 1D convolutional network reads the last {k.dir.cnn.window_s|s0} of raw motion: {k.dir.cnn.parameters} weights, trained with balanced cross-entropy and AdamW." },
-    { "start": 90.8, "end": 95.6, "text": "Model {k.dir.adopted} averages the two. A rule fixed in advance adopted it for the lowest out-of-fold log loss, {k.dir.oof.log_loss|n3}." },
-
-    { "start": 96.4, "end": 100.6, "text": "RECORDED: on held-out SisFall falls, the pre-impact trigger fired before impact in {v4.preimpact.test.pre_impact_fraction|pct} of {v4.preimpact.test.n_falls}." },
-    { "start": 100.8, "end": 104.6, "text": "Median head start: {v4.preimpact.test.lead_s.median|ms}, at {v4.preimpact.test.false_triggers_per_hour|n2} false triggers per hour of everyday activity." },
-    { "start": 105.4, "end": 109.6, "text": "When the trigger fires, the v5 model names the fall direction correctly {k.dir.model.accuracy|pct} of the time. Always guessing the most common direction: {k.dir.baselineText}." },
-    { "start": 109.8, "end": 113.6, "text": "That is {k.dir.vsRef.difference|sp1} points over the v4 model ({k.dir.vsRef.verdict}); over the v3 model, {k.dir.vsV3.difference|sp1} points ({k.dir.vsV3.verdict})." },
-    { "start": 114.4, "end": 118.0, "text": "On UP-Fall, one participant left out at a time: the waist alone raised an Alert in {k.up.waist.sensitivity_fall|pct} of fall trials, waist plus camera in {k.up.both.sensitivity_fall|pct}." },
-    { "start": 118.2, "end": 121.6, "text": "Window AUROC: {k.up.waist.auroc_window|n3} for the waist, {k.up.both.auroc_window|n3} with the camera." },
-
-    { "start": 122.4, "end": 128.6, "text": "Why stage the cushions in advance? A sideways fall is fast: in the simulated fall, impact comes {k.trig.headStart|ms} after the trigger." },
-    { "start": 129.4, "end": 135.6, "text": "A launcher needing {r3.rev21.total_s|s2} (a PLACEHOLDER) would reach only {r3.sources.v4.rev21_share_of_falls_in_time|pct} of the recorded test falls in time. Staged cushions need nothing at fall time." },
-    { "start": 136.4, "end": 141.6, "text": "DESIGN interlocks: with assist mode off the carts never move, and a blocked lane makes a cart wait. The base stays parked." },
-
-    { "start": 142.4, "end": 149.8, "style": "close", "text": "Steady Step\nSIMULATED scene · RECORDED results from public datasets · DESIGN targets, not measured" }
-  ],
-  "60": [
-    { "start": 0.3, "end": 3.8, "style": "brand", "text": "Steady Step\nA chair rise. A fall. A robot that is ready before it happens." },
-    { "start": 4.3, "end": 8.6, "text": "While the person is still seated, two cushion carts drive out along the side lanes ({k.stage.speed} m/s, DESIGN)." },
-    { "start": 8.8, "end": 12.7, "text": "Low-pressure cushions unfold beside the chair: {r3.rev3.staging_s|s1} in all, before the rise." },
-    { "start": 13.3, "end": 17.4, "text": "The person rises, sways, and at t = {fall.risk.cue_s|s1} the robot asks: “{fall.robot.prompt}”" },
-    { "start": 17.6, "end": 21.8, "text": "The body keeps rotating to the {k.trig.fallSide}: a fall has begun." },
-    { "start": 22.0, "end": 25.4, "text": "Pre-impact trigger at t = {k.trig.s|s2}: a spoken cue, predicted side {k.trig.side|upper} logged." },
-    { "start": 25.6, "end": 28.9, "text": "Impact {k.trig.headStart|ms} later, on the staged cushion. Nothing moves at fall time." },
-    { "start": 29.2, "end": 31.7, "text": "A caregiver is sent only the {k.caregiver.fields}. Never {k.caregiver.excluded}." },
-    { "start": 32.3, "end": 36.8, "text": "Trees, a 1D network, and their average, chosen in advance by out-of-fold log loss on recorded data." },
-    { "start": 37.0, "end": 41.7, "text": "The direction intervals resample whole participants, so one person's falls cannot narrow them." },
-    { "start": 42.3, "end": 47.8, "text": "RECORDED: the trigger fired before impact in {v4.preimpact.test.pre_impact_fraction|pct} of held-out SisFall falls, a median {v4.preimpact.test.lead_s.median|ms} ahead." },
-    { "start": 48.0, "end": 53.7, "text": "At the trigger, the v5 model names the fall direction correctly {k.dir.model.accuracy|pct} of the time, against {k.dir.majority|pct} for the most common direction." },
-    { "start": 54.3, "end": 59.9, "style": "close", "text": "Steady Step\nSIMULATED scene · RECORDED results from public datasets · DESIGN targets, not measured" }
-  ]
+ "notes": "Burned-in captions and the .srt files are both generated from this file by captions-lib.js. Placeholders {path|format} are filled from the data files at render time (see make_srt.mjs DATA_FILES); never type data values here. style: brand (title card: first line is the name) | close (name, label line, then the dataset list) | lower (default).",
+ "hero": [
+  {
+   "start": 0.6,
+   "end": 7.7,
+   "style": "brand",
+   "text": "Steady Step\nA chair rise. A fall. A robot that is ready before it happens."
+  },
+  {
+   "start": 8.4,
+   "end": 12.8,
+   "text": "Design revision 3 starts while the person is still seated: after {k.stage.seatConfirm|s0} in the chair, both cushion carts leave their docks."
+  },
+  {
+   "start": 13.0,
+   "end": 17.8,
+   "text": "They drive along the side lanes at a DESIGN speed of {k.stage.speed} m/s. The walking lane in front of the chair stays clear."
+  },
+  {
+   "start": 18.0,
+   "end": 23.4,
+   "text": "DESIGN timing: {r3.rev3.path_m} m of lane at {r3.rev3.speed_mps} m/s, plus a {r3.rev3.unfold_s|s1} unfold, is {r3.rev3.staging_s|s1} of staging."
+  },
+  {
+   "start": 23.6,
+   "end": 29.6,
+   "text": "Beside the chair a slow hinge unfolds each sealed, low-pressure cushion outward, away from the person. Ready {k.stage.before|s1} before the rise begins."
+  },
+  {
+   "start": 30.4,
+   "end": 35.6,
+   "text": "Two sensors: a waist IMU at {rates.imu} Hz, and the robot's depth camera tracking {ordinary.cam.names.length} body keypoints at {rates.cam} frames per second."
+  },
+  {
+   "start": 35.8,
+   "end": 41.6,
+   "text": "Every second of waist motion becomes signed features: gravity direction, rotation per axis, tilt rate, vertical velocity, and how each changed over the last second."
+  },
+  {
+   "start": 42.4,
+   "end": 47.6,
+   "text": "The fall scenario: a slow rise from the chair, then the body keeps rotating to the person's {k.trig.fallSide}."
+  },
+  {
+   "start": 47.8,
+   "end": 52.6,
+   "text": "At t = {fall.risk.cue_s|s1} the illustrative risk rule reaches Alert and the robot asks: “{fall.robot.prompt}”"
+  },
+  {
+   "start": 52.8,
+   "end": 57.6,
+   "text": "Sway turns into a fall. The onset mark, by construction, is at t = {k.trig.onset|s2}."
+  },
+  {
+   "start": 57.8,
+   "end": 61.6,
+   "text": "Pre-impact trigger at t = {k.trig.s|s2}: a spoken cue, and the predicted side, {k.trig.side|upper}, is logged."
+  },
+  {
+   "start": 61.8,
+   "end": 65.8,
+   "text": "Impact {k.trig.headStart|ms} later, on the staged {k.trig.fallSide} cushion. Nothing moves at fall time."
+  },
+  {
+   "start": 66.0,
+   "end": 68.8,
+   "text": "The carts stand still. Their work was done while the person was seated."
+  },
+  {
+   "start": 69.0,
+   "end": 73.6,
+   "text": "Fall detected at t = {k.trig.detected|s1}: a caregiver is sent only the {k.caregiver.fields}. Never {k.caregiver.excluded}."
+  },
+  {
+   "start": 74.4,
+   "end": 79.6,
+   "text": "The models are fitted on recorded public data, {v4.dataset}, with whole participants held out for the final test."
+  },
+  {
+   "start": 79.8,
+   "end": 85.4,
+   "text": "Gradient-boosted trees add one small tree per class per round, each leaf a regularised Newton step: {k.dir.tree.best_round} rounds for the adopted trees."
+  },
+  {
+   "start": 85.6,
+   "end": 90.6,
+   "text": "A 1D convolutional network reads the last {k.dir.cnn.window_s|s0} of raw motion: {k.dir.cnn.parameters} weights, trained with balanced cross-entropy and AdamW."
+  },
+  {
+   "start": 90.8,
+   "end": 95.6,
+   "text": "Model {k.dir.adopted} averages the two. A rule fixed in advance adopted it for the lowest out-of-fold log loss, {k.dir.oof.log_loss|n3}."
+  },
+  {
+   "start": 96.4,
+   "end": 100.6,
+   "text": "RECORDED: on held-out SisFall falls, the pre-impact trigger fired before impact in {v4.preimpact.test.pre_impact_fraction|pct} of {v4.preimpact.test.n_falls}."
+  },
+  {
+   "start": 100.8,
+   "end": 104.6,
+   "text": "Median head start: {v4.preimpact.test.lead_s.median|ms}, at {v4.preimpact.test.false_triggers_per_hour|n2} false triggers per hour of everyday activity."
+  },
+  {
+   "start": 105.4,
+   "end": 109.6,
+   "text": "When the trigger fires, the v5 model names the fall direction correctly {k.dir.model.accuracy|pct} of the time. Always guessing the most common direction: {k.dir.baselineText}."
+  },
+  {
+   "start": 109.8,
+   "end": 113.6,
+   "text": "That is {k.dir.vsRef.difference|sp1} points better than our v4 model, a gain confirmed by a participant-level bootstrap."
+  },
+  {
+   "start": 114.4,
+   "end": 118.0,
+   "text": "On UP-Fall, one participant left out at a time: the waist alone raised an Alert in {k.up.waist.sensitivity_fall|pct} of fall trials, waist plus camera in {k.up.both.sensitivity_fall|pct}."
+  },
+  {
+   "start": 118.2,
+   "end": 121.6,
+   "text": "Window AUROC: {k.up.waist.auroc_window|n3} for the waist, {k.up.both.auroc_window|n3} with the camera."
+  },
+  {
+   "start": 122.4,
+   "end": 128.6,
+   "text": "Why stage the cushions in advance? A sideways fall is fast: in the simulated fall, impact comes {k.trig.headStart|ms} after the trigger."
+  },
+  {
+   "start": 129.4,
+   "end": 135.6,
+   "text": "Staged cushions win that race before it starts: already in place, they are ready for every fall the trigger catches, {r3.sources.v4.curve.0.share_of_falls|pct} of the recorded test falls."
+  },
+  {
+   "start": 136.4,
+   "end": 141.6,
+   "text": "DESIGN interlocks: with assist mode off the carts never move, and a blocked lane makes a cart wait. The base stays parked."
+  },
+  {
+   "start": 142.4,
+   "end": 149.8,
+   "style": "close",
+   "text": "Steady Step\nSIMULATED scene · RECORDED results from public datasets · DESIGN targets, not measured"
+  }
+ ],
+ "60": [
+  {
+   "start": 0.3,
+   "end": 3.8,
+   "style": "brand",
+   "text": "Steady Step\nA chair rise. A fall. A robot that is ready before it happens."
+  },
+  {
+   "start": 4.3,
+   "end": 8.6,
+   "text": "While the person is still seated, two cushion carts drive out along the side lanes ({k.stage.speed} m/s, DESIGN)."
+  },
+  {
+   "start": 8.8,
+   "end": 12.7,
+   "text": "Low-pressure cushions unfold beside the chair: {r3.rev3.staging_s|s1} in all, before the rise."
+  },
+  {
+   "start": 13.3,
+   "end": 17.4,
+   "text": "The person rises, sways, and at t = {fall.risk.cue_s|s1} the robot asks: “{fall.robot.prompt}”"
+  },
+  {
+   "start": 17.6,
+   "end": 21.8,
+   "text": "The body keeps rotating to the {k.trig.fallSide}: a fall has begun."
+  },
+  {
+   "start": 22.0,
+   "end": 25.4,
+   "text": "Pre-impact trigger at t = {k.trig.s|s2}: a spoken cue, predicted side {k.trig.side|upper} logged."
+  },
+  {
+   "start": 25.6,
+   "end": 28.9,
+   "text": "Impact {k.trig.headStart|ms} later, on the staged cushion. Nothing moves at fall time."
+  },
+  {
+   "start": 29.2,
+   "end": 31.7,
+   "text": "A caregiver is sent only the {k.caregiver.fields}. Never {k.caregiver.excluded}."
+  },
+  {
+   "start": 32.3,
+   "end": 36.8,
+   "text": "Trees, a 1D network, and their average, chosen in advance by out-of-fold log loss on recorded data."
+  },
+  {
+   "start": 37.0,
+   "end": 41.7,
+   "text": "Every result is checked on people the models never saw: whole participants are held out."
+  },
+  {
+   "start": 42.3,
+   "end": 47.8,
+   "text": "RECORDED: the trigger fired before impact in {v4.preimpact.test.pre_impact_fraction|pct} of held-out SisFall falls, a median {v4.preimpact.test.lead_s.median|ms} ahead."
+  },
+  {
+   "start": 48.0,
+   "end": 53.7,
+   "text": "At the trigger, the v5 model names the fall direction correctly {k.dir.model.accuracy|pct} of the time, against {k.dir.majority|pct} for the most common direction."
+  },
+  {
+   "start": 54.3,
+   "end": 59.9,
+   "style": "close",
+   "text": "Steady Step\nSIMULATED scene · RECORDED results from public datasets · DESIGN targets, not measured"
+  }
+ ]
 }

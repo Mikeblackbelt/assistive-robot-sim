@@ -242,6 +242,21 @@ PLACEHOLDER). The airbag belt carries the waist sensor and decides locally; Blue
 log and status, never video or EEG. Both will be tested on the bench before any decision; the projectile is
 never fired toward a person.
 
+\section{Projectile launch angle (simulation, not tested)}
+\texttt{scripts/projectile\_opt.py} integrates the folded cushion with quadratic drag for every launch angle and
+speed (RK4, 1\,ms), solves the speed that lands on the simulated pelvis landing point for each angle, and maximises
+$C(t_\text{latch}+T+t_\text{settle})\,P_\text{hit}$, where $C$ is the share of RECORDED head starts (v4 trigger) at
+least that long and $P_\text{hit}$ follows from PLACEHOLDER launcher errors ($\PoSigTh^\circ$ in angle, \PoSigV\% in
+speed, $1^\circ$ in azimuth) and half the cushion size. Limits: launch speed $\le$ \PoVmax{}\,km/h, apex $\le$ 1\,m,
+landing energy $\le$ \PoECap{}\,J (PLACEHOLDERS). Optimum: $\theta^\star = \PoAngle^\circ$, \PoKmh{}\,km/h, in place
+after \PoTotal{}\,s, \PoCov{} of the recorded falls, $P_\text{hit}$ = \PoHit. The most accurate angle
+(\PoLobAngle$^\circ$) needs \PoLobTotal{}\,s and reaches \PoLobCov; with a \PoCapHi{}\,J limit the optimum reaches
+\PoCapHiCov. A gradient-boosted surrogate trained on \SuN{} solved situations (distance, launch height, head start)
+chose angles within \SuAngMae$^\circ$ of the optimiser on \SuNTest{} held-out situations; flown through the physics,
+its launches landed a median \SuMissMed{}\,cm from the target (95th percentile \SuMissP{}\,cm), all within the cushion,
+with in-time agreement \SuInTime. It learns the optimiser, not real falls; on the robot its inputs would come from the
+direction model and the team's recordings (TBD). Results: \texttt{docs/design/projectile\_opt.json}.
+
 \section{Limitations}
 Staged falls by young adults onto mats are not real falls of older adults. The impact marker is automatic.
 UP-Fall's camera signal is one value per camera. Left versus right is unlabelled. The SisFall test participants

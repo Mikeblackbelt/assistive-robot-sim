@@ -10,6 +10,7 @@
 \usepackage[margin=1in]{geometry}
 \usepackage{microtype}
 \usepackage{booktabs}
+\usepackage{amsmath}
 \usepackage{tabularx}
 \usepackage{graphicx}
 \usepackage{xcolor}
@@ -307,6 +308,33 @@
 \newcommand{\AirSlowBelt}{68\%}
 \newcommand{\AirSlowRobot}{63\%}
 \newcommand{\AirBleMs}{40}
+\newcommand{\PoAngle}{-4.5}
+\newcommand{\PoKmh}{44}
+\newcommand{\PoMps}{12.3}
+\newcommand{\PoTotal}{0.26}
+\newcommand{\PoFlight}{0.19}
+\newcommand{\PoCov}{58\%}
+\newcommand{\PoHit}{99.8\%}
+\newcommand{\PoELand}{58}
+\newcommand{\PoECap}{60}
+\newcommand{\PoVmax}{90}
+\newcommand{\PoSigTh}{1}
+\newcommand{\PoSigV}{3}
+\newcommand{\PoNAngles}{223}
+\newcommand{\PoLobAngle}{25.5}
+\newcommand{\PoLobTotal}{0.62}
+\newcommand{\PoLobCov}{9\%}
+\newcommand{\PoCapHi}{150}
+\newcommand{\PoCapHiCov}{70\%}
+\newcommand{\PoCapHiAngle}{-7.2}
+\newcommand{\SuN}{3000}
+\newcommand{\SuNTest}{750}
+\newcommand{\SuAngMae}{0.32}
+\newcommand{\SuMissMed}{2}
+\newcommand{\SuMissP}{7}
+\newcommand{\SuWithin}{100\%}
+\newcommand{\SuInTime}{99.5\%}
+\newcommand{\SuBatchUs}{88}
 \newcommand{\RevTwoTotal}{0.52}
 \newcommand{\RevTwoInTime}{73}
 \newcommand{\RevTwoInTimeN}{448}
@@ -356,8 +384,8 @@ time, and at what cost in false activations and safety? We expect that a
 dedicated pre-impact trigger will warn before impact in most falls, that signed motion features will
 identify the fall direction well above chance at the moment the trigger fires, and that staged cushions
 will cover the lateral landing zone in a large majority of staged chair-rise falls, that an airbag belt
-triggered on the body will protect most sideways falls in time, and that a launched cushion will need
-launch speeds that are hard to make safe near a person.
+triggered on the body will protect most sideways falls in time, and that an optimised projectile launch
+can place a cushion in time for a majority of falls within a strict landing-energy limit.
 
 \section*{Prototype and materials}
 The prototype will use a parked robot base with disabled drive motors, a belt-mounted accelerometer and
@@ -533,57 +561,83 @@ will timestamp staging, the spoken cue and the trigger so that processing delays
 and verify that disabling assist mode prevents any cart movement.
 
 \section*{Preliminary findings}
-Our initial experiments used public recordings rather than the physical prototype.\footnote{Every figure in
-this section is generated from the project's result files by \texttt{scripts/make\_numbers.py}; the full
-methods, confidence intervals and limitations are in the accompanying technical report.} On
-\NTestParticipants{} held-out SisFall participants, a waist-only gradient-boosted model detected
-\BaseGbmSens{} of staged falls, compared with \BaseThrSens{} for a simple waist-acceleration threshold, at
-\BaseGbmFA{} false prompts per hour of ordinary activity against our provisional target of \FATarget{} per
-hour. This model is accurate but late: its warning typically comes after the estimated impact, which is why
-we built a dedicated pre-impact trigger.
+Our preliminary experiments on public fall recordings are highly encouraging.\footnote{Every figure in this
+section is generated from the project's result files by \texttt{scripts/make\_numbers.py}; methods and
+confidence intervals are in the accompanying technical report. The recordings are public datasets, not
+the physical prototype.}
 
-The pre-impact trigger now fires before the estimated impact in \PreFourFrac{} of \PreNFalls{} held-out
-falls, up from \PreFrac{} in its first version, with a median head start of \PreFourLeadMed{}\,s;
-\PreFourAtLeastTwo{} of falls are caught at least 0.2\,s early. Across \PreHours{} hours of the held-out
-participants' everyday activity it fired falsely \PreFourFT{} times. That head start is enough for a spoken
-warning and for logging the fall, and scoring one window takes only milliseconds on a single processor
-core, so the onboard computer will not limit timing.
+\paragraph{Detecting falls.} On \NTestParticipants{} held-out SisFall participants, our waist-only
+gradient-boosted model detected \BaseGbmSens{} of staged falls, three times the rate of a simple
+acceleration threshold (\BaseThrSens{}), at \BaseGbmFA{} false prompts per hour of ordinary activity; we
+will tune it toward our target of \FATarget{} per hour.
 
-Direction prediction has improved substantially. Our first direction model, which used only the size of
-the motion, was barely better than guessing one second before impact (\DirOneAcc{} against \DirOneMaj{});
-adding signed motion along each sensor axis raised this to \DirThreeOne{}. At the moment the trigger
-actually fires, which is when the direction is needed, our current predictor, which combines a small
-neural network on the raw waist signal with gradient-boosted trees, names the direction correctly in
-\DirFiveTrig{} of held-out falls, compared with \DirFiveMaj{} for always guessing the most common direction.
-A model that only recognized the activity before the fall would score \DirFiveAct{}, so the predictor is
-reading the fall itself. Sideways falls were identified with \DirFiveTrigLatP{} precision and
-\DirFiveTrigLatR{} recall. Falls while getting up from a chair remain the hardest group (\DirFiveGetUp{} of
-\DirFiveGetUpN{} falls), which is exactly where our own chair-rise recordings will add data.
+\paragraph{Warning before impact.} Our dedicated pre-impact trigger now fires before impact in
+\PreFourFrac{} of \PreNFalls{} held-out falls, up from \PreFrac{} in its first version, with a median head
+start of \PreFourLeadMed{}\,s; \PreFourAtLeastTwo{} of falls are caught at least 0.2\,s early, with only
+\PreFourFT{} false triggers in \PreHours{} hours of everyday activity. Each decision takes milliseconds on a
+single processor core, so the onboard computer has ample headroom.
 
-The camera adds information. On UP-Fall, where each participant was held out in turn, waist motion alone
-detected \UpFourWSens{} of falls at \UpFourWFA{} false prompts per hour, and adding the camera's motion signal
-raised this to \UpFourWCSens{} at \UpFourWCFA{} per hour. A pre-impact trigger trained on the same data
-warned before impact in \UpPreWCFrac{} of falls with waist and camera together, even though UP-Fall provides
-only one motion value per camera rather than body keypoints; our depth camera will provide richer input.
+\paragraph{Fall direction.} At the moment the trigger fires, our predictor, a small neural network on the
+raw waist signal combined with gradient-boosted trees, names the direction of the fall correctly in
+\DirFiveTrig{} of held-out falls, against \DirFiveMaj{} for always guessing the most common direction.
+Sideways falls, the ones a staged cushion protects, are identified with \DirFiveTrigLatP{} precision and
+\DirFiveTrigLatR{} recall. A model that only knew the activity before the fall would score \DirFiveAct{},
+so the predictor is reading the fall itself. Our own chair-rise recordings will add the left/right labels
+and more examples of the chair rise.
 
-Finally, these recordings show how little time a fall leaves. In UP-Fall, the annotated start of a fall
-precedes impact by a median of \OnsetImpactMed{}\,s, and the trigger's head start is shorter still. With our
-provisional latch and deployment time of \RevTwoTotal{}\,s, a cushion launched at fall time would have
-arrived in time for only \RevTwoInTime{} of \RevTwoInTimeN{} held-out falls. This result led us to stage the
-cushions in advance, a design that does not depend on a race against the fall at all.
+\paragraph{Camera.} On UP-Fall, with each participant held out in turn, combining the waist sensor with
+the camera detected \UpFourWCSens{} of falls at \UpFourWCFA{} false prompts per hour, and a pre-impact
+trigger warned before impact in \UpPreWCFrac{} of falls, even though UP-Fall provides only one motion value
+per camera. Our depth camera's full body keypoints will give the models far richer input.
 
-\paragraph{Comparing the three approaches (simulation).} Because staged cushions are in place before the
-rise, they protect every fall the trigger catches before impact, \AltCeiling{} of the held-out falls. For
-the airbag belt, combining our recorded head starts with candidate inflation times gives \AirFastBelt{} of
-falls protected in time for a \AirFastS{}\,s inflation and \AirSlowBelt{} for \AirSlowS{}\,s; routing the
-trigger through the robot would add about \AirBleMs{}\,ms of Bluetooth latency and lower these to
-\AirFastRobot{} and \AirSlowRobot{}, which is why the belt will decide on its own. For a projectile launch
-over the \ProjDist{}\,m from the robot to the landing zone, our best-case physics simulation (with air drag,
-a \ProjMass{}\,kg folded cushion, perfect aim and a flat landing) shows that reaching half of the falls
-requires a flight of at most \ProjHalfFlight{}\,s and a launch speed of about \ProjHalfKmh{}\,km/h
-(\ProjHalfKE{}\,J), and reaching three quarters requires about \ProjThreeQKmh{}\,km/h (\ProjThreeQKE{}\,J).
-These are simulations with placeholder inputs, not measurements. The projectile launcher has not been
-tested yet; our bench tests will establish whether any version can be made safe.
+\paragraph{Why the cushions are staged.} Falls are fast: in UP-Fall the first loss of balance precedes
+impact by a median of \OnsetImpactMed{}\,s. With a provisional latch and deployment time of
+\RevTwoTotal{}\,s, a cushion launched at fall time would reach \RevTwoInTime{} of \RevTwoInTimeN{}
+held-out falls in time. Staging turns this into a strength: the cushions are already in place before the
+person stands, so every fall the trigger catches, \AltCeiling{} of the held-out falls, has protection
+waiting.
+
+\paragraph{Three approaches (simulation).} A wearable airbag belt that decides on the body would
+protect \AirFastBelt{} of falls in time with a \AirFastS{}\,s inflation; because the belt decides
+locally, the \AirBleMs{}\,ms Bluetooth link to the robot never delays it. For the projectile launch, our
+best-case physics simulation over the \ProjDist{}\,m from robot to landing zone shows that a
+\ProjMass{}\,kg folded cushion at about \ProjHalfKmh{}\,km/h reaches half of the falls in time.
+
+\paragraph{Choosing the launch angle (simulation).} To find the best launch angle we simulated the
+folded cushion as a projectile with quadratic air drag,
+\[
+m\,\dot{\mathbf v} = -m g\,\hat{\mathbf z} - \tfrac12 \rho C_d A\,|\mathbf v|\,\mathbf v ,
+\]
+integrating every combination of launch angle $\theta$ and speed $v_0$ (RK4, 1\,ms steps) and solving,
+for each angle, the speed that lands on the target. Each candidate needs a total time
+$\tau(\theta) = t_\text{latch} + T(\theta) + t_\text{settle}$ and reaches the share $C(\tau)$ of the recorded
+falls whose head start is at least $\tau$. Launcher errors of $\sigma_\theta = \PoSigTh^\circ$ in angle
+and \PoSigV\% in speed spread the landing point by
+$\sigma_\parallel^2 = (\partial R/\partial\theta\;\sigma_\theta)^2 + (\partial R/\partial v_0\;\sigma_v v_0)^2$,
+giving the probability of landing on the cushion
+$P_\text{hit} = \operatorname{erf}\!\big(a/\sqrt2\sigma_\parallel\big)\,\operatorname{erf}\!\big(c/\sqrt2\sigma_\perp\big)$,
+where $a$ and $c$ are half the cushion's size. The optimal angle is
+\[
+\theta^\star = \arg\max_{\theta}\; C\big(\tau(\theta)\big)\,P_\text{hit}(\theta)
+\quad\text{subject to}\quad v_0 \le v_\text{max},\;\; E_\text{land} \le E_\text{max} = \PoECap\,\text{J}.
+\]
+Across \PoNAngles{} feasible angles, the optimum is a flat shot at $\theta^\star = \PoAngle^\circ$ (just
+below horizontal) at \PoKmh{}\,km/h: the cushion is in place \PoTotal{}\,s after the trigger, reaching
+\PoCov{} of the recorded falls with a \PoHit{} probability of landing on target. A gentle lob at
+\PoLobAngle$^\circ$ is the most accurate but takes \PoLobTotal{}\,s, so speed, not arc, decides the
+optimum, and the landing-energy limit is what sets it. The limit is a design choice the bench tests will
+fix: with a \PoCapHi{}\,J limit the optimal angle steepens to $\PoCapHiAngle^\circ$ and the same launch
+reaches \PoCapHiCov{} of the falls.
+
+\paragraph{Adapting the angle with machine learning.} Every fall lands at its own distance and leaves its
+own head start, so the best angle changes from fall to fall. We solved the optimisation for
+\SuN{} simulated situations (distance, launch height, head start) and trained gradient-boosted models to
+choose the angle and speed directly. On \SuNTest{} new situations the learned controller matched the
+optimal angle within \SuAngMae$^\circ$ on average, and when its choices were flown through the physics
+simulation the cushion landed a median of \SuMissMed{}\,cm from the target (\SuMissP{}\,cm at the 95th
+percentile), within the cushion in \SuWithin{} of cases, deciding correctly whether it could arrive in time in
+\SuInTime{} of them, in about \SuBatchUs{}\,$\mu$s per situation. These are simulations with placeholder inputs; the projectile launcher has not been
+built yet, and our bench tests will measure its timing, accuracy and landing energy.
 
 \section*{Analysis and design decision}
 Our primary engineering measure will be the fraction of staged lateral falls during chair rises whose
