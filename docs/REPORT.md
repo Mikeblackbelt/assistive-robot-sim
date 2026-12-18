@@ -48,6 +48,10 @@ named next to it. The viewer reads those files directly; nothing in it is typed 
 | 109871 | v4 UP-Fall, small run (held-out participants never scored) | COMPLETED | 00:09:03 |
 | 109872 | v4 SisFall, full (D4, E4, F4) | COMPLETED | 00:12:11 |
 | 109873 | v4 UP-Fall, full (U1, U2) | COMPLETED | 01:29:47 |
+| 109931 | v5, small run (failed: no trigger moments at smoke caps; fixed in 949b421) | FAILED | 00:00:42 |
+| 109932 | v5, full (cancelled: its smoke dependency had failed) | CANCELLED | |
+| 109933 | v5, small run (test participants dropped from the sample list) | COMPLETED | 00:00:28 |
+| 109934 | v5, full (direction at the deployed trigger's moments) | COMPLETED | 00:07:23 |
 
 Source: `sacct --parsable2` output (`runs/sacct_jobs.txt` on the cluster), converted to `viewer/data/real/jobs.json` by `scripts/jobs_from_sacct.py`. The SisFall, direction and UMAFall results of 109755 are identical to 109484 (fixed seed). Commits are recorded in each
 `manifest.json`.
@@ -254,3 +258,19 @@ quoted in the LaTeX documents through `numbers.tex`.
 - **Design check:** `scripts/design_r3.py` now uses the v4 head starts; the revision 2.1 launch would still be in time
   for 73 of 448 falls with the placeholder latch and deployment times, so the revision 3 decision stands until the
   bench test measures those times (a faster mechanism would cover more falls).
+
+## 11. v5: direction measured where the trigger fires (jobs 109931–109934)
+
+Pre-registered in `config/train_v5.json` before any fit (commit a7c75ff). Results: `viewer/data/real/v5/`.
+- **Reproduction guard passed:** the refitted v3 and v4 pre-impact models reproduced their recorded test counts
+  exactly, so every candidate is scored at the same moments (where the v4 trigger fires).
+- **The v3 vs v4 'drop' was mostly the moment:** at the v4 trigger moments the v3 direction model scores 85.0% and
+  the v4 model 83.6%; at the v3 trigger moments both score 88%.
+- **Adopted: D** (average of the 1D network C and trees trained on the last 0.6 s, B3). Out of fold 86.6% vs 84.5%
+  for the better of the v3/v4 models (margin 2 points, just met). Test 85.8%; paired difference +2.3 points
+  [+0.9, +3.6] vs the v4 model, +0.8 [−0.6, +2.7] vs the v3 model (not significant).
+- **Leakage check:** an activity-only baseline scores 48% at the trigger, the same as the majority, so the models
+  read the fall. Getting up from a chair (n 59) is the weakest group (71%).
+- **Trade-off:** trained on the last 0.6 s, D is worse one second before impact (57%), when no trigger fires.
+- **Environment:** the network ran CPU-only in the cluster's second Python environment (PyTorch); everything
+  else in the project environment.

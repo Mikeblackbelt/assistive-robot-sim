@@ -1,0 +1,8 @@
+{"t": 0.0, "event": "run_start"}
+{"t": 42.063, "event": "candidate", "name": "A3", "best_round": 176, "cv_log_loss": 0.46363}
+{"t": 98.565, "event": "candidate", "name": "A4", "best_round": 158, "cv_log_loss": 0.44643}
+{"t": 138.447, "event": "candidate", "name": "B3", "best_round": 127, "cv_log_loss": 0.39785}
+{"t": 193.343, "event": "candidate", "name": "B4", "best_round": 109, "cv_log_loss": 0.38498}
+{"t": 193.359, "event": "selection", "chosen_by_log_loss": "D", "adopted": "D", "oof": {"A3": [0.3817, 0.8454], "A4": [0.38, 0.8454], "B3": [0.3749, 0.8594], "B4": [0.3757, 0.8557], "C": [0.4724, 0.8219], "D": [0.3655, 0.866]}}
+{"t": 196.145, "event": "scored_test", "adopted": "D", "acc_trig4": {"A3": 0.8499, "A4": 0.8357, "B3": 0.8527, "B4": 0.8584, "C": 0.813, "D": 0.8584}}
+{"t": 196.159, "event": "run_end", "status": "completed"}

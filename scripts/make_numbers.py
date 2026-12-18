@@ -263,6 +263,48 @@ def main():
     m.put("UpPreSideN", get(u4, "preimpact_rows", "waist", "by_fall_type", "sideward", "n"), "int")
     m.put("UpPreHours", get(u4, "preimpact_rows", "waist", "everyday_window_hours"), "num", 2)
 
+    # v5 (config/train_v5.json): direction at the deployed trigger's moments
+    v5 = load("viewer/data/real/v5/results_v5.json")
+    if v5 and v5.get("label") != "RECORDED":
+        v5 = None
+    sel5 = get(v5, "selection")
+    ad = get(sel5, "adopted")
+    m.put("DirFiveAdopted", ad)
+    m.put("DirFiveAvgOf", " and ".join(get(v5, "candidates", "D", "average_of") or []) or None)
+    oo = get(sel5, "out_of_fold") or {}
+    m.put("DirFiveOOF", get(oo, ad, "accuracy"), "pct", 1)
+    m.put("DirFiveOOFRef", max((get(oo, k, "accuracy") or 0) for k in ("A3", "A4")) if oo else None, "pct", 1)
+    m.put("DirFiveOOFN", get(oo, ad, "n"), "int")
+    tb = get(v5, "test", "by_candidate") or {}
+    t4 = get(tb, ad, "trig4")
+    m.put("DirFiveTrig", get(t4, "accuracy"), "pct", 1)
+    m.ci("DirFiveTrigCI", get(t4, "accuracy_ci95_participant_bootstrap"), "pct", 1)
+    m.put("DirFiveTrigN", get(t4, "n"), "int")
+    m.put("DirFiveTrigLatP", get(t4, "lateral_precision"), "pct", 0)
+    m.put("DirFiveTrigLatR", get(t4, "lateral_recall"), "pct", 0)
+    for nm, key in (("Three", "A3"), ("Four", "A4"), ("BThree", "B3"), ("BFour", "B4"), ("Cnn", "C")):
+        m.put(f"DirFive{nm}AtFour", get(tb, key, "trig4", "accuracy"), "pct", 1)
+        m.put(f"DirFive{nm}AtThree", get(tb, key, "trig3", "accuracy"), "pct", 1)
+    m.put("DirFiveAtThree", get(tb, ad, "trig3", "accuracy"), "pct", 1)
+    m.put("DirFiveOne", get(tb, ad, "offsets", "-1.0s", "accuracy"), "pct", 0)
+    pdiff = get(v5, "test", "paired_difference_at_v4_trigger") or {}
+    for r_, nm in (("A4", "Four"), ("A3", "Three")):
+        d_ = pdiff.get(f"{ad}-{r_}")
+        m.put(f"DirFiveVs{nm}", get(d_, "difference") * 100 if d_ else None, "sgn", 1)
+        ci_ = get(d_, "ci95_participant_bootstrap")
+        m.put(f"DirFiveVs{nm}CI", f"[{100 * ci_[0]:+.1f}, {100 * ci_[1]:+.1f}]" if ci_ else None)
+    bl = get(v5, "test", "baselines", "trig4")
+    m.put("DirFiveMaj", get(bl, "majority"), "pct", 0)
+    m.put("DirFiveAct", get(bl, "activity_only"), "pct", 0)
+    for g_, nm in (("getting_up", "GetUp"), ("sitting_down", "SitDown"), ("seated", "Seated"), ("walking", "Walk")):
+        m.put(f"DirFive{nm}", get(t4, "by_group", g_, "accuracy"), "pct", 0)
+        m.put(f"DirFive{nm}N", get(t4, "by_group", g_, "n"), "int")
+        m.put(f"DirFive{nm}Act", get(bl, "activity_only_by_group", g_), "pct", 0)
+    m.put("DirFiveGetUpBThree", get(tb, "B3", "trig4", "by_group", "getting_up", "accuracy"), "pct", 0)
+    m.put("CnnMs", get(v5, "candidates", "C", "score_ms_per_window_one_thread"), "num", 2)
+    m.put("CnnKB", get(v5, "candidates", "C", "model_kb_float32"), "num", 0)
+    m.put("CnnParams", get(v5, "candidates", "C", "parameters"), "int")
+
     # design
     t = load("docs/design/r3_timing.json")
     src = get(t, "sources", "v4") or get(t, "sources", "v3") or get(t, "sources", "v2")

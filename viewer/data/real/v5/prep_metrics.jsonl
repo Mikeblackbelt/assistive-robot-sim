@@ -1,0 +1,6 @@
+{"t": 0.0, "event": "run_start"}
+{"t": 48.523, "event": "trigger_refit", "model": "v3", "oof_pre_impact": 0.8155555555555556, "test_pre_impact": 0.8348214285714286}
+{"t": 120.733, "event": "trigger_refit", "model": "v4", "oof_pre_impact": 0.9148148148148149, "test_pre_impact": 0.9151785714285714}
+{"t": 120.736, "event": "reproduction_guard", "trig3": true, "trig4": true}
+{"t": 121.214, "event": "samples", "off": 10899, "dense": 10899, "trig3": 1277, "trig4": 1420}
+{"t": 121.222, "event": "run_end", "status": "completed"}

@@ -1,0 +1,150 @@
+{
+ "seed": 20261216,
+ "config": {
+  "label": "PRE-REGISTRATION",
+  "written": "2026-12-18, before any v5 model was fitted or scored",
+  "seed": 20261216,
+  "split": {
+   "frac": [
+    0.6,
+    0.2,
+    0.2
+   ],
+   "force_test": [
+    "SE06"
+   ],
+   "note": "The same 9 SisFall test participants as every earlier version."
+  },
+  "preregistration": {
+   "test_set_history": "The 9 SisFall test participants were scored by runs 109484 and 109755 (baseline), 109765-109767 (v2), 109837 (v3) and 109872 (v4). Every v5 choice is made on the 29 non-test participants (the same 5 participant-grouped folds as v3 and v4); the test participants are scored once more, in the same job.",
+   "why": "Direction is the priority and did not improve in v4: one second before the impact marker 61% (v3 62%); at the trigger 84% for v4 against 88% for v3, but measured at different moments on different falls, so the two are not comparable. v5 measures every direction model at the same moments, the ones where the deployed (v4) pre-impact trigger fires, and adds two deployable candidates.",
+   "primary_measure": "Direction accuracy (forward / backward / lateral) of the window ending when the v4 pre-impact trigger fires, on falls caught before the impact marker. Selection uses out-of-fold trigger moments of the non-test participants (v4 pre-impact model scored out of fold, recorded threshold); the test participants are scored at the test trigger moments.",
+   "candidates": {
+    "A3": "gradient-boosted trees, base+signed features, trained on the 7 fixed offsets (the v3 direction model)",
+    "A4": "gradient-boosted trees, base+signed+context features, trained on the 7 fixed offsets (the v4 direction model)",
+    "B3": "gradient-boosted trees, base+signed, trained on windows ending every 0.1 s from 0.6 s before the impact marker to the marker (the moments a trigger actually fires: v4 median head start 0.33 s)",
+    "B4": "as B3 with base+signed+context",
+    "C": "1D convolutional network on the raw waist signal (last 2 s, accelerometer + gyroscope, 200 Hz averaged to 50 Hz, per-channel standardised on the training participants), trained on the B windows; fixed architecture below, epochs chosen by grouped CV log loss",
+    "D": "average of the class probabilities of C and of the better B candidate (by the selection measure)"
+   },
+   "not_a_candidate": "Separate models per time before impact: at run time the time to impact is unknown, so they cannot be deployed.",
+   "selection_rule": "Among A3, A4, B3, B4, C, D: lowest out-of-fold multi-class log loss at the out-of-fold v4 trigger moments. The chosen candidate replaces the v4 direction model only if its out-of-fold accuracy at those moments is at least 2 percentage points higher than the better of A3 and A4; otherwise the better of A3 and A4 (by that log loss) is kept, and the result is reported as no improvement.",
+   "test_reporting": "Every candidate on the test participants at the v4 trigger moments (primary), the v3 trigger moments (continuity, giving the paired v3-model vs v4-model comparison) and the 7 fixed offsets; paired participant-cluster bootstrap 95% interval of the accuracy difference chosen minus A4 and chosen minus A3 at the v4 trigger moments.",
+   "leakage_check": "Each SisFall fall code has exactly one direction, and codes differ in what the person was doing before the fall (walking, jogging, getting up, sitting down, seated). A model could score above chance by recognising that activity rather than the fall. Reported for every candidate: accuracy per activity group, and an 'activity-only' baseline that predicts the most common direction of the fall's activity group (from the training participants). The chair groups (getting up F08-F09, sitting down F10-F12, seated F13-F15) are reported separately, with their small numbers.",
+   "reproduction_guard": "The job refits the v3 and v4 pre-impact models with their recorded rounds and thresholds and stops unless the test counts match runs 109837 and 109872 (falls caught before impact and falls with a direction label at the trigger).",
+   "environments": "The gradient-boosted candidates and the trigger refits run in the project environment (scikit-learn 1.7.2, as v3 and v4). The network runs CPU-only in a second Python environment on the cluster that has PyTorch; it reads only the sample list and the raw SisFall files and writes class probabilities.",
+   "not_changed": "Impact marker, direction classes, pre-impact models and thresholds (v4), test participants, the 5 grouped folds.",
+   "timing": "If a candidate other than A3 or A4 is adopted, its per-window compute time is measured on one CPU thread of the cluster node."
+  },
+  "groups": {
+   "walking": [
+    "F01",
+    "F02",
+    "F03",
+    "F04"
+   ],
+   "jogging": [
+    "F05"
+   ],
+   "getting_up": [
+    "F08",
+    "F09"
+   ],
+   "sitting_down": [
+    "F10",
+    "F11",
+    "F12"
+   ],
+   "seated": [
+    "F13",
+    "F14",
+    "F15"
+   ]
+  },
+  "chair_groups": [
+   "getting_up",
+   "sitting_down",
+   "seated"
+  ],
+  "offsets_s": [
+   -1.0,
+   -0.7,
+   -0.5,
+   -0.3,
+   -0.2,
+   -0.1,
+   0.0
+  ],
+  "dense_s": [
+   -0.6,
+   -0.5,
+   -0.4,
+   -0.3,
+   -0.2,
+   -0.1,
+   0.0
+  ],
+  "match_tolerance_s": 0.051,
+  "context_step_s": 1.0,
+  "cv_folds": 5,
+  "gbm": {
+   "learning_rate": 0.05,
+   "max_iter_cap": 1000,
+   "max_leaf_nodes": 15,
+   "min_samples_leaf": 10,
+   "l2_regularization": 1.0,
+   "class_weight": "balanced"
+  },
+  "cnn": {
+   "window_s": 2.0,
+   "rate_hz": 50,
+   "layers": "Conv1d(6,32,k7)-BN-ReLU, Conv1d(32,64,k5,stride 2)-BN-ReLU, Conv1d(64,64,k5,stride 2)-BN-ReLU, global average pool, dropout 0.3, Linear(64,3)",
+   "optimizer": "AdamW, learning rate 0.001, weight decay 0.01, batch 128",
+   "loss": "cross-entropy with balanced class weights",
+   "max_epochs": 40,
+   "seed": 0,
+   "threads": 8
+  },
+  "bootstrap_resamples": 2000,
+  "adoption_margin_pct_points": 2.0
+ },
+ "config_hash": "0255c7730d642321",
+ "dataset_version": {
+  "sisfall": {
+   "source": "SisFall v1.0 (Sucerquia, Lopez, Vargas-Bonilla 2017), GitHub mirror Fall-Prevention-Team/sisfallData",
+   "commit": "8352a0fe6c8c73e3d0af3619dc772cf8200b3e53",
+   "archive_sha256": "f31de28ceacaa13f6e6854e87cea891d555cd5d1120fa59f64905c411e309efe"
+  },
+  "urfall": {
+   "source": "UR Fall Detection Dataset (Kwolek and Kepski 2014), fenix.ur.edu.pl/~mkepski/ds/uf.html: acc, sync and cam0 feature CSVs"
+  },
+  "eegmmidb": {
+   "source": "PhysioNet EEG Motor Movement/Imagery Dataset v1.0.0, S001-S010 runs R01-R02"
+  },
+  "urfall_eeg_archive_sha256": "76d89c5891915ffb05e11e05c7f7e4fdd67004f87096914479290f24b1c23a3d",
+  "umafall": {
+   "source": "UMAFall (Casilari, Santoyo-Ramon, Cano-Garcia 2017), figshare 4214283, UMAFall_Dataset_corrected_version.zip",
+   "archive_sha256": "927be970946c7ab2cd203ca0ab466dc3f513d7000ae774bad8116904c570bcbc"
+  },
+  "label": "RECORDED"
+ },
+ "git_commit": "949b42109294c8837e7ee7eca3ef32ae5c623d41",
+ "hardware": {
+  "slurm_job_id": "109934",
+  "slurm_job_name": "arsim-v5",
+  "partition": "partnsf",
+  "cpus": "8",
+  "gpu_count": 0,
+  "gpu_type": "none (CPU job: gradient boosting needs no GPU)",
+  "cpu_model": "Intel(R) Xeon(R) Gold 6148 CPU @ 2.40GHz"
+ },
+ "software": {
+  "python": "3.10.13",
+  "numpy": "2.2.6",
+  "scipy": "1.15.3",
+  "sklearn": "1.7.2"
+ },
+ "started_unix": 1797602532.3,
+ "duration_s": 196.2,
+ "status": "completed"
+}

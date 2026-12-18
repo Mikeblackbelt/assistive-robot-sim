@@ -20,7 +20,10 @@
 \item \textbf{Direction now works.} Forward / backward / lateral accuracy at the moment the trigger fires is
   \DirTrig{} \DirTrigCI{} with v3 (majority baseline \DirTrigMaj{}) and \DirFourTrig{} \DirFourTrigCI{} at the
   earlier v4 trigger (baseline \DirFourTrigMaj{}); one second before impact it stays near
-  \DirFourOne{} (baseline \DirFourOneMaj{}).
+  \DirFourOne{} (baseline \DirFourOneMaj{}). Measured at the same v4 trigger moments, v5 (an average of a
+  small network on the raw signal and trees trained on the last 0.6\,s) reaches \DirFiveTrig{}
+  \DirFiveTrigCI{}: \DirFiveVsFour{} points over the v4 direction model, \DirFiveVsThree{} over v3's (not
+  significant).
 \item \textbf{UP-Fall detection improved.} With the signed and pre-impact features and a higher cap on
   boosting rounds, waist-only detection rose from \UpWSens{} to \UpFourWSens{} \UpFourWSensCI{}
   (\UpFourWFA{} false prompts per hour) and waist + camera from \UpWCSens{} to \UpFourWCSens{}
@@ -49,8 +52,8 @@ for a false-prompt target of \FATarget{} per hour (\PLACEHOLDER), then locked; e
 pre-registered in \texttt{config/} before it is fitted; the impact marker is the largest deviation of
 $|a|$ from 1\,g (an automatic proxy, not a human mark); 95\% intervals are Wilson for proportions, exact
 Poisson for rates and participant-cluster bootstrap for direction accuracy. The SisFall test participants
-have now been scored by several runs (baseline, v2, v3, v4); every choice was made without them, and the
-history is listed in \texttt{config/train\_v4.json}.
+have now been scored by several runs (baseline, v2, v3, v4, v5); every choice was made without them, and the
+history is listed in \texttt{config/train\_v5.json}.
 
 \section{Fall detection (Alert model)}
 \begin{center}
@@ -112,6 +115,40 @@ at one second; at the earlier v4 trigger (\DirFourTrigN{} falls) it was right in
 (baseline \DirFourTrigMaj{}; lateral precision \DirFourTrigLatP{}, recall \DirFourTrigLatR{}), and within
 UMAFall \UmaFourOne{} one second before impact. Within UP-Fall, 0.2\,s before impact: waist \UpDirW{}, waist + camera \UpDirWC{} (baseline
 \UpDirWMaj). Left versus right is not labelled in any public dataset used; it needs the team's recordings.
+
+\subsection*{v5: direction where the trigger fires}
+The v3 and v4 figures at the trigger were measured at different moments on different falls. v5
+(\texttt{config/train\_v5.json}) scores every direction model at the same moments: where the deployed v4
+pre-impact trigger fires. The refitted v3 and v4 triggers reproduced their recorded test counts exactly.
+\begin{center}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Direction model (SisFall test) & \two{at v4 trigger moments}{(\DirFiveTrigN{} falls)} & \two{at v3 trigger moments}{(\DirTrigN{} falls)} \\ \midrule
+A3: v3 model (base+signed, fixed offsets) & \DirFiveThreeAtFour & \DirFiveThreeAtThree \\
+A4: v4 model (+ context, fixed offsets) & \DirFiveFourAtFour & \DirFiveFourAtThree \\
+B3: base+signed, trained on the last 0.6\,s & \DirFiveBThreeAtFour & \DirFiveBThreeAtThree \\
+B4: + context, trained on the last 0.6\,s & \DirFiveBFourAtFour & \DirFiveBFourAtThree \\
+C: 1D network on the raw signal & \DirFiveCnnAtFour & \DirFiveCnnAtThree \\
+D: average of \DirFiveAvgOf{} (adopted) & \two{\DirFiveTrig}{\DirFiveTrigCI} & \DirFiveAtThree \\
+Always the most common direction & \DirFiveMaj & --- \\
+Activity-only (direction of the pre-fall activity) & \DirFiveAct & --- \\ \bottomrule
+\end{tabular}
+\end{center}
+So the drop from the v3 to the v4 figure came mostly from the moment, not the model: at the same moments
+the two models differ by about a point. \DirFiveAdopted{} was chosen out of fold on the non-test participants
+(\DirFiveOOF{} against \DirFiveOOFRef{} for the better of A3 and A4, \DirFiveOOFN{} trigger moments; the
+pre-registered adoption margin was 2 points). On test it beats the v4 model by \DirFiveVsFour{} points
+\DirFiveVsFourCI{} and the v3 model by \DirFiveVsThree{} \DirFiveVsThreeCI{} (paired participant bootstrap),
+so against v3 the gain is not significant. Lateral precision \DirFiveTrigLatP{}, recall \DirFiveTrigLatR{}.
+\paragraph{Leakage check.} Each SisFall fall code has one direction, so a model could score by recognising the
+activity before the fall. Predicting the most common direction of the fall's activity group scores
+\DirFiveAct{} at the trigger, no better than the majority, so the models read the fall itself. By group
+(\DirFiveAdopted): getting up from a chair \DirFiveGetUp{} (n \DirFiveGetUpN; activity-only
+\DirFiveGetUpAct), sitting down \DirFiveSitDown{} (n \DirFiveSitDownN), seated \DirFiveSeated{}
+(n \DirFiveSeatedN), walking \DirFiveWalk{} (n \DirFiveWalkN). The chair rise, the case this robot is for,
+is the weakest group (B3 alone: \DirFiveGetUpBThree). Trained on the last 0.6\,s, \DirFiveAdopted{} is worse one
+second before impact (\DirFiveOne{}), a moment at which no trigger fires. The network scores a window in
+\CnnMs{}\,ms on one CPU thread (\CnnParams{} parameters, \CnnKB{}\,KB).
 
 \section{Camera: UP-Fall}
 UP-Fall's published ``20$\times$20 optical-flow grid'' holds the same value in all 400 cells of every frame

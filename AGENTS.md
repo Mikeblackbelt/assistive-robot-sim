@@ -74,6 +74,8 @@ fall. It has three parts:
   `scripts/train_v3.py`, plan `config/train_v3.json`, results (run 109837) in `viewer/data/real/v3/`.
 - v4 (context features; fuller UP-Fall rows and a UP-Fall pre-impact trigger): `scripts/train_v4.py`, plan
   `config/train_v4.json`, results (runs 109872 and 109873) in `viewer/data/real/v4/`.
+- v5 (direction at the deployed trigger's moments; adopted an average of a 1D network and trees): `scripts/train_v5.py`,
+  `scripts/train_v5_cnn.py` (needs PyTorch), plan `config/train_v5.json`, results (run 109934) in `viewer/data/real/v5/`.
 - UP-Fall (waist vs camera vs both, leave-one-participant-out): `scripts/fetch_upfall.py` (runs on the
   PC, incremental), `scripts/train_upfall.py`, plan `config/train_upfall.json`, results in
   `viewer/data/real/upfall/`.

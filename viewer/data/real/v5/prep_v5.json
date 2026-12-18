@@ -1,0 +1,40 @@
+{
+ "n_samples": 24495,
+ "by_kind": {
+  "off": 10899,
+  "dense": 10899,
+  "trig3": 1277,
+  "trig4": 1420
+ },
+ "guard": {
+  "trig3": {
+   "pre_impact_got": 0.8348214285714286,
+   "pre_impact_recorded": 0.8348214285714286,
+   "false_triggers_got": 1,
+   "false_triggers_recorded": 1,
+   "labelled_at_trigger_got": 325,
+   "labelled_at_trigger_recorded": 325,
+   "ok": true
+  },
+  "trig4": {
+   "pre_impact_got": 0.9151785714285714,
+   "pre_impact_recorded": 0.9151785714285714,
+   "false_triggers_got": 2,
+   "false_triggers_recorded": 2,
+   "labelled_at_trigger_got": 353,
+   "labelled_at_trigger_recorded": 353,
+   "ok": true
+  }
+ },
+ "smoke": false,
+ "trigger_oof": {
+  "trig3": {
+   "pre_impact_fraction": 0.8155555555555556,
+   "false_triggers_per_hour": 0.974400337792117
+  },
+  "trig4": {
+   "pre_impact_fraction": 0.9148148148148149,
+   "false_triggers_per_hour": 0.974400337792117
+  }
+ }
+}
