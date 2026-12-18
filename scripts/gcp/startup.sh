@@ -29,8 +29,8 @@ LOG=/var/log/render.log
 BASE=/var/render
 OUT="$BASE/out"
 REPO="$BASE/repo"
-RHOME=/var/lib/render
-RUSER=render
+RHOME=/var/lib/ssrender
+RUSER=ssrender  # not "render": Debian already has a system group of that name (GPU access)
 STATUS="$OUT/status.txt"
 MD=http://metadata.google.internal/computeMetadata/v1/instance/attributes
 CHROME_PATH=/usr/bin/google-chrome-stable
@@ -181,7 +181,7 @@ log "$(ffmpeg -hide_banner -version | head -n 1)"
 # everything from here runs as an unprivileged user
 status user
 if ! id "$RUSER" >/dev/null 2>&1; then
-  useradd --system --create-home --home-dir "$RHOME" --shell /usr/sbin/nologin "$RUSER"
+  useradd --system --user-group --create-home --home-dir "$RHOME" --shell /usr/sbin/nologin "$RUSER"
 fi
 chown "$RUSER:$RUSER" "$BASE" "$OUT"
 [[ -d "$REPO" ]] && chown -R "$RUSER:$RUSER" "$REPO"
