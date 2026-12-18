@@ -217,6 +217,42 @@
    "cpus": 8,
    "gpus": 0,
    "requested": "billing=8,cpu=8,mem=16G,node=1"
+  },
+  {
+   "id": "109931",
+   "name": "arsim-v5",
+   "kind": "training + evaluation (small run)",
+   "status": "FAILED",
+   "elapsed": "00:00:42",
+   "exit_code": "1:0",
+   "partition": "partnsf",
+   "cpus": 8,
+   "gpus": 0,
+   "requested": "billing=8,cpu=8,mem=32G,node=1"
+  },
+  {
+   "id": "109933",
+   "name": "arsim-v5",
+   "kind": "training + evaluation (small run)",
+   "status": "COMPLETED",
+   "elapsed": "00:00:28",
+   "exit_code": "0:0",
+   "partition": "partnsf",
+   "cpus": 8,
+   "gpus": 0,
+   "requested": "billing=8,cpu=8,mem=32G,node=1"
+  },
+  {
+   "id": "109934",
+   "name": "arsim-v5",
+   "kind": "training + evaluation (full run)",
+   "status": "COMPLETED",
+   "elapsed": "00:07:23",
+   "exit_code": "0:0",
+   "partition": "partnsf",
+   "cpus": 8,
+   "gpus": 0,
+   "requested": "billing=8,cpu=8,mem=32G,node=1"
   }
  ]
 }

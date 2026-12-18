@@ -1,6 +1,6 @@
 """Build viewer/data/real/jobs.json from the cluster's job accounting.
 
-On the cluster:  sacct -u $USER -S <start> --name=arsim-prep,arsim-train,arsim-v2,arsim-v3,arsim-upfall,arsim-v4 -X --parsable2 \
+On the cluster:  sacct -u $USER -S <start> --name=arsim-prep,arsim-train,arsim-v2,arsim-v3,arsim-upfall,arsim-v4,arsim-v5 -X --parsable2 \
                    --format=JobID,JobName,State,Elapsed,ExitCode,Partition,AllocCPUS,ReqTRES > runs/sacct_jobs.txt
 Here:            python scripts/jobs_from_sacct.py <sacct_jobs.txt> <run dirs...>
 
@@ -19,7 +19,7 @@ def main():
     src, run_dirs = sys.argv[1], sys.argv[2:]
     smoke = {}
     for d in run_dirs:
-        m = re.search(r"(prep|train|v2|v3|upfall|v3-upfall|v4-sisfall|v4-upfall)(-smoke)?-(\d+)$", os.path.basename(os.path.normpath(d)))
+        m = re.search(r"(prep|train|v2|v3|upfall|v3-upfall|v4-sisfall|v4-upfall|v5)(-smoke)?-(\d+)$", os.path.basename(os.path.normpath(d)))
         if m:
             smoke[m.group(3)] = bool(m.group(2))
     lines = [l.rstrip("\n").split("|") for l in open(src) if l.strip()]
