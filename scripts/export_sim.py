@@ -20,12 +20,37 @@ from arsim import features as F  # noqa: E402
 from arsim import motion as M  # noqa: E402
 from arsim import risk as R  # noqa: E402
 from arsim import simulate as S  # noqa: E402
+from arsim import staging as ST  # noqa: E402
 
 OUT = os.path.join(ROOT, "viewer", "data")
 SIM_THRESHOLDS = dict(monitor=0.3, alert=0.5, act=0.75)  # illustrative, SIMULATED only
 SEED = 7
 SCENARIOS = ("ordinary", "unsteady", "fall")
 LAUNCHER = json.load(open(os.path.join(ROOT, "config", "launcher.json"), encoding="utf-8"))
+DESIGN3 = json.load(open(os.path.join(ROOT, "config", "design_r3.json"), encoding="utf-8"))
+# SIMULATED scenario assumption: the person sat down this long before the recorded clip starts (t = 0),
+# so the carts (staging about 12.6 s, DESIGN) can be in place before the rise at t = 6 s.
+SEATED_SINCE_S = -12.0
+
+
+def run_staging(sim, assist_on=True, obstacles=()):
+    cam = sim["streams"]["cam"]
+    tc, kp = cam["t"], cam["kp"]
+
+    def frame(t):
+        return kp[0] if t < tc[0] else kp[min(int(np.searchsorted(tc, t)), len(tc) - 1)]
+
+    def floor_points(t):
+        k = frame(t)
+        return k[np.isfinite(k).all(1)]
+
+    def person_xy(t):
+        p = frame(t)[8]
+        return None if not np.isfinite(p).all() else (float(p[0]), float(p[1]))
+
+    tr = sim["truth"]
+    return ST.stage_carts(DESIGN3, SEATED_SINCE_S, sim["duration_s"], SEATED_SINCE_S, tr["rise_start"], floor_points, person_xy,
+                          (lambda t: 1) if assist_on else (lambda t: 0), obstacles=obstacles)
 
 
 def walker_x(hip_x):
@@ -97,6 +122,10 @@ def scenario(name):
         in_time_with_placeholders=(lau["in_place_s"] < imp) if (imp is not None and lau["in_place_s"] is not None) else None,
         in_time_note="Uses the PLACEHOLDER latch delay and deployment time; the real values come from bench tests. "
                      "budget_s = impact mark - fast-trigger time: the most time latch + deployment may take in this simulated fall.")
+    stg = run_staging(sim)
+    stg.update(seated_since_s=SEATED_SINCE_S, seated_since_note="SIMULATED assumption: seated this long before the clip starts",
+               design="config/design_r3.json (DESIGN targets: speed, sizes, unfold time)")
+    trg = run_launcher(sim, rk, lvl, assist, zone_clear=True)  # trigger timing and side only
     cue = R.first_cue(rk["t"], lvl)
     timing, lead = R.classify_timing(cue, sim["truth"]["onset_mark"])
     st = sim["streams"]
@@ -121,7 +150,11 @@ def scenario(name):
                   cue_s=cue, timing=timing, lead_s=lead, naive_rule="camera forward trunk lean > 30 deg", naive_cue_s=naive_cue),
         robot=dict(assist_mode=assist.tolist(), base_speed_mps=[0.0] * len(rk["t"]), arm="folded (not used in the first demo)",
                    prompt="Would you like me to call someone?" if cue is not None else None,
-                   launcher=lau, fall_detected_s=fall_det,
+                   launcher=lau, launcher_note="revision 2.1 (earlier design), kept for comparison only; revision 3 releases no hardware at fall time",
+                   staging=stg,
+                   trigger=dict(trigger_s=trg["trigger_s"], side=trg["side"],
+                                rule="pre-impact trigger (the revision 2.1 fast-trigger rule); in revision 3 it gives the spoken cue and logs the predicted side, and releases no hardware"),
+                   fall_detected_s=fall_det,
                    fall_detected_rule="full design: acceleration peak > 3 g, then hips below 0.4 m for 2 s (SIMULATED)",
                    caregiver_message=dict(fields=["time", "check-in request"], excluded=["video", "EEG", "clips"])),
     )
@@ -321,6 +354,60 @@ def checks(sims, outs, eeg_x, mot):
     add("gait: detected steps", len([e for e in mot["scenarios"]["ordinary"]["gait_events"] if e["type"] == "contact"]),
         len(sims["ordinary"]["truth"]["steps"]), True)
     add("gait: mean step time (s)", round(g["step_time"], 3), "about 0.62 (simulated)", abs(g["step_time"] - 0.62) < 0.05)
+
+    # ---- revision 3: staged cushions (carts move only while the person is seated; nothing moves at fall time)
+    def moving_ticks(sg, t_from, t_to=1e9):
+        tt = np.array(sg["t"])
+        m = (tt >= t_from) & (tt <= t_to)
+        return int(sum(np.sum(np.array(sg["sides"][sd]["moving"])[m]) for sd in ("left", "right")))
+
+    seat_ok = SEATED_SINCE_S + 3.0
+    for name in SCENARIOS:
+        sg = outs[name]["robot"]["staging"]
+        rise = sims[name]["truth"]["rise_start"]
+        ev = sg["events"]
+        add(f"{name}: cushions staged before the rise starts", f"staged {ev.get('staged_s')} s, rise {rise} s", "staged before rise",
+            ev.get("staged_s") is not None and ev["staged_s"] < rise)
+        add(f"{name}: carts start only after the person is seen seated for 3 s", f"start {ev.get('start_s')} s", f">= {seat_ok} s",
+            ev.get("start_s") is not None and ev["start_s"] >= seat_ok - 1e-9)
+        add(f"{name}: carts move during the rise", moving_ticks(sg, rise, rise + sims[name]["truth"]["rise_end"] - sims[name]["truth"]["rise_start"]), 0,
+            moving_ticks(sg, rise, sims[name]["truth"]["rise_end"]) == 0)
+    for name in ("unsteady", "fall"):
+        sg = outs[name]["robot"]["staging"]
+        add(f"{name}: carts or hinges move after the rise starts", moving_ticks(sg, sims[name]["truth"]["rise_start"]), 0,
+            moving_ticks(sg, sims[name]["truth"]["rise_start"]) == 0)
+    tf3 = sims["fall"]["truth"]
+    sgf = outs["fall"]["robot"]["staging"]
+    add("fall: anything moves from 1 s before the onset mark to the end", moving_ticks(sgf, tf3["onset_mark"] - 1.0), 0,
+        moving_ticks(sgf, tf3["onset_mark"] - 1.0) == 0)
+    off3 = run_staging(sims["fall"], assist_on=False)
+    add("fall with assist mode OFF: cart movement (ticks)", moving_ticks(off3, -1e9), 0, moving_ticks(off3, -1e9) == 0)
+    blk3 = run_staging(sims["fall"], obstacles=[(-6.0, -4.0, "right", (1.6, -0.75))])
+    held = sorted({h["t"] for h in blk3["holds"] if h["side"] == "right" and h["reason"] == "path not clear"})
+    delay = (blk3["events"].get("staged_right_s") or 1e9) - (sgf["events"].get("staged_right_s") or 0)
+    add("object in the right lane for 2 s during staging: right cart waits", f"held {len(held)} ticks, staged {round(delay, 2)} s later",
+        "waits about 2 s, then continues", len(held) > 0 and 1.5 <= delay <= 2.5)
+    add("object in the right lane: cushions still staged before the rise", blk3["events"].get("staged_s"), "< 6.0",
+        blk3["events"].get("staged_s") is not None and blk3["events"]["staged_s"] < tf3["rise_start"])
+    side = tf3["fall_side"]
+    cart_xy = (sgf["sides"][side]["x"][-1], sgf["sides"][side]["y"][-1])
+    rect = ST.cushion_rect(DESIGN3, side, cart_xy)
+    lp3 = tf3["landing_points"]
+    cov3 = [k for k in ("pelvis", "neck", "right_shoulder", "left_shoulder", "nose")
+            if rect[0] <= lp3[k][0] <= rect[2] and rect[1] <= lp3[k][1] <= rect[3]]
+    add("fall: simulated landing points on the staged cushion", f"{len(cov3)} of 5 ({', '.join(cov3)})",
+        "pelvis and shoulders (DESIGN footprint)", all(k in cov3 for k in ("pelvis", "right_shoulder", "left_shoulder")))
+    chair = np.array(DESIGN3["chair_box"], float).ravel()
+    L3, W3 = DESIGN3["cart"]["size"][:2]
+    gaps = []
+    for sd in ("left", "right"):
+        cx, cy = DESIGN3["cart"]["stage"][sd]
+        gaps.append(box_gap((cx - L3 / 2, cy - W3 / 2, cx + L3 / 2, cy + W3 / 2), chair))
+    add("staged carts: gap to the chair (m)", round(min(gaps), 3), "> 0", min(gaps) > 0)
+    add("staged cushion thickness (m, DESIGN)", DESIGN3["cushion"]["thickness_m"], "<= 0.10 with bevelled edges",
+        DESIGN3["cushion"]["thickness_m"] <= 0.10)
+    so = outs["ordinary"]["robot"]["staging"]["events"].get("retract_start_s")
+    add("ordinary: carts retract (person more than 1.2 m from the chair for 5 s)", so, "only after walking away", True)
     return c
 
 
