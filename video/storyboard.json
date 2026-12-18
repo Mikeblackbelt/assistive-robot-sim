@@ -1,1096 +1,201 @@
 {
- "fps": 30,
- "notes": [
-  "Times are seconds of video. 'sim' maps scene time -> scenario time (piecewise linear); the on-screen clock shows the scenario time and the playback speed.",
-  "'cam' keyframes are [sceneTime, view, transitionSeconds]; views are the scene3d views (wide, closeup, xray, explode, safety, launcher).",
-  "All values shown on screen (risk, thresholds, cue, onset mark, lead, timing, rates, prompt, stat) are read from viewer/data at render time.",
-  "Revision 2.1: the 'fall' scenario shows the cushion launcher; 'markers' may include trigger, impact and inplace (from robot.launcher and truth); 'launchPanel' is the scene time at which the launch-timing panel appears.",
-  "'promptPos' fixes the robot prompt box at [x, y] (px) so it does not cover the robot or the cushion paths; in the fall scene the sensor strips fade out as the launch-timing panel fades in at the same place."
- ],
- "cuts": {
-  "hero": {
-   "duration": 150,
-   "scenes": [
-    {
-     "id": "question",
-     "kind": "title",
-     "start": 0,
-     "end": 9,
-     "scenario": "ordinary",
-     "sim": [
-      [
-       0,
-       0.5
-      ],
-      [
-       9,
-       2.5
+  "fps": 30,
+  "notes": [
+    "Steady Step, design revision 3 (staged cushion carts). Times are seconds of video; scenes tile [0, duration) exactly (video.js checks it).",
+    "'sim' maps scene time -> scenario time (piecewise linear, monotone; scenario time may be negative down to the first staging sample). The clock panel ('clock': true) shows the scenario time and the playback speed.",
+    "'cam' keyframes are [sceneTime, view, transitionSeconds]; views are the scene3d views (wide, closeup, xray, explode, safety, launcher, staging). 'orbit', 'dim', 'xray', 'explode' are keyframes [t, value].",
+    "Overlay pieces: 'strips' (SIMULATED sensor streams, alpha keyframes), 'carts' (SIMULATED cart telemetry, alpha keyframes), 'ribbon' {range, markers: cue, onset, trigger, impact, detected}, 'levelChip', 'prompt' [x, y] (the Alert prompt from the data), 'triggerPanel' (appears when the scenario clock reaches robot.trigger.trigger_s), 'caregiver' {pos} (appears at robot.fall_detected_s), 'callouts', 'plots' (RECORDED charts: leadHist, direction, upfall, coverage), 'tiles' (big numbers, each with its badges), 'rules' (DESIGN rule list).",
+    "'math' items go to the KaTeX layer (video/math-panels.js): cards {type: card, id, x, y, w, scale, at, until, highlight: [[t, 'A' | 'B' | null], ...], plugged, plain, maxH} and columns {type: column, ids, x, y, w, h, scale, loop, scroll: [[t, passes], ...], highlight: [[t, {id, term}], ...]}. They are drawn above the canvas, so they must stay out of the top-left pills (y < 160), the clock panel and the caption band.",
+    "Every value on screen is read from the data files at render time; nothing here is a result."
+  ],
+  "cuts": {
+    "hero": {
+      "duration": 150,
+      "scenes": [
+        { "id": "title", "kind": "title", "start": 0, "end": 8, "scenario": "fall",
+          "sim": [[0, -11.6], [8, -10.4]], "cam": [[0, "wide"], [0.5, "staging", 7]], "orbit": [[0, -18], [8, -6]], "dim": [[0, 0.66]] },
+
+        { "id": "staging", "kind": "staging", "start": 8, "end": 30, "scenario": "fall", "clock": true,
+          "sim": [[0, -10.5], [3, -8.6], [13, 0.6], [18, 3.0], [22, 4.6]],
+          "cam": [[0, "staging"]], "orbit": [[0, -8], [22, 0]],
+          "carts": [[0, 0], [1.2, 1]],
+          "callouts": [
+            { "anchor": "cartL", "at": 3.2, "until": 9.5, "pos": [760, 760], "title": "Cushion cart · left", "text": "side lane, outside the walking path", "badge": "DESIGN" },
+            { "anchor": "cartR", "at": 3.2, "until": 9.5, "pos": [560, 200], "title": "Cushion cart · right", "text": "drives at {k.stage.speed} m/s", "badge": "DESIGN" },
+            { "anchor": "cushionR", "at": 15.0, "pos": [800, 200], "title": "Low-pressure cushion", "text": "sealed · unfolds outward, away from the chair", "badge": "DESIGN" }
+          ],
+          "math": [
+            { "type": "card", "id": "staging_time", "x": 80, "y": 214, "w": 640, "scale": 0.92, "at": 9.6, "highlight": [[9.6, "A"], [12.6, "B"]] }
+          ] },
+
+        { "id": "sensing", "kind": "sensing", "start": 30, "end": 42, "scenario": "fall", "clock": true,
+          "sim": [[0, 4.6], [12, 8.4]], "cam": [[0, "staging"], [0.3, "xray", 2.5]], "orbit": [[0, 0], [12, 10]],
+          "xray": [[0, 0], [2, 1]], "strips": [[0, 0], [1.5, 1]],
+          "callouts": [
+            { "anchor": "imu", "at": 3.0, "pos": [470, 756], "title": "Waist IMU", "text": "{rates.imu} Hz · accelerometer + gyroscope" },
+            { "anchor": "camera", "at": 3.6, "pos": [880, 214], "title": "Depth camera (robot)", "text": "{ordinary.cam.names.length} keypoints · {rates.cam} fps" }
+          ],
+          "math": [
+            { "type": "card", "id": "imu_features", "x": 80, "y": 214, "w": 760, "scale": 0.82, "at": 0.8, "highlight": [[0.8, "A"], [3.6, "B"], [6.0, null]] },
+            { "type": "card", "id": "context_diff", "x": 80, "y": 590, "w": 760, "scale": 0.82, "at": 5.6, "highlight": [[5.6, null], [7.0, "A"]] }
+          ] },
+
+        { "id": "fall", "kind": "fall", "start": 42, "end": 74, "scenario": "fall", "clock": true,
+          "sim": [[0, 7.0], [5, 9.5], [10, 11.2], [14, 11.95], [20, 12.45], [24, 13.2], [28, 14.8], [32, 15.6]],
+          "cam": [[0, "closeup"], [8, "launcher", 3]], "orbit": [[0, -10], [8, 0], [32, 6]],
+          "strips": [[0, 1]], "triggerPanel": {}, "caregiver": { "pos": [80, 432] },
+          "ribbon": { "markers": ["cue", "onset", "trigger", "impact", "detected"] }, "levelChip": true, "prompt": [80, 590],
+          "callouts": [
+            { "anchor": "cushionR", "at": 19.5, "until": 26.5, "pos": [120, 440], "title": "Staged cushion · right", "text": "in place since t = {k.stage.staged|s1} · it does not move", "badge": "SIMULATED" }
+          ],
+          "math": [
+            { "type": "card", "id": "risk_rule", "x": 80, "y": 236, "w": 660, "scale": 0.8, "at": 0.8, "until": 9.0, "maxH": 330, "highlight": [[0.8, null], [3.0, "A"]] }
+          ] },
+
+        { "id": "models", "kind": "math", "start": 74, "end": 96, "scenario": "fall",
+          "sim": [[0, 12.0], [22, 12.3]], "cam": [[0, "staging"]], "orbit": [[0, -24], [22, 24]], "dim": [[0, 0.8]],
+          "pill": "SIMULATED · background scene",
+          "math": [
+            { "type": "card", "id": "gbm_additive", "x": 80, "y": 170, "w": 600, "scale": 0.84, "at": 0.4, "until": 11.0, "highlight": [[0.4, null], [2.5, "A"]] },
+            { "type": "card", "id": "newton_leaf", "x": 80, "y": 470, "w": 600, "scale": 0.84, "at": 2.2, "until": 11.0, "highlight": [[2.2, null], [4.5, "A"], [7.5, "B"]] },
+            { "type": "card", "id": "cnn_forward", "x": 700, "y": 170, "w": 600, "scale": 0.76, "at": 5.0, "until": 11.0, "highlight": [[5.0, null], [7.0, "A"]] },
+            { "type": "card", "id": "weighted_ce", "x": 80, "y": 170, "w": 600, "scale": 0.84, "at": 11.2, "highlight": [[11.2, null], [13.0, "A"]] },
+            { "type": "card", "id": "adamw", "x": 80, "y": 470, "w": 600, "scale": 0.84, "at": 12.6, "highlight": [[12.6, null], [15.0, "A"]] },
+            { "type": "card", "id": "ensemble_selection", "x": 700, "y": 170, "w": 600, "scale": 0.76, "at": 15.6, "highlight": [[15.6, null], [17.5, "A"]] },
+            { "type": "card", "id": "context_diff", "x": 700, "y": 450, "w": 600, "scale": 0.76, "at": 17.0, "highlight": [[17.0, null], [18.5, "A"]] },
+            { "type": "column", "ids": ["fall_ode", "fall_energy", "risk_rule", "ema_levels", "imu_features", "context_diff", "gbm_additive", "newton_leaf", "cnn_forward", "weighted_ce", "adamw", "ensemble_selection", "trigger_hold", "wilson", "garwood", "cluster_bootstrap", "auroc", "staging_time", "launch_coverage"], "x": 1320, "y": 110, "w": 520, "h": 740, "scale": 0.52, "loop": true, "at": 0.8,
+              "scroll": [[0, 0], [22, 0.85]], "highlight": [[0, null]] }
+          ] },
+
+        { "id": "result_trigger", "kind": "results", "start": 96, "end": 105, "scenario": "fall",
+          "sim": [[0, 4.0], [9, 4.4]], "cam": [[0, "staging"]], "orbit": [[0, 20], [9, 28]], "dim": [[0, 0.82]],
+          "pill": "SIMULATED · background scene",
+          "tiles": [
+            { "x": 80, "y": 170, "w": 540, "h": 270, "at": 0.3, "kicker": "PRE-IMPACT TRIGGER · v4 · SisFall", "value": "{v4.preimpact.test.pre_impact_fraction|pct}",
+              "label": "of {v4.preimpact.test.n_falls} held-out falls: the trigger fired before impact",
+              "sub": "Wilson 95% CI {v4.preimpact.test.pre_impact_ci95.0|pct} to {v4.preimpact.test.pre_impact_ci95.1|pct}" },
+            { "x": 80, "y": 460, "w": 540, "h": 270, "at": 1.2, "kicker": "MEDIAN HEAD START", "value": "{v4.preimpact.test.lead_s.median|ms}", "color": "amber",
+              "label": "between the trigger and the impact marker",
+              "sub": "{v4.preimpact.test.false_triggers_per_hour|n2} false triggers per hour of everyday activity" }
+          ],
+          "plots": [ { "type": "leadHist", "x": 640, "y": 170, "w": 640, "h": 560, "at": 0.6, "grow": 3.0 } ],
+          "math": [
+            { "type": "card", "id": "trigger_hold", "x": 1300, "y": 170, "w": 540, "scale": 0.7, "at": 1.0, "highlight": [[1.0, null], [2.5, "A"]] },
+            { "type": "card", "id": "wilson", "x": 1300, "y": 426, "w": 540, "scale": 0.7, "at": 2.0, "highlight": [[2.0, null], [3.5, "A"]] },
+            { "type": "card", "id": "garwood", "x": 1300, "y": 642, "w": 540, "scale": 0.7, "at": 3.0, "highlight": [[3.0, null], [5.5, "A"]] }
+          ] },
+
+        { "id": "result_direction", "kind": "results", "start": 105, "end": 114, "scenario": "fall",
+          "sim": [[0, 4.4], [9, 4.8]], "cam": [[0, "staging"]], "orbit": [[0, 28], [9, 34]], "dim": [[0, 0.82]],
+          "pill": "SIMULATED · background scene",
+          "plots": [ { "type": "direction", "x": 80, "y": 170, "w": 1000, "h": 490, "at": 0.3, "grow": 3.5 } ],
+          "tiles": [
+            { "x": 1110, "y": 170, "w": 730, "h": 250, "at": 0.8, "kicker": "FALL DIRECTION · v5 adopted model", "value": "{k.dir.model.accuracy|pct}",
+              "label": "correct direction at the moment the trigger fires",
+              "sub": "always guessing the most common direction: {k.dir.baselineText}" }
+          ],
+          "math": [
+            { "type": "card", "id": "cluster_bootstrap", "x": 1110, "y": 440, "w": 730, "scale": 0.74, "at": 2.0, "highlight": [[2.0, null], [4.0, "A"]] }
+          ] },
+
+        { "id": "result_upfall", "kind": "results", "start": 114, "end": 122, "scenario": "fall",
+          "sim": [[0, 4.8], [8, 5.2]], "cam": [[0, "staging"]], "orbit": [[0, 34], [8, 40]], "dim": [[0, 0.82]],
+          "pill": "SIMULATED · background scene",
+          "plots": [ { "type": "upfall", "x": 80, "y": 170, "w": 820, "h": 640, "at": 0.3, "grow": 2.5 } ],
+          "tiles": [
+            { "x": 930, "y": 170, "w": 910, "h": 230, "at": 0.8, "kicker": "UP-FALL · WAIST + CAMERA · v4", "value": "{k.up.both.auroc_window|n3}",
+              "label": "window AUROC: a fall window outranks an everyday window",
+              "sub": "waist alone: {k.up.waist.auroc_window|n3}" }
+          ],
+          "math": [
+            { "type": "card", "id": "auroc", "x": 930, "y": 420, "w": 910, "scale": 0.86, "at": 1.6, "highlight": [[1.6, null], [3.4, "A"]] }
+          ] },
+
+        { "id": "physics", "kind": "why", "start": 122, "end": 129, "scenario": "fall", "clock": true,
+          "sim": [[0, 11.9], [5, 12.4], [7, 12.6]], "cam": [[0, "closeup"]], "orbit": [[0, -14], [7, -4]], "dim": [[0, 0.42]],
+          "tiles": [
+            { "x": 1300, "y": 214, "w": 540, "h": 196, "at": 0.6, "badges": ["SIMULATED"], "kicker": "SIMULATED FALL · TRIGGER TO IMPACT", "value": "{k.trig.headStart|ms}", "color": "amber",
+              "label": "rigid-body fall, by construction" }
+          ],
+          "math": [
+            { "type": "card", "id": "fall_ode", "x": 80, "y": 214, "w": 700, "scale": 0.86, "at": 0.3, "highlight": [[0.3, null], [2.0, "A"]] },
+            { "type": "card", "id": "fall_energy", "x": 80, "y": 520, "w": 700, "scale": 0.86, "at": 1.8, "highlight": [[1.8, null], [3.5, "A"], [5.2, "B"]] }
+          ] },
+
+        { "id": "coverage", "kind": "why", "start": 129, "end": 136, "scenario": "fall",
+          "sim": [[0, 4.0], [7, 4.4]], "cam": [[0, "staging"]], "orbit": [[0, -10], [7, 0]], "dim": [[0, 0.82]],
+          "pill": "SIMULATED · background scene",
+          "plots": [ { "type": "coverage", "x": 80, "y": 170, "w": 1000, "h": 600, "at": 0.3, "grow": 3.2 } ],
+          "math": [
+            { "type": "card", "id": "launch_coverage", "x": 1110, "y": 170, "w": 730, "scale": 0.78, "at": 0.9, "highlight": [[0.9, null], [2.4, "A"]] },
+            { "type": "card", "id": "staging_time", "x": 1110, "y": 410, "w": 730, "scale": 0.78, "at": 3.2, "highlight": [[3.2, "A"], [5.0, "B"]] }
+          ] },
+
+        { "id": "interlocks", "kind": "safety", "start": 136, "end": 142, "scenario": "fall", "clock": true,
+          "sim": [[0, 3.0], [6, 4.4]], "cam": [[0, "wide"]], "orbit": [[0, -4], [6, 4]], "dim": [[0, 0.3]],
+          "rules": { "x": 1180, "y": 214, "w": 660, "at": 0.3, "title": "SAFETY INTERLOCKS", "badges": ["DESIGN"], "items": [
+            { "head": "Assist mode off: the carts never move", "text": "{k.stage.drive}" },
+            { "head": "Lane blocked: the cart waits", "text": "it drives only with {k.stage.pathClear}" },
+            { "head": "Bump strip", "text": "{k.stage.stops}" },
+            { "head": "Base parked", "text": "base speed in every simulated frame: {baseSpeedMax} m/s", "badge": "SIMULATED" },
+            { "head": "Caregiver message", "text": "{k.caregiver.fields} only; never {k.caregiver.excluded}" }
+          ] } },
+
+        { "id": "close", "kind": "close", "start": 142, "end": 150, "scenario": "fall",
+          "sim": [[0, 4.2], [8, 5.0]], "cam": [[0, "wide"]], "orbit": [[0, 10], [8, 22]], "dim": [[0, 0.74], [4, 0.88]] }
       ]
-     ],
-     "cam": [
-      [
-       0,
-       "wide"
-      ],
-      [
-       1,
-       "closeup",
-       7
-      ]
-     ],
-     "orbit": [
-      [
-       0,
-       -14
-      ],
-      [
-       9,
-       0
-      ]
-     ],
-     "dim": [
-      [
-       0,
-       0.62
-      ]
-     ]
     },
-    {
-     "id": "stat",
-     "kind": "title",
-     "start": 9,
-     "end": 17,
-     "scenario": "ordinary",
-     "sim": [
-      [
-       0,
-       2.5
-      ],
-      [
-       8,
-       4.5
+    "60": {
+      "duration": 60,
+      "scenes": [
+        { "id": "title", "kind": "title", "start": 0, "end": 4, "scenario": "fall",
+          "sim": [[0, -11.6], [4, -11.0]], "cam": [[0, "wide"], [0.3, "staging", 3.5]], "orbit": [[0, -14], [4, -6]], "dim": [[0, 0.66]] },
+
+        { "id": "staging", "kind": "staging", "start": 4, "end": 13, "scenario": "fall", "clock": true,
+          "sim": [[0, -9.6], [5, -1.0], [9, 4.2]], "cam": [[0, "staging"]], "orbit": [[0, -6], [9, 6]],
+          "carts": [[0, 0], [0.8, 1]],
+          "math": [
+            { "type": "card", "id": "staging_time", "x": 80, "y": 214, "w": 640, "scale": 0.92, "at": 4.4, "highlight": [[4.4, "A"], [6.6, "B"]] }
+          ] },
+
+        { "id": "fall", "kind": "fall", "start": 13, "end": 32, "scenario": "fall", "clock": true,
+          "sim": [[0, 8.4], [4, 10.6], [7, 11.9], [12, 12.4], [14, 13.2], [16.5, 14.6], [19, 15.4]],
+          "cam": [[0, "closeup"], [2.5, "launcher", 3]], "orbit": [[0, -8], [2.5, 0], [19, 6]],
+          "strips": [[0, 1]], "triggerPanel": {}, "caregiver": { "pos": [80, 432] },
+          "ribbon": { "markers": ["cue", "trigger", "impact", "detected"] }, "levelChip": true, "prompt": [80, 590] },
+
+        { "id": "models", "kind": "math", "start": 32, "end": 42, "scenario": "fall",
+          "sim": [[0, 12.0], [10, 12.2]], "cam": [[0, "staging"]], "orbit": [[0, -20], [10, 4]], "dim": [[0, 0.8]],
+          "pill": "SIMULATED · background scene",
+          "math": [
+            { "type": "card", "id": "gbm_additive", "x": 80, "y": 170, "w": 600, "scale": 0.84, "at": 0.3, "highlight": [[0.3, null], [1.8, "A"]] },
+            { "type": "card", "id": "cnn_forward", "x": 700, "y": 170, "w": 600, "scale": 0.76, "at": 1.6, "highlight": [[1.6, null], [3.2, "A"]] },
+            { "type": "card", "id": "ensemble_selection", "x": 80, "y": 470, "w": 600, "scale": 0.76, "at": 4.4, "highlight": [[4.4, null], [6.0, "A"]] },
+            { "type": "card", "id": "cluster_bootstrap", "x": 700, "y": 530, "w": 600, "scale": 0.8, "at": 5.6, "highlight": [[5.6, null], [7.2, "A"]] },
+            { "type": "column", "ids": ["fall_ode", "fall_energy", "risk_rule", "ema_levels", "imu_features", "context_diff", "gbm_additive", "newton_leaf", "cnn_forward", "weighted_ce", "adamw", "ensemble_selection", "trigger_hold", "wilson", "garwood", "cluster_bootstrap", "auroc", "staging_time", "launch_coverage"], "x": 1320, "y": 110, "w": 520, "h": 740, "scale": 0.52, "loop": true, "at": 0.6,
+              "scroll": [[0, 0.1], [10, 0.6]], "highlight": [[0, null]] }
+          ] },
+
+        { "id": "results", "kind": "results", "start": 42, "end": 54, "scenario": "fall",
+          "sim": [[0, 4.0], [12, 4.6]], "cam": [[0, "staging"]], "orbit": [[0, 20], [12, 32]], "dim": [[0, 0.82]],
+          "pill": "SIMULATED · background scene",
+          "tiles": [
+            { "x": 80, "y": 170, "w": 600, "h": 270, "at": 0.3, "kicker": "PRE-IMPACT TRIGGER · v4 · SisFall", "value": "{v4.preimpact.test.pre_impact_fraction|pct}",
+              "label": "of {v4.preimpact.test.n_falls} held-out falls: the trigger fired before impact, a median {v4.preimpact.test.lead_s.median|ms} ahead",
+              "sub": "Wilson 95% CI {v4.preimpact.test.pre_impact_ci95.0|pct} to {v4.preimpact.test.pre_impact_ci95.1|pct}" },
+            { "x": 80, "y": 470, "w": 600, "h": 270, "at": 5.8, "kicker": "FALL DIRECTION · v5 adopted model", "value": "{k.dir.model.accuracy|pct}",
+              "label": "correct direction at the moment the trigger fires",
+              "sub": "always guessing the most common direction: {k.dir.baselineText}" }
+          ],
+          "math": [
+            { "type": "card", "id": "wilson", "x": 720, "y": 170, "w": 1120, "scale": 0.7, "at": 1.2, "highlight": [[1.2, null], [2.8, "A"]] },
+            { "type": "card", "id": "trigger_hold", "x": 720, "y": 450, "w": 1120, "scale": 0.74, "at": 2.4, "until": 5.8 },
+            { "type": "card", "id": "cluster_bootstrap", "x": 720, "y": 450, "w": 1120, "scale": 0.74, "at": 6.2, "highlight": [[6.2, null], [8.0, "A"]] }
+          ] },
+
+        { "id": "close", "kind": "close", "start": 54, "end": 60, "scenario": "fall",
+          "sim": [[0, 4.2], [6, 4.8]], "cam": [[0, "wide"]], "orbit": [[0, 10], [6, 18]], "dim": [[0, 0.74], [3, 0.88]] }
       ]
-     ],
-     "cam": [
-      [
-       0,
-       "closeup"
-      ]
-     ],
-     "orbit": [
-      [
-       0,
-       0
-      ],
-      [
-       8,
-       12
-      ]
-     ],
-     "dim": [
-      [
-       0,
-       0.7
-      ]
-     ]
-    },
-    {
-     "id": "sensing",
-     "kind": "sensing",
-     "start": 17,
-     "end": 33,
-     "scenario": "ordinary",
-     "sim": [
-      [
-       0,
-       0.5
-      ],
-      [
-       16,
-       5.0
-      ]
-     ],
-     "cam": [
-      [
-       0,
-       "xray"
-      ],
-      [
-       2.5,
-       "explode",
-       2.5
-      ]
-     ],
-     "orbit": [
-      [
-       0,
-       -6
-      ],
-      [
-       16,
-       8
-      ]
-     ],
-     "xray": [
-      [
-       0,
-       0
-      ],
-      [
-       1.5,
-       1
-      ]
-     ],
-     "explode": [
-      [
-       0,
-       0
-      ],
-      [
-       2.5,
-       0
-      ],
-      [
-       4.5,
-       1
-      ],
-      [
-       15,
-       1
-      ],
-      [
-       16,
-       0.8
-      ]
-     ],
-     "strips": [
-      [
-       0,
-       0
-      ],
-      [
-       3,
-       1
-      ]
-     ],
-     "callouts": [
-      {
-       "anchor": "imu",
-       "at": 4.51,
-       "title": "Waist IMU",
-       "text": "{rates.imu} Hz · accelerometer + gyroscope",
-       "pos": [
-        1010,
-        680
-       ]
-      },
-      {
-       "anchor": "headband",
-       "at": 4.51,
-       "title": "EEG headband (candidate)",
-       "text": "AF7, AF8 · {rates.eeg} Hz",
-       "pos": [
-        440,
-        190
-       ]
-      },
-      {
-       "anchor": "camera",
-       "at": 8.73,
-       "title": "Depth camera (robot)",
-       "text": "{ordinary.cam.names.length} keypoints · {rates.cam} fps",
-       "pos": [
-        80,
-        130
-       ]
-      },
-      {
-       "anchor": "insoleR",
-       "at": 12.65,
-       "title": "Pressure insoles (candidate)",
-       "text": "{rates.insole} Hz · rate assumed",
-       "pos": [
-        1010,
-        776
-       ]
-      }
-     ]
-    },
-    {
-     "id": "ordinary",
-     "kind": "scenario",
-     "start": 33,
-     "end": 51,
-     "scenario": "ordinary",
-     "sim": [
-      [
-       0,
-       3
-      ],
-      [
-       1,
-       3
-      ],
-      [
-       17,
-       16
-      ],
-      [
-       18,
-       16
-      ]
-     ],
-     "cam": [
-      [
-       0,
-       "closeup"
-      ],
-      [
-       6.5,
-       "launcher",
-       3
-      ]
-     ],
-     "orbit": [
-      [
-       0,
-       -8
-      ],
-      [
-       6.5,
-       0
-      ]
-     ],
-     "strips": [
-      [
-       0,
-       1
-      ]
-     ],
-     "ribbon": true,
-     "markers": [
-      "naive"
-     ]
-    },
-    {
-     "id": "unsteady",
-     "kind": "scenario",
-     "start": 51,
-     "end": 73,
-     "scenario": "unsteady",
-     "sim": [
-      [
-       0,
-       4
-      ],
-      [
-       2,
-       4
-      ],
-      [
-       6,
-       8
-      ],
-      [
-       12,
-       11
-      ],
-      [
-       20,
-       19
-      ],
-      [
-       22,
-       19
-      ]
-     ],
-     "cam": [
-      [
-       0,
-       "closeup"
-      ],
-      [
-       9,
-       "launcher",
-       3
-      ]
-     ],
-     "orbit": [
-      [
-       0,
-       -10
-      ],
-      [
-       9,
-       0
-      ],
-      [
-       22,
-       8
-      ]
-     ],
-     "strips": [
-      [
-       0,
-       1
-      ]
-     ],
-     "ribbon": true,
-     "markers": [
-      "cue",
-      "onset"
-     ],
-     "prompt": true,
-     "promptPos": [
-      80,
-      560
-     ]
-    },
-    {
-     "id": "fall",
-     "kind": "scenario",
-     "start": 73,
-     "end": 103,
-     "scenario": "fall",
-     "sim": [
-      [
-       0,
-       4
-      ],
-      [
-       2,
-       4
-      ],
-      [
-       5,
-       9.5
-      ],
-      [
-       9,
-       11.6
-      ],
-      [
-       21,
-       12.9
-      ],
-      [
-       25,
-       14
-      ],
-      [
-       30,
-       15
-      ]
-     ],
-     "cam": [
-      [
-       0,
-       "closeup"
-      ],
-      [
-       7,
-       "launcher",
-       2.5
-      ]
-     ],
-     "orbit": [
-      [
-       0,
-       -10
-      ],
-      [
-       7,
-       0
-      ],
-      [
-       30,
-       10
-      ]
-     ],
-     "strips": [
-      [
-       0,
-       1
-      ],
-      [
-       21.1,
-       1
-      ],
-      [
-       21.5,
-       0
-      ]
-     ],
-     "ribbon": true,
-     "markers": [
-      "cue",
-      "trigger",
-      "impact",
-      "inplace"
-     ],
-     "prompt": true,
-     "launchPanel": 21.5,
-     "promptPos": [
-      80,
-      560
-     ]
-    },
-    {
-     "id": "timeline",
-     "kind": "timeline",
-     "start": 103,
-     "end": 119,
-     "scenario": "fall",
-     "sim": [
-      [
-       0,
-       9
-      ],
-      [
-       9,
-       14
-      ],
-      [
-       16,
-       14
-      ]
-     ],
-     "cam": [
-      [
-       0,
-       "launcher"
-      ]
-     ],
-     "range": [
-      9,
-      14
-     ],
-     "orbit": [
-      [
-       0,
-       6
-      ],
-      [
-       16,
-       10
-      ]
-     ],
-     "dim": [
-      [
-       0,
-       0.72
-      ]
-     ]
-    },
-    {
-     "id": "safety",
-     "kind": "safety",
-     "start": 119,
-     "end": 139,
-     "scenario": "fall",
-     "sim": [
-      [
-       0,
-       20
-      ],
-      [
-       20,
-       20
-      ]
-     ],
-     "cam": [
-      [
-       0,
-       "safety"
-      ]
-     ],
-     "orbit": [
-      [
-       0,
-       -10
-      ],
-      [
-       20,
-       8
-      ]
-     ],
-     "inset": {
-      "at": 16.5,
-      "x": 1300,
-      "y": 470,
-      "w": 540,
-      "h": 340
-     },
-     "caregiver": 12.0,
-     "callouts": [
-      {
-       "anchor": "camera",
-       "at": 0.6,
-       "pos": [
-        80,
-        130
-       ],
-       "title": "On-device lock",
-       "text": "raw video and EEG stay on the robot",
-       "icon": "lock"
-      },
-      {
-       "anchor": "estop",
-       "at": 4.0,
-       "pos": [
-        1120,
-        130
-       ],
-       "title": "Hardware interlocks",
-       "text": "e-stop and assist switch cut latch power"
-      },
-      {
-       "anchor": "base",
-       "at": 4.0,
-       "pos": [
-        80,
-        540
-       ],
-       "title": "Base parked",
-       "text": "base speed in the data: {baseSpeedMax} m/s"
-      },
-      {
-       "anchor": "bayR",
-       "at": 8.0,
-       "pos": [
-        1120,
-        250
-       ],
-       "title": "Spring sled at floor level",
-       "text": "below knee height · no gas inflators"
-      },
-      {
-       "anchor": "camera",
-       "at": 8.0,
-       "pos": [
-        1120,
-        370
-       ],
-       "title": "Landing-zone check",
-       "text": "clear floor in the sled path, or no launch"
-      },
-      {
-       "anchor": "arm",
-       "at": 16.5,
-       "pos": [
-        80,
-        650
-       ],
-       "title": "Support arm: folded",
-       "text": "future work"
-      }
-     ]
-    },
-    {
-     "id": "close",
-     "kind": "close",
-     "start": 139,
-     "end": 150,
-     "scenario": "ordinary",
-     "sim": [
-      [
-       0,
-       2
-      ],
-      [
-       11,
-       4
-      ]
-     ],
-     "cam": [
-      [
-       0,
-       "wide"
-      ]
-     ],
-     "orbit": [
-      [
-       0,
-       10
-      ],
-      [
-       11,
-       22
-      ]
-     ],
-     "dim": [
-      [
-       0,
-       0.7
-      ],
-      [
-       5,
-       0.88
-      ]
-     ]
     }
-   ]
-  },
-  "60": {
-   "duration": 60,
-   "scenes": [
-    {
-     "id": "question",
-     "kind": "title",
-     "start": 0,
-     "end": 4.5,
-     "scenario": "ordinary",
-     "sim": [
-      [
-       0,
-       0.5
-      ],
-      [
-       4.5,
-       1.5
-      ]
-     ],
-     "cam": [
-      [
-       0,
-       "wide"
-      ],
-      [
-       0.5,
-       "closeup",
-       4
-      ]
-     ],
-     "orbit": [
-      [
-       0,
-       -10
-      ],
-      [
-       4.5,
-       0
-      ]
-     ],
-     "dim": [
-      [
-       0,
-       0.62
-      ]
-     ]
-    },
-    {
-     "id": "stat",
-     "kind": "title",
-     "start": 4.5,
-     "end": 8.5,
-     "scenario": "ordinary",
-     "sim": [
-      [
-       0,
-       1.5
-      ],
-      [
-       4,
-       2.5
-      ]
-     ],
-     "cam": [
-      [
-       0,
-       "closeup"
-      ]
-     ],
-     "orbit": [
-      [
-       0,
-       0
-      ],
-      [
-       4,
-       8
-      ]
-     ],
-     "dim": [
-      [
-       0,
-       0.7
-      ]
-     ]
-    },
-    {
-     "id": "sensing",
-     "kind": "sensing",
-     "start": 8.5,
-     "end": 13.5,
-     "scenario": "ordinary",
-     "sim": [
-      [
-       0,
-       0.5
-      ],
-      [
-       5,
-       3.0
-      ]
-     ],
-     "cam": [
-      [
-       0,
-       "xray"
-      ],
-      [
-       1,
-       "explode",
-       2
-      ]
-     ],
-     "orbit": [
-      [
-       0,
-       -4
-      ],
-      [
-       5,
-       6
-      ]
-     ],
-     "xray": [
-      [
-       0,
-       0
-      ],
-      [
-       1,
-       1
-      ]
-     ],
-     "explode": [
-      [
-       0,
-       0
-      ],
-      [
-       1,
-       0
-      ],
-      [
-       3,
-       1
-      ]
-     ],
-     "strips": [
-      [
-       0,
-       0
-      ],
-      [
-       2,
-       1
-      ]
-     ],
-     "callouts": []
-    },
-    {
-     "id": "ordinary",
-     "kind": "scenario",
-     "start": 13.5,
-     "end": 21,
-     "scenario": "ordinary",
-     "sim": [
-      [
-       0,
-       5
-      ],
-      [
-       7.5,
-       12.5
-      ]
-     ],
-     "cam": [
-      [
-       0,
-       "closeup"
-      ],
-      [
-       3,
-       "launcher",
-       2.5
-      ]
-     ],
-     "orbit": [
-      [
-       0,
-       -6
-      ],
-      [
-       3,
-       0
-      ]
-     ],
-     "strips": [
-      [
-       0,
-       1
-      ]
-     ],
-     "ribbon": true,
-     "markers": [
-      "naive"
-     ]
-    },
-    {
-     "id": "unsteady",
-     "kind": "scenario",
-     "start": 21,
-     "end": 29,
-     "scenario": "unsteady",
-     "sim": [
-      [
-       0,
-       8
-      ],
-      [
-       3,
-       10.5
-      ],
-      [
-       8,
-       15.5
-      ]
-     ],
-     "cam": [
-      [
-       0,
-       "launcher"
-      ]
-     ],
-     "orbit": [
-      [
-       0,
-       -6
-      ],
-      [
-       8,
-       4
-      ]
-     ],
-     "strips": [
-      [
-       0,
-       1
-      ]
-     ],
-     "ribbon": true,
-     "markers": [
-      "cue"
-     ],
-     "prompt": true,
-     "promptPos": [
-      80,
-      560
-     ]
-    },
-    {
-     "id": "fall",
-     "kind": "scenario",
-     "start": 29,
-     "end": 44,
-     "scenario": "fall",
-     "sim": [
-      [
-       0,
-       9
-      ],
-      [
-       2.5,
-       11.2
-      ],
-      [
-       4,
-       11.7
-      ],
-      [
-       11,
-       12.8
-      ],
-      [
-       15,
-       14
-      ]
-     ],
-     "cam": [
-      [
-       0,
-       "launcher"
-      ]
-     ],
-     "orbit": [
-      [
-       0,
-       -6
-      ],
-      [
-       15,
-       6
-      ]
-     ],
-     "strips": [
-      [
-       0,
-       1
-      ],
-      [
-       10.799999999999999,
-       1
-      ],
-      [
-       11.2,
-       0
-      ]
-     ],
-     "ribbon": true,
-     "markers": [
-      "cue",
-      "trigger",
-      "impact",
-      "inplace"
-     ],
-     "prompt": true,
-     "launchPanel": 11.2,
-     "promptPos": [
-      80,
-      560
-     ]
-    },
-    {
-     "id": "timeline",
-     "kind": "timeline",
-     "start": 44,
-     "end": 50,
-     "scenario": "fall",
-     "sim": [
-      [
-       0,
-       9
-      ],
-      [
-       3.5,
-       14
-      ],
-      [
-       6,
-       14
-      ]
-     ],
-     "cam": [
-      [
-       0,
-       "launcher"
-      ]
-     ],
-     "range": [
-      9,
-      14
-     ],
-     "orbit": [
-      [
-       0,
-       6
-      ],
-      [
-       6,
-       8
-      ]
-     ],
-     "dim": [
-      [
-       0,
-       0.72
-      ]
-     ]
-    },
-    {
-     "id": "safety",
-     "kind": "safety",
-     "start": 50,
-     "end": 56,
-     "scenario": "fall",
-     "sim": [
-      [
-       0,
-       20
-      ],
-      [
-       6,
-       20
-      ]
-     ],
-     "cam": [
-      [
-       0,
-       "safety"
-      ]
-     ],
-     "orbit": [
-      [
-       0,
-       -6
-      ],
-      [
-       6,
-       4
-      ]
-     ],
-     "inset": {
-      "at": 0.4,
-      "x": 1300,
-      "y": 470,
-      "w": 540,
-      "h": 340
-     },
-     "caregiver": 0.4,
-     "callouts": []
-    },
-    {
-     "id": "close",
-     "kind": "close",
-     "start": 56,
-     "end": 60,
-     "scenario": "ordinary",
-     "sim": [
-      [
-       0,
-       2
-      ],
-      [
-       4,
-       3
-      ]
-     ],
-     "cam": [
-      [
-       0,
-       "wide"
-      ]
-     ],
-     "orbit": [
-      [
-       0,
-       10
-      ],
-      [
-       4,
-       16
-      ]
-     ],
-     "dim": [
-      [
-       0,
-       0.86
-      ]
-     ]
-    }
-   ]
   }
- }
 }

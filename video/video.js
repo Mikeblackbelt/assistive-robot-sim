@@ -1,31 +1,58 @@
-// Composes the 3D scene (viewer/js/scene3d.js) with a 2D overlay for the SIMULATED walkthrough
-// videos. Every frame is a pure function of the frame index: window.renderFrame(i).
-// Every number drawn comes from viewer/data (simulation JSON, sources.json) or from the
-// storyboard's clock mapping; captions come from captions.json through captions-lib.js.
-import { createRobotScene } from '../viewer/js/scene3d.js';
+// Steady Step videos: composes the 3D scene (viewer/js/scene3d.js, design revision 3: staged cushion
+// carts) with a 2D overlay canvas and the KaTeX math layer (math-panels.js).
+// Every frame is a pure function of the frame index: window.renderFrame(i). No timers, no clock.
+// Every number drawn comes from data files (simulation JSON, recorded results, design timing),
+// read at load time; captions come from captions.json through captions-lib.js (placeholders).
+// Labels: the 3D scene and its streams are SIMULATED; result panels are RECORDED; design numbers
+// are DESIGN; unmeasured mechanism values are PLACEHOLDER. Each panel carries its own badge.
+import { createRobotScene, stagingMessage } from '../viewer/js/scene3d.js';
 import { resolve, buildCtx, fmt } from './captions-lib.js';
+import { loadMathContext, createMathLayer } from './math-panels.js';
 
 const W = 1920, H = 1080;
 const COL = {
   cyan: '#38d6ff', cyanDim: 'rgba(56,214,255,0.55)', amber: '#ffb547', coral: '#ff8a6e',
-  text: '#eef4fb', muted: '#8fa4bf', faint: 'rgba(143,164,191,0.45)', panel: 'rgba(12,22,40,0.66)',
-  panelEdge: 'rgba(120,190,255,0.22)', white: '#ffffff',
+  text: '#eef4fb', muted: '#8fa4bf', faint: 'rgba(143,164,191,0.45)', panel: 'rgba(12,22,40,0.72)',
+  panelEdge: 'rgba(120,190,255,0.22)', white: '#ffffff', green: '#7be3b0',
 };
-const FONT = 'Bahnschrift, "Segoe UI", system-ui, sans-serif';
-const MONO = 'Bahnschrift, Consolas, "Cascadia Mono", monospace';
+const FONT = '"SS Sans", Bahnschrift, "Segoe UI", system-ui, sans-serif';
+const MONO = '"SS Sans", Bahnschrift, Consolas, "Cascadia Mono", monospace';
 const LEVEL_COL = [COL.cyanDim, COL.cyan, COL.amber, COL.coral];
+const BADGE = {
+  SIMULATED: [COL.white, 'rgba(255,255,255,0.7)'], RECORDED: [COL.cyan, 'rgba(56,214,255,0.8)'],
+  DESIGN: [COL.amber, 'rgba(255,181,71,0.8)'], PLACEHOLDER: [COL.coral, 'rgba(255,138,110,0.8)'],
+};
 
 const q = new URLSearchParams(location.search);
 const CUT = q.get('cut') === 'hero' ? 'hero' : '60';
 
-const getJSON = async (u) => (await fetch(u, { cache: 'no-store' })).json();
-const [board, caps, ordinary, unsteady, fall, sources, features, results] = await Promise.all([
-  getJSON('storyboard.json'), getJSON('captions.json'), getJSON('../viewer/data/sim_ordinary.json'),
-  getJSON('../viewer/data/sim_unsteady.json'), getJSON('../viewer/data/sim_fall.json'), getJSON('../viewer/data/sources.json'),
-  getJSON('../viewer/data/sim_features.json'), getJSON('../viewer/data/real/results.json'),
-]);
+// ---------------------------------------------------------------- fonts first (canvas text and the
+// scene's text sprites are drawn with them, so they must be loaded before anything is created)
+const WEIGHTS = [400, 500, 600, 700];
+await Promise.all(WEIGHTS.map((w) => document.fonts.load(`${w} 32px "SS Sans"`, 'Steady Step 0123')));
+{
+  const ok = [...document.fonts].filter((f) => f.family.replace(/["']/g, '') === 'SS Sans' && f.status === 'loaded');
+  if (ok.length < WEIGHTS.length) throw new Error(`video: vendored font SS Sans not loaded (${ok.length}/${WEIGHTS.length} faces)`);
+}
+
+// ---------------------------------------------------------------- data (same list as make_srt.mjs)
+const DATA_FILES = {
+  ordinary: '../viewer/data/sim_ordinary.json', unsteady: '../viewer/data/sim_unsteady.json', fall: '../viewer/data/sim_fall.json',
+  sources: '../viewer/data/sources.json', features: '../viewer/data/sim_features.json',
+  v4: '../viewer/data/real/v4/results_v4.json', v4up: '../viewer/data/real/v4/results_v4_upfall.json',
+  v5: '../viewer/data/real/v5/results_v5.json', upfall: '../viewer/data/real/upfall/results_upfall.json',
+  r3: '../docs/design/r3_timing.json',
+};
+const getJSON = async (u) => {
+  const r = await fetch(u, { cache: 'no-store' });
+  if (!r.ok) throw new Error(`video: ${u} -> HTTP ${r.status}`);
+  return r.json();
+};
+const roots = Object.fromEntries(await Promise.all(Object.entries(DATA_FILES).map(async ([k, u]) => [k, await getJSON(u)])));
+const [board, caps, manifest] = await Promise.all([getJSON('storyboard.json'), getJSON('captions.json'), getJSON('../docs/video_math.json')]);
+const { ordinary, unsteady, fall, sources, features } = roots;
 const DATA = { ordinary, unsteady, fall };
-const ctx = buildCtx({ ordinary, unsteady, fall, sources, features, results });
+const ctx = buildCtx(roots);
 const cut = board.cuts[CUT];
 const FPS = board.fps;
 const captions = caps[CUT].map((c) => ({ ...c, resolved: resolve(c.text, ctx) }));
@@ -34,15 +61,21 @@ const R = (s) => resolve(s, ctx);
 const glCanvas = document.getElementById('gl');
 const ov = document.getElementById('ov');
 const g = ov.getContext('2d');
-const api = await createRobotScene(glCanvas, { pixelRatio: 1, hud: false });
+const api = await createRobotScene(glCanvas, { pixelRatio: 1, hud: false, design: 'rev3' });
 api.resize(W, H);
+api.setInset(false);   // the support-arm inset is not used in these cuts
 const gl = api.renderer.getContext();
 const dbg = gl.getExtension('WEBGL_debug_renderer_info');
 window.glRenderer = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'webgl';
 
+// math layer (HTML, above the overlay canvas)
+const mctx = await loadMathContext(manifest, { baseCtx: ctx });
+const layer = await createMathLayer(document.getElementById('stage'), { manifest, resolve: (s) => resolve(s, mctx) });
+
 // ---------------------------------------------------------------- helpers
 const clamp = (x, a, b) => Math.min(Math.max(x, a), b);
 const ease = (u) => { u = clamp(u, 0, 1); return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
+const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 function pw(keys, u, def = 0) {
   if (!keys || !keys.length) return def;
   if (u <= keys[0][0]) return keys[0][1];
@@ -55,6 +88,7 @@ function pw(keys, u, def = 0) {
   return keys[keys.length - 1][1];
 }
 function slope(keys, u) {
+  if (!keys || keys.length < 2) return 0;
   for (let i = 1; i < keys.length; i++) {
     if (u < keys[i][0] || i === keys.length - 1) {
       const [t0, v0] = keys[i - 1], [t1, v1] = keys[i];
@@ -63,12 +97,35 @@ function slope(keys, u) {
   }
   return 0;
 }
+// scene time at which the (monotone) sim mapping reaches scenario time v, or null
+function invSim(keys, v) {
+  if (v === null || !keys || keys.length < 2) return null;
+  for (let i = 1; i < keys.length; i++) {
+    const [t0, v0] = keys[i - 1], [t1, v1] = keys[i];
+    if (v1 > v0 && v >= v0 && v <= v1) return t0 + (t1 - t0) * (v - v0) / (v1 - v0);
+  }
+  return null;
+}
+// step keys [[t, value], ...]: the value of the last key at or before u
+function stepKey(keys, u, def = null) {
+  if (!keys || !keys.length) return def;
+  let v = def;
+  for (const [t, x] of keys) if (u >= t) v = x;
+  return v;
+}
+// opacity of an element shown from `at` (fade in) until `until` (fade out), scene time u
+function appear(u, at = 0, until = null, din = 0.6, dout = 0.4) {
+  const a = clamp((u - at) / din, 0, 1);
+  const b = until === null || until === undefined ? 1 : clamp((until - u) / dout, 0, 1);
+  return ease(Math.min(a, b));
+}
+const minus = (s) => String(s).replace(/^-/, '−');
+
 function rr(x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
 function panel(x, y, w, h, { alpha = 1, edge = COL.panelEdge, fill = COL.panel, r = 16 } = {}) {
   g.save(); g.globalAlpha *= alpha;
   rr(x, y, w, h, r); g.fillStyle = fill; g.fill();
   g.strokeStyle = edge; g.lineWidth = 1.5; g.stroke();
-  // glass highlight
   const hl = g.createLinearGradient(0, y, 0, y + 40);
   hl.addColorStop(0, 'rgba(255,255,255,0.07)'); hl.addColorStop(1, 'rgba(255,255,255,0)');
   rr(x + 1, y + 1, w - 2, Math.min(40, h - 2), r); g.fillStyle = hl; g.fill();
@@ -99,14 +156,28 @@ function pill(x, y, label, { fg = COL.white, border = 'rgba(255,255,255,0.7)', s
   text(label, x + 17, y + size + 4, { size, weight: 700, color: fg });
   return w;
 }
-const n1 = (v) => (v === null || v === undefined ? '—' : Number(v).toFixed(1));
+// small label badge; align 'right' draws it ending at x. Returns its width.
+function badge(label, x, y, { size = 15, align = 'left' } = {}) {
+  const [fg, edge] = BADGE[label] || BADGE.SIMULATED;
+  const w = measure(label, size, 700) + 20;
+  const bx = align === 'right' ? x - w : x;
+  g.save(); rr(bx, y, w, size + 12, 8); g.fillStyle = 'rgba(8,15,28,0.85)'; g.fill(); g.strokeStyle = edge; g.lineWidth = 1.6; g.stroke(); g.restore();
+  text(label, bx + 10, y + size + 3, { size, weight: 700, color: fg });
+  return w;
+}
+// panel title row with badges on the right
+function header(x, y, w, title, badges = [], { size = 20, color = COL.muted } = {}) {
+  text(title, x + 22, y + 34, { size, weight: 700, color });
+  let bx = x + w - 18;
+  for (const b of [...badges].reverse()) bx -= badge(b, bx, y + 14, { align: 'right' }) + 8;
+}
 const n2 = (v) => (v === null || v === undefined ? '—' : Number(v).toFixed(2));
 
-// deterministic film grain tiles (seeded LCG; no Math.random)
-const grainTiles = [0].map((k) => {
+// deterministic film grain tile (seeded LCG; no Math.random)
+const grain = (() => {
   const c = document.createElement('canvas'); c.width = c.height = 256;
   const cg = c.getContext('2d'); const img = cg.createImageData(256, 256);
-  let s = 1234567 + k * 7919;
+  let s = 1234567;
   for (let i = 0; i < img.data.length; i += 4) {
     s = (1103515245 * s + 12345) >>> 0;
     const v = (s >>> 16) & 255;
@@ -114,9 +185,9 @@ const grainTiles = [0].map((k) => {
   }
   cg.putImageData(img, 0, 0);
   return g.createPattern(c, 'repeat');
-});
+})();
 
-// stream helpers
+// ---------------------------------------------------------------- sensor strips (SIMULATED)
 function series(stream, get, t0, t1) {
   const out = [];
   const a = Math.max(0, Math.floor((t0 - stream.t0) * stream.rate_hz));
@@ -136,13 +207,9 @@ for (const [name, d] of Object.entries(DATA)) {
     { label: 'Waist IMU · acceleration (g)', rate: `${d.imu.rate_hz} Hz`, stream: d.imu,
       ch: [0, 1, 2].map((k) => (i) => d.imu.acc[i][k]), names: ['x', 'y', 'z'] },
     { label: 'Waist IMU · gyro (deg/s)', rate: `${d.imu.rate_hz} Hz`, stream: d.imu,
-      ch: [0, 1].map((k) => (i) => d.imu.gyro[i][k]), names: ['roll', 'pitch'] },
-    { label: 'EEG AF7 / AF8 (µV, raw)', rate: `${d.eeg.rate_hz} Hz`, stream: d.eeg,
-      ch: [(i) => d.eeg.AF7[i], (i) => d.eeg.AF8[i]], names: ['AF7', 'AF8'] },
-    { label: 'Camera · MidHip / Neck height (m)', rate: `${d.cam.rate_hz} fps`, stream: d.cam,
+      ch: [0, 1, 2].map((k) => (i) => d.imu.gyro[i][k]), names: ['roll', 'pitch', 'yaw'] },
+    { label: 'Depth camera · MidHip / Neck height (m)', rate: `${d.cam.rate_hz} fps`, stream: d.cam,
       ch: [(i) => (d.cam.conf[i][8] > 0 ? d.cam.kp[i][8][2] : null), (i) => (d.cam.conf[i][1] > 0 ? d.cam.kp[i][1][2] : null)], names: ['MidHip', 'Neck'] },
-    { label: 'Insole load L / R (× body wt)', rate: `${d.insole.rate_hz} Hz (assumed)`, stream: d.insole,
-      ch: [(i) => d.insole.load_l[i], (i) => d.insole.load_r[i]], names: ['L', 'R'] },
   ];
   for (const s of STRIPS[name]) {
     const all = s.ch.map((f) => Array.from({ length: s.stream.n }, (_, i) => f(i)));
@@ -151,58 +218,18 @@ for (const [name, d] of Object.entries(DATA)) {
 }
 const SHADES = [COL.cyan, '#8fe6ff', '#2a8fb0'];
 
-// launcher state from the scenario file: armed per 1 s tick, launch events at sensor rate
-function launcherAt(d, t) {
-  const L = d.robot.launcher;
-  if (!L) return null;
-  if (L.in_place_s !== null && t >= L.in_place_s) return { state: 'CUSHION IN PLACE', side: L.side, col: COL.coral };
-  if (L.trigger_s !== null && t >= L.trigger_s) return { state: 'LAUNCHED', side: L.side, col: COL.coral };
-  let i = -1;
-  for (let k = 0; k < d.risk.t.length; k++) if (d.risk.t[k] <= t + 1e-9) i = k;
-  if (i >= 0 && L.armed[i] === 1) return { state: 'ARMED', side: L.armed_side[i], col: COL.amber };
-  return { state: 'DISARMED', side: null, col: COL.muted };
-}
-
-// ---------------------------------------------------------------- overlay pieces
-function drawTopBar(scene, st, simT, speed, d) {
-  let x = 80;
-  x += pill(x, 40, 'SIMULATED') + 14;
-  if (st) x += pill(x, 40, st.assistMode ? 'ASSIST MODE: ON' : 'ASSIST MODE: OFF', { fg: COL.cyan, border: 'rgba(56,214,255,0.85)' }) + 14;
-  const ls = st && d ? launcherAt(d, simT) : null;
-  if (ls) pill(x, 40, `LAUNCHER: ${ls.state}${ls.side ? ' · ' + ls.side.toUpperCase() : ''}`, { fg: ls.col, border: ls.col });
-  if (st && !st.hipsVisible) pill(80, 104, 'Camera: hips not visible', { fg: COL.text, border: 'rgba(238,244,251,0.6)', size: 24 });
-  if (['sensing', 'scenario', 'timeline', 'safety'].includes(scene.kind)) {
-    const sp = Math.abs(speed) < 1e-6 ? 'paused' : `${speed.toFixed(speed < 0.995 ? 2 : 1)}×`;
-    const label = `${scene.scenario.toUpperCase()} SCENARIO   ·   t = ${simT.toFixed(2)} s   ·   ${sp}`;
-    const w = measure(label, 24, 600, MONO) + 36;
-    panel(W - 80 - w, 40, w, 48, { r: 12 });
-    text(label, W - 80 - w / 2, 72, { size: 24, weight: 600, align: 'center', font: MONO, color: COL.text });
-  }
-}
-
-function drawLevelChip(st, x, y) {
-  if (!st) return;
-  const c = LEVEL_COL[st.level];
-  const label = st.risk === null ? 'LEVEL: —  (first update not yet)' : `LEVEL: ${st.levelName.toUpperCase()}   risk ${n2(st.risk)}`;
-  const w = measure(label, 26, 700, MONO) + 40;
-  panel(x, y, w, 50, { r: 12, edge: c });
-  g.fillStyle = c; rr(x, y, 8, 50, 4); g.fill();
-  text(label, x + 24, y + 34, { size: 26, weight: 700, color: st.level >= 2 ? c : COL.text, font: MONO });
-  if (st.level >= 3) text(`Act: logged · base parked (${n1(st.baseSpeed)} m/s)`, x + 4, y + 80, { size: 22, color: COL.coral });
-}
-
 function drawStrips(d, name, simT, alpha) {
   if (alpha <= 0.01) return;
-  const x = 1392, y = 124, w = 448, h = 608;
+  const x = 1392, y = 214, w = 448, h = 560;
   const win = features.window_s;
   g.save(); g.globalAlpha = alpha;
   panel(x, y, w, h);
-  text(`SENSOR STREAMS · last ${win} s (feature window)`, x + 20, y + 36, { size: 20, weight: 700, color: COL.muted });
+  header(x, y, w, `SENSOR STREAMS · last ${win} s`, ['SIMULATED'], { size: 19 });
   const strips = STRIPS[name];
-  const sh = (h - 60) / strips.length;
+  const sh = (h - 64) / strips.length;
   const t1 = simT, t0 = simT - win;
   strips.forEach((s, k) => {
-    const sy = y + 56 + k * sh, px0 = x + 20, px1 = x + w - 20, py0 = sy + 30, py1 = sy + sh - 12;
+    const sy = y + 58 + k * sh, px0 = x + 20, px1 = x + w - 20, py0 = sy + 30, py1 = sy + sh - 12;
     text(s.label, px0, sy + 22, { size: 19, weight: 600, color: COL.text });
     text(s.rate, px1, sy + 22, { size: 18, color: COL.muted, align: 'right', font: MONO });
     g.strokeStyle = 'rgba(120,190,255,0.12)'; g.lineWidth = 1;
@@ -224,15 +251,35 @@ function drawStrips(d, name, simT, alpha) {
       g.stroke();
     });
     g.restore();
-    // channel legend
     let lx = px0 + 2;
     s.names.forEach((nm, ci) => { text(nm, lx, py1 - 4, { size: 15, color: SHADES[ci % 3], font: MONO, alpha: 0.9 }); lx += measure(nm, 15, 500, MONO) + 12; });
-    if (t0 < 0 && k === 0) text('(scenario starts)', px0 + (0 - t0) / win * (px1 - px0) + 6, py0 + 16, { size: 14, color: COL.muted });
+    if (t0 < 0 && t1 > 0 && k === 0) text('(recording starts)', X(0) + 6, py0 + 16, { size: 14, color: COL.muted });
   });
   g.restore();
 }
 
-function drawRibbon(d, simT, range, markers) {
+// ---------------------------------------------------------------- top bar
+function drawTopBar(s, st, simT, speed) {
+  let x = 80;
+  x += pill(x, 40, s.pill ? R(s.pill) : 'SIMULATED') + 14;
+  if (st) pill(x, 40, st.assistMode ? 'ASSIST MODE: ON' : 'ASSIST MODE: OFF', { fg: COL.cyan, border: 'rgba(56,214,255,0.85)' });
+  if (st) {
+    const m = stagingMessage(st);
+    let y2x = 80;
+    y2x += pill(80, 104, m.hud, { fg: m.col, border: m.col, size: 21 }) + 12;
+    if (!st.hipsVisible) pill(y2x, 104, 'Camera: hips not visible', { fg: COL.text, border: 'rgba(238,244,251,0.6)', size: 21 });
+  }
+  if (s.clock) {
+    const sp = Math.abs(speed) < 1e-6 ? 'paused' : `${speed.toFixed(speed < 0.995 ? 2 : 1)}×`;
+    const label = `${s.scenario.toUpperCase()} SCENARIO   ·   t = ${minus(simT.toFixed(2))} s   ·   ${sp}`;
+    const w = measure(label, 24, 600, MONO) + 36;
+    panel(W - 80 - w, 40, w, 48, { r: 12 });
+    text(label, W - 80 - w / 2, 72, { size: 24, weight: 600, align: 'center', font: MONO, color: COL.text });
+  }
+}
+
+// ---------------------------------------------------------------- risk ribbon (SIMULATED rule)
+function drawRibbon(d, simT, range, markers, st) {
   const x = 80, y = 930, w = W - 160, h = 116;
   panel(x, y, w, h);
   const r = d.risk, thr = r.thresholds;
@@ -240,26 +287,22 @@ function drawRibbon(d, simT, range, markers) {
   const [ta, tb] = range;
   const X = (t) => px0 + (t - ta) / (tb - ta) * (px1 - px0);
   const Y = (v) => py1 - clamp(v, 0, 1) * (py1 - py0);
-  text('ILLUSTRATIVE RISK', x + 20, y + 40, { size: 20, weight: 700, color: COL.muted });
-  text('SIMULATED rule, updated every 1 s', x + 20, y + 66, { size: 17, color: COL.muted });
-  const st = api.getState();
+  text('ILLUSTRATIVE RISK', x + 20, y + 36, { size: 20, weight: 700, color: COL.muted });
+  badge('SIMULATED', x + 20, y + 46, { size: 13 });
   const c = LEVEL_COL[st.level];
   text(st.risk === null ? '—' : n2(st.risk), x + 20, y + 104, { size: 30, weight: 700, color: c, font: MONO });
   text(st.levelName, x + 98, y + 102, { size: 22, weight: 600, color: c });
-  // time axis
   g.strokeStyle = 'rgba(120,190,255,0.16)'; g.lineWidth = 1;
   for (let t = Math.ceil(ta); t <= tb; t += 1) {
     g.beginPath(); g.moveTo(X(t), py1); g.lineTo(X(t), py1 + (t % 2 === 0 ? 8 : 4)); g.stroke();
     if (t % 2 === 0) text(`${t} s`, X(t), py1 + 22, { size: 14, color: COL.muted, align: 'center', font: MONO });
   }
-  // thresholds (from data)
   [['monitor', 'Monitor', COL.cyan], ['alert', 'Alert', COL.amber], ['act', 'Act', COL.coral]].forEach(([k, lab, col]) => {
     const yy = Y(thr[k]);
     g.save(); g.setLineDash([7, 6]); g.strokeStyle = col; g.globalAlpha = 0.7; g.lineWidth = 1.4;
     g.beginPath(); g.moveTo(px0, yy); g.lineTo(px1, yy); g.stroke(); g.restore();
     text(`${lab} ${thr[k]}`, px1 + 12, yy + 6, { size: 17, weight: 600, color: col, font: MONO });
   });
-  // background (30 s average) and fast score as steps, only up to the current time
   const steps = (vals, style) => {
     g.save(); Object.assign(g, style); g.beginPath();
     let started = false;
@@ -274,7 +317,6 @@ function drawRibbon(d, simT, range, markers) {
     }
     g.stroke(); g.restore();
   };
-  // level-coloured fill under the fast score
   for (let i = 0; i < r.t.length; i++) {
     const t = r.t[i];
     if (t > simT) break;
@@ -287,42 +329,157 @@ function drawRibbon(d, simT, range, markers) {
   }
   steps(r.background, { strokeStyle: 'rgba(143,164,191,0.7)', lineWidth: 1.5 });
   steps(r.risk, { strokeStyle: COL.text, lineWidth: 2.6 });
-  // markers
   const mark = (t, col, label, dashed, row) => {
     if (t === null || t === undefined || simT < t || t < ta || t > tb) return;
     g.save(); g.strokeStyle = col; g.lineWidth = 2; if (dashed) g.setLineDash([5, 5]);
     g.beginPath(); g.moveTo(X(t), py0 - 4); g.lineTo(X(t), py1); g.stroke(); g.restore();
-    if (!label) return; // line only (its value is shown in the launch-timing panel)
     const lw = measure(label, 16, 600) + 16;
     const lx = clamp(X(t) - lw / 2, px0, px1 - lw);
-    rr(lx, y - 30 - row * 30, lw, 26, 6); g.fillStyle = 'rgba(8,15,28,0.9)'; g.fill(); g.strokeStyle = col; g.lineWidth = 1.2; g.stroke();
-    text(label, lx + 8, y - 12 - row * 30, { size: 16, weight: 600, color: col });
+    rr(lx, y - 30 - row * 32, lw, 26, 6); g.fillStyle = 'rgba(8,15,28,0.9)'; g.fill(); g.strokeStyle = col; g.lineWidth = 1.2; g.stroke();
+    text(label, lx + 8, y - 12 - row * 32, { size: 16, weight: 600, color: col });
   };
-  if (markers.includes('naive')) mark(r.naive_cue_s, COL.muted, `naive rule (${r.naive_rule}) would prompt · t = ${fmt(r.naive_cue_s, 's1')}`, true, 0);
-  if (markers.includes('cue')) mark(r.cue_s, COL.coral, `cue · t = ${fmt(r.cue_s, 's1')}`, false, 0);
-  if (markers.includes('onset')) mark(d.truth.onset_mark, COL.white, `onset mark · t = ${fmt(d.truth.onset_mark, 's2')} (by construction)`, true, 1);
-  const L = d.robot.launcher;
-  if (L && markers.includes('trigger')) mark(L.trigger_s, COL.amber, `fast trigger · t = ${fmt(L.trigger_s, 's2')}`, false, 0);
-  if (markers.includes('impact')) mark(d.truth.impact_mark, COL.white, `impact mark · t = ${fmt(d.truth.impact_mark, 's2')} (by construction)`, true, 1);
-  if (L && markers.includes('inplace')) mark(L.in_place_s, COL.coral, null, false, 2);
-  // now cursor
+  const tr = d.robot.trigger || {};
+  if (markers.includes('cue')) mark(r.cue_s, COL.coral, `Alert prompt · t = ${fmt(r.cue_s, 's1')}`, false, 0);
+  if (markers.includes('onset')) mark(d.truth.onset_mark, COL.white, `onset mark · ${fmt(d.truth.onset_mark, 's2')}`, true, 1);
+  if (markers.includes('trigger')) mark(num(tr.trigger_s), COL.amber, `pre-impact trigger · t = ${fmt(tr.trigger_s, 's2')} · ${fmt(tr.side, 'upper')}`, false, 0);
+  if (markers.includes('impact')) mark(d.truth.impact_mark, COL.white, `impact mark · ${fmt(d.truth.impact_mark, 's2')}`, true, 1);
+  if (markers.includes('detected')) mark(num(d.robot.fall_detected_s), COL.cyan, `fall detected · t = ${fmt(d.robot.fall_detected_s, 's1')}`, false, 0);
   if (simT >= ta && simT <= tb) { g.fillStyle = COL.cyan; g.fillRect(X(simT) - 1, py0 - 4, 2, py1 - py0 + 8); }
 }
 
-function drawPrompt(st, anchors, u, pos) {
-  if (!st || !st.prompt) return;
+function drawLevelChip(st, x, y) {
+  const c = LEVEL_COL[st.level];
+  const label = st.risk === null ? 'LEVEL: —  (first update not yet)' : `LEVEL: ${st.levelName.toUpperCase()}   risk ${n2(st.risk)}`;
+  const w = measure(label, 24, 700, MONO) + 40;
+  panel(x, y, w, 48, { r: 12, edge: c });
+  g.fillStyle = c; rr(x, y, 8, 48, 4); g.fill();
+  text(label, x + 24, y + 33, { size: 24, weight: 700, color: st.level >= 2 ? c : COL.text, font: MONO });
+}
+
+function drawPrompt(st, anchors, pos, alpha = 1) {
+  if (!st || !st.prompt || alpha <= 0.01) return;
+  g.save(); g.globalAlpha *= alpha;
   const a = anchors.display;
   const col = LEVEL_COL[st.level];
   const label = `“${st.prompt}”`;
-  const tw = measure(label, 34, 600);
-  const bw = tw + 48, bh = 96;
-  const bx = pos ? pos[0] : clamp(a.x - bw / 2, 80, 1360 - bw), by = pos ? pos[1] : clamp(a.y - bh - 90, 290, H - bh - 300);
+  const tw = measure(label, 32, 600);
+  const bw = Math.max(tw, measure('ROBOT · Alert prompt (voice + screen)', 18, 700)) + 48, bh = 92;
+  const [bx, by] = pos;
   panel(bx, by, bw, bh, { edge: col, fill: 'rgba(10,18,34,0.9)' });
-  text('ROBOT · voice prompt + screen', bx + 24, by + 30, { size: 18, weight: 700, color: col });
-  text(label, bx + 24, by + 72, { size: 34, weight: 600, color: COL.white });
-  g.strokeStyle = col; g.lineWidth = 2; g.beginPath();
-  g.moveTo(clamp(a.x, bx + 20, bx + bw - 20), by + bh); g.lineTo(a.x, a.y); g.stroke();
-  g.fillStyle = col; g.beginPath(); g.arc(a.x, a.y, 5, 0, Math.PI * 2); g.fill();
+  text('ROBOT · Alert prompt (voice + screen)', bx + 24, by + 30, { size: 18, weight: 700, color: col });
+  text(label, bx + 24, by + 70, { size: 32, weight: 600, color: COL.white });
+  if (a && a.visible) {
+    g.strokeStyle = col; g.lineWidth = 2; g.beginPath();
+    g.moveTo(clamp(a.x, bx + 20, bx + bw - 20), by + (a.y < by ? 0 : bh)); g.lineTo(a.x, a.y); g.stroke();
+    g.fillStyle = col; g.beginPath(); g.arc(a.x, a.y, 5, 0, Math.PI * 2); g.fill();
+  }
+  g.restore();
+}
+
+// ---------------------------------------------------------------- cushion carts panel (SIMULATED)
+const STG = (() => {
+  const S = fall.robot.staging, ev = S.events || {};
+  const n = S.t.length, t0 = S.t[0], dt = (S.t[n - 1] - t0) / (n - 1);
+  const out = { t0, t1: S.t[n - 1], ev, seated: num(S.seated_since_s), sides: {} };
+  for (const side of ['left', 'right']) {
+    const s = S.sides[side];
+    const ts = num(ev[`staged_${side}_s`]);
+    const i = ts === null ? n - 1 : clamp(Math.round((ts - t0) / dt), 0, n - 1);
+    out.sides[side] = { x0: s.x[0], xs: s.x[i] };
+  }
+  return out;
+})();
+
+function bar(x, y, w, h, frac, col, label, valueText) {
+  rr(x, y, w, h, h / 2); g.fillStyle = 'rgba(120,190,255,0.10)'; g.fill();
+  if (frac > 0.002) { rr(x, y, Math.max(h, w * clamp(frac, 0, 1)), h, h / 2); g.fillStyle = col; g.fill(); }
+  text(label, x, y - 8, { size: 17, color: COL.muted });
+  text(valueText, x + w, y - 8, { size: 17, weight: 700, color: COL.text, align: 'right', font: MONO });
+}
+
+function drawCartPanel(st, simT, alpha, d) {
+  if (alpha <= 0.01 || !st.staging.available) return;
+  const x = 1392, y = 214, w = 448, h = 600;
+  g.save(); g.globalAlpha = alpha;
+  panel(x, y, w, h);
+  header(x, y, w, 'CUSHION CARTS', ['SIMULATED']);
+  const sg = st.staging;
+  const phCol = sg.phase === 'staged' ? COL.cyan : sg.phase === 'docked' ? COL.muted : COL.amber;
+  text('phase', x + 22, y + 78, { size: 18, color: COL.muted });
+  text(sg.phase.toUpperCase() + (sg.held ? ` · WAITING (${sg.holdReason})` : ''), x + 90, y + 79, { size: 24, weight: 700, color: phCol, font: MONO });
+  let yy = y + 112;
+  for (const side of ['left', 'right']) {
+    const c = sg[side], geo = STG.sides[side];
+    const prog = Math.abs(geo.x0 - geo.xs) > 1e-6 ? (geo.x0 - c.x) / (geo.x0 - geo.xs) : 0;
+    text(`${side.toUpperCase()} CART`, x + 22, yy + 24, { size: 20, weight: 700, color: COL.text });
+    const mv = c.moving ? 'MOVING' : 'STILL';
+    text(mv, x + w - 22, yy + 24, { size: 18, weight: 700, color: c.moving ? COL.amber : COL.muted, align: 'right', font: MONO });
+    text(`x ${minus(c.x.toFixed(2))} m   y ${minus(c.y.toFixed(2))} m`, x + 22, yy + 50, { size: 17, color: COL.muted, font: MONO });
+    bar(x + 22, yy + 82, w - 44, 10, prog, COL.cyan, 'lane travel', `${Math.round(100 * clamp(prog, 0, 1))}%`);
+    bar(x + 22, yy + 124, w - 44, 10, c.unfold, COL.amber, 'cushion unfolded', `${Math.round(100 * c.unfold)}%`);
+    yy += 150;
+  }
+  // staging timeline on the scenario clock
+  const ta = STG.t0, tb = Math.max(num(d.truth.rise_start) || 0, num(STG.ev.staged_s) || 0) + 2;
+  const tx0 = x + 44, tx1 = x + w - 44, ty = y + h - 74;
+  const X = (t) => tx0 + (t - ta) / (tb - ta) * (tx1 - tx0);
+  text('staging timeline · scenario clock (s)', x + 22, ty - 48, { size: 17, color: COL.muted });
+  g.strokeStyle = 'rgba(120,190,255,0.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(tx0, ty); g.lineTo(tx1, ty); g.stroke();
+  const evs = [[STG.seated, 'seated', COL.muted], [num(STG.ev.start_s), 'carts leave', COL.amber], [num(STG.ev.staged_s), 'in place', COL.cyan], [num(d.truth.rise_start), 'rise', COL.white]];
+  evs.forEach(([t, lab, col], i) => {
+    if (t === null) return;
+    g.fillStyle = col; g.beginPath(); g.arc(X(t), ty, 5, 0, Math.PI * 2); g.fill();
+    const up = i % 2 === 0;
+    text(lab, X(t), up ? ty - 14 : ty + 26, { size: 15, weight: 600, color: col, align: 'center' });
+    text(minus(t.toFixed(1)), X(t), up ? ty + 26 : ty + 44, { size: 14, color: COL.muted, align: 'center', font: MONO });
+  });
+  if (simT >= ta && simT <= tb) { g.fillStyle = COL.cyan; g.fillRect(X(simT) - 1.5, ty - 12, 3, 24); }
+  g.restore();
+}
+
+// ---------------------------------------------------------------- pre-impact trigger panel (SIMULATED)
+function drawTriggerPanel(d, st, simT, alpha) {
+  if (alpha <= 0.01) return;
+  const tr = d.robot.trigger || {}, imp = num(d.truth.impact_mark), ts = num(tr.trigger_s);
+  if (ts === null) return;
+  const x = 1250, y = 214, w = 590, h = 430;
+  g.save(); g.globalAlpha = alpha;
+  panel(x, y, w, h, { fill: 'rgba(10,18,34,0.9)', edge: 'rgba(255,181,71,0.55)' });
+  header(x, y, w, 'PRE-IMPACT TRIGGER', ['SIMULATED'], { color: COL.amber });
+  const row = (lab, val, yy, col = COL.text, note = '') => {
+    text(lab, x + 24, yy, { size: 22, color: COL.muted });
+    text(val, x + w - 24, yy, { size: 24, weight: 700, color: col, align: 'right', font: MONO });
+    if (note) text(note, x + 24, yy + 22, { size: 15, color: COL.muted });
+  };
+  row('trigger fires', `t = ${fmt(ts, 's2')}`, y + 84, COL.amber);
+  row('spoken cue', 'given', y + 128, COL.text, 'releases no hardware');
+  row('predicted side (logged)', fmt(tr.side, 'upper'), y + 184, COL.amber);
+  const after = imp !== null && simT >= imp;
+  row('impact mark', after ? `t = ${fmt(imp, 's2')}` : '…', y + 238, COL.text, 'by construction');
+  row('head start (impact − trigger)', after ? fmt(imp - ts, 's2') : '…', y + 294, COL.cyan);
+  row('landed on', after ? `${fmt(d.truth.fall_side, 'upper')} STAGED CUSHION` : '…', y + 340, COL.cyan);
+  const mv = st.staging.moving;
+  row('carts moving now', mv ? 'YES' : 'NO · nothing moves', y + 390, mv ? COL.coral : COL.cyan);
+  g.restore();
+}
+
+function drawCaregiver(d, simT, alpha, pos = [80, 300]) {
+  if (alpha <= 0.01) return;
+  const [x, y] = pos, w = 560, h = 250;
+  const cm = d.robot.caregiver_message || { fields: [], excluded: [] };
+  g.save(); g.globalAlpha = alpha;
+  panel(x, y, w, h, { fill: 'rgba(14,26,46,0.92)', edge: 'rgba(238,244,251,0.35)' });
+  header(x, y, w, 'CAREGIVER MESSAGE', ['SIMULATED']);
+  text('Check-in request', x + 24, y + 92, { size: 34, weight: 700, color: COL.white });
+  g.strokeStyle = COL.text; g.lineWidth = 2.5; g.beginPath(); g.arc(x + 38, y + 128, 12, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.moveTo(x + 38, y + 128); g.lineTo(x + 38, y + 120); g.moveTo(x + 38, y + 128); g.lineTo(x + 45, y + 131); g.stroke();
+  text(`Time of the event (fall detected at t = ${fmt(d.robot.fall_detected_s, 's1')})`, x + 62, y + 136, { size: 22, color: COL.text });
+  g.strokeStyle = 'rgba(238,244,251,0.18)'; g.beginPath(); g.moveTo(x + 24, y + 160); g.lineTo(x + w - 24, y + 160); g.stroke();
+  g.strokeStyle = COL.cyan; g.lineWidth = 2.5; rr(x + 26, y + 180, 26, 18, 3); g.stroke();
+  g.beginPath(); g.moveTo(x + 22, y + 204); g.lineTo(x + 58, y + 174); g.stroke();
+  text(`Never sent: ${cm.excluded.join(', ')}`, x + 70, y + 198, { size: 24, weight: 700, color: COL.cyan });
+  text(`Sent: ${cm.fields.join(' + ')} only`, x + 24, y + 234, { size: 18, color: COL.muted });
+  g.restore();
 }
 
 function lockIcon(x, y, col) {
@@ -331,220 +488,307 @@ function lockIcon(x, y, col) {
   rr(x, y + 8, 22, 18, 3); g.fill(); g.restore();
 }
 
-function drawCallouts(list, anchors, u, maxX = W - 60) {
+function drawCallouts(list, anchors, u) {
   for (const c of list || []) {
-    const k = clamp((u - c.at) / 0.6, 0, 1);
+    const k = appear(u, c.at, c.until);
     if (k <= 0) continue;
     const a = anchors[c.anchor];
     if (!a) continue;
     const title = R(c.title), body = R(c.text);
-    const tw = Math.max(measure(title, 26, 700), measure(body, 21, 500)) + 40 + (c.icon ? 34 : 0);
-    let bx, by;
-    if (c.pos) { bx = c.pos[0]; by = c.pos[1]; } else {
-      bx = clamp(a.x + c.dx - (c.dx < 0 ? tw : 0), 60, maxX - tw); by = clamp(a.y + c.dy - 38, 130, H - 260);
-    }
-    const left = c.pos ? bx + tw / 2 < a.x : c.dx < 0;
-    g.save(); g.globalAlpha = ease(k);
+    const tw = Math.max(measure(title, 24, 700), measure(body, 20, 500)) + 40 + (c.icon ? 34 : 0) + (c.badge ? measure(c.badge, 13, 700) + 30 : 0);
+    const [bx, by] = c.pos;
+    const left = bx + tw / 2 < a.x;
+    g.save(); g.globalAlpha = k;
     g.strokeStyle = COL.cyan; g.lineWidth = 1.6;
-    const ex = left ? bx + tw : bx, ey = by + 38;
+    const ex = left ? bx + tw : bx, ey = by + 36;
     g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(ex + (left ? 24 : -24), ey); g.lineTo(ex, ey); g.stroke();
     g.fillStyle = COL.cyan; g.beginPath(); g.arc(a.x, a.y, 5, 0, Math.PI * 2); g.fill();
     g.strokeStyle = 'rgba(56,214,255,0.35)'; g.beginPath(); g.arc(a.x, a.y, 12, 0, Math.PI * 2); g.stroke();
-    panel(bx, by, tw, 78, { edge: 'rgba(56,214,255,0.45)' });
+    panel(bx, by, tw, 74, { edge: 'rgba(56,214,255,0.45)' });
     let ix = bx + 20;
-    if (c.icon === 'lock') { lockIcon(ix, by + 14, COL.cyan); ix += 34; }
-    text(title, ix, by + 34, { size: 26, weight: 700, color: COL.white });
-    text(body, ix, by + 64, { size: 21, color: COL.cyan });
+    if (c.icon === 'lock') { lockIcon(ix, by + 12, COL.cyan); ix += 34; }
+    text(title, ix, by + 32, { size: 24, weight: 700, color: COL.white });
+    text(body, ix, by + 60, { size: 20, color: COL.cyan });
+    if (c.badge) badge(c.badge, bx + tw - 14, by + 12, { size: 13, align: 'right' });
     g.restore();
   }
 }
 
-function drawLaunchPanel(d, u, at) {
-  const k = clamp((u - at) / 0.6, 0, 1);
-  const L = d.robot.launcher;
-  if (k <= 0 || !L || L.trigger_s === null) return;
-  const x = W - 80 - 590, y = 130, w = 590, h = 330;
-  g.save(); g.globalAlpha = ease(k);
-  panel(x, y, w, h, { fill: 'rgba(10,18,34,0.9)', edge: 'rgba(255,181,71,0.55)' });
-  text('LAUNCH TIMING · SIMULATED', x + 24, y + 40, { size: 20, weight: 700, color: COL.amber });
-  const row = (lab, val, yy, col = COL.text, note = '') => {
-    text(lab, x + 24, yy, { size: 22, color: COL.muted });
-    text(val, x + w - 24, yy, { size: 24, weight: 700, color: col, align: 'right', font: MONO });
-    if (note) text(note, x + 24, yy + 24, { size: 16, color: COL.muted });
-  };
-  row('fast trigger', fmt(L.trigger_s, 's2'), y + 84);
-  row('impact mark', fmt(d.truth.impact_mark, 's2'), y + 126, COL.text, 'by construction');
-  row('time budget (impact − trigger)', fmt(L.budget_s, 's2'), y + 186, COL.cyan);
-  row('latch + deployment', fmt(L.latch_delay_s + L.deploy_s, 's2'), y + 228, COL.amber, 'PLACEHOLDER: to be measured on the bench');
-  const late = L.margin_s < 0;
-  row('cushion in place', `${fmt(Math.abs(L.margin_s), 's2')} ${late ? 'LATE' : 'EARLY'}`, y + 290, late ? COL.coral : COL.cyan);
+// ---------------------------------------------------------------- result tiles and plots
+function drawTile(t, alpha) {
+  if (alpha <= 0.01) return;
+  const { x, y, w, h } = t;
+  const col = COL[t.color || 'cyan'] || COL.cyan;
+  g.save(); g.globalAlpha = alpha;
+  panel(x, y, w, h, { fill: 'rgba(10,18,34,0.88)', edge: 'rgba(56,214,255,0.4)' });
+  g.fillStyle = col; rr(x, y + 16, 6, h - 32, 3); g.fill();
+  let bx = x + w - 16;
+  for (const b of [...(t.badges || ['RECORDED'])].reverse()) bx -= badge(b, bx, y + 14, { size: 14, align: 'right' }) + 8;
+  text(R(t.kicker), x + 26, y + 36, { size: 18, weight: 700, color: COL.muted });
+  const big = R(t.value);
+  const bs = t.size || 92;
+  text(big, x + 24, y + 38 + bs * 0.92, { size: bs, weight: 700, color: col });
+  const vw = measure(big, bs, 700);
+  if (t.unit) text(R(t.unit), x + 34 + vw, y + 38 + bs * 0.92, { size: 26, weight: 600, color: COL.text });
+  let yy = y + 38 + bs * 0.92 + 36;
+  for (const l of wrap(R(t.label), w - 52, 22, 600)) { text(l, x + 26, yy, { size: 22, weight: 600, color: COL.text }); yy += 28; }
+  if (t.sub) for (const l of wrap(R(t.sub), w - 52, 17, 500)) { text(l, x + 26, yy + 2, { size: 17, color: COL.muted }); yy += 22; }
   g.restore();
 }
 
-function drawCaregiver(u, at, d) {
-  const k = clamp((u - at) / 0.6, 0, 1);
-  if (k <= 0) return;
-  const x = 80, y = 236, w = 540, h = 268;
-  g.save(); g.globalAlpha = ease(k);
-  panel(x, y, w, h, { fill: 'rgba(14,26,46,0.9)', edge: 'rgba(238,244,251,0.35)' });
-  text('CAREGIVER MESSAGE · format', x + 24, y + 38, { size: 19, weight: 700, color: COL.muted });
-  text('Check-in request', x + 24, y + 86, { size: 34, weight: 700, color: COL.white });
-  // clock icon
-  g.strokeStyle = COL.text; g.lineWidth = 2.5; g.beginPath(); g.arc(x + 38, y + 122, 12, 0, Math.PI * 2); g.stroke();
-  g.beginPath(); g.moveTo(x + 38, y + 122); g.lineTo(x + 38, y + 114); g.moveTo(x + 38, y + 122); g.lineTo(x + 45, y + 125); g.stroke();
-  text('Time of the event', x + 62, y + 130, { size: 24, color: COL.text });
-  g.strokeStyle = 'rgba(238,244,251,0.18)'; g.beginPath(); g.moveTo(x + 24, y + 156); g.lineTo(x + w - 24, y + 156); g.stroke();
-  // crossed camera / wave icon
-  g.strokeStyle = COL.cyan; g.lineWidth = 2.5; rr(x + 26, y + 176, 26, 18, 3); g.stroke();
-  g.beginPath(); g.moveTo(x + 22, y + 200); g.lineTo(x + 58, y + 170); g.stroke();
-  text('No video or EEG sent', x + 70, y + 194, { size: 26, weight: 700, color: COL.cyan });
-  const fd = d && d.robot.fall_detected_s;
-  text(fd !== null && fd !== undefined ? `Simulated fall: flagged after the detected fall (t = ${fmt(fd, 's1')}).` : `Not triggered in this simulated scene (caregiver flag max = ${ctx.caregiverMax}).`, x + 24, y + 238, { size: 17, color: COL.muted });
-  g.restore();
+function axesBox(x0, y0, x1, y1) {
+  g.strokeStyle = 'rgba(120,190,255,0.22)'; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0, y1); g.lineTo(x1, y1); g.stroke();
 }
 
-function drawTimeline(d, cursor, range) {
-  const x = 150, y = 140, w = W - 300, h = 650;
+function plotLeadHist(p, k) {
+  const T = ctx.v4.preimpact.test, L = T.lead_s, vals = L.values;
+  const { x, y, w, h } = p;
   panel(x, y, w, h, { fill: 'rgba(10,18,34,0.86)' });
-  text(d.robot.launcher && d.robot.launcher.trigger_s !== null ? 'WARNING AND LAUNCH TIMING · one clock (robot time)' : 'EARLY-WARNING TIMING · one clock (robot time)', x + 32, y + 50, { size: 30, weight: 700, color: COL.white });
-  const banner = 'SIMULATED — by construction; shows how timing is scored, not that it works';
-  const bw = measure(banner, 20, 700) + 32;
-  rr(x + w - bw - 32, y + 22, bw, 40, 10); g.fillStyle = 'rgba(255,255,255,0.06)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 1.5; g.stroke();
-  text(banner, x + w - bw - 16, y + 49, { size: 20, weight: 700, color: COL.white });
-  const [ta, tb] = range;
-  const px0 = x + 220, px1 = x + w - 170;
-  const X = (t) => px0 + (t - ta) / (tb - ta) * (px1 - px0);
-  // upper: IMU roll rate; lower: risk steps with thresholds
-  const u0 = y + 120, u1 = y + 330, l0 = y + 370, l1 = y + 560;
-  text('Waist IMU', x + 32, u0 + 30, { size: 22, weight: 700, color: COL.text });
-  text('roll rate (deg/s)', x + 32, u0 + 56, { size: 18, color: COL.muted });
-  text(`${d.imu.rate_hz} Hz`, x + 32, u0 + 80, { size: 18, color: COL.muted, font: MONO });
-  text('Risk score', x + 32, l0 + 30, { size: 22, weight: 700, color: COL.text });
-  text('illustrative, 1 s updates', x + 32, l0 + 56, { size: 18, color: COL.muted });
-  g.strokeStyle = 'rgba(120,190,255,0.14)'; g.lineWidth = 1; g.strokeRect(px0, u0, px1 - px0, u1 - u0); g.strokeRect(px0, l0, px1 - px0, l1 - l0);
-  for (let t = Math.ceil(ta); t <= tb; t++) {
-    g.beginPath(); g.moveTo(X(t), l1); g.lineTo(X(t), l1 + 8); g.stroke();
-    text(`${t}`, X(t), l1 + 28, { size: 16, color: COL.muted, align: 'center', font: MONO });
+  header(x, y, w, 'HEAD START BEFORE IMPACT · v4 trigger', ['RECORDED']);
+  text(`SisFall test falls caught before impact: ${L.n} of ${T.n_falls} (participants never used in training)`, x + 22, y + 62, { size: 16, color: COL.muted });
+  const bw = 0.05, nb = Math.ceil((Math.max(...vals) + 1e-9) / bw);
+  const cnt = new Array(nb).fill(0);
+  for (const v of vals) cnt[Math.min(nb - 1, Math.floor(v / bw))]++;
+  const cmax = Math.max(...cnt);
+  const px0 = x + 60, px1 = x + w - 24, py0 = y + 86, py1 = y + h - 44;
+  axesBox(px0, py0, px1, py1);
+  const X = (t) => px0 + t / (nb * bw) * (px1 - px0);
+  const Y = (c) => py1 - c / cmax * (py1 - py0);
+  for (let i = 0; i < nb; i++) {
+    const kk = clamp(k * nb * 1.2 - i, 0, 1);
+    if (kk <= 0) continue;
+    const yy = py1 - (py1 - Y(cnt[i])) * ease(kk);
+    g.fillStyle = 'rgba(56,214,255,0.75)'; g.fillRect(X(i * bw) + 1.5, yy, X(bw) - X(0) - 3, py1 - yy);
   }
-  text('t (s)', px0 - 14, l1 + 28, { size: 16, color: COL.muted, align: 'right', font: MONO });
-  const pts = series(d.imu, (i) => d.imu.gyro[i][0], ta, Math.min(cursor, tb));
-  const all = series(d.imu, (i) => d.imu.gyro[i][0], ta, tb).map((p) => p[1]);
-  const m = Math.max(...all.map(Math.abs)) * 1.1 || 1;
-  const Yu = (v) => (u0 + u1) / 2 - v / m * (u1 - u0) / 2;
-  g.strokeStyle = 'rgba(120,190,255,0.18)'; g.beginPath(); g.moveTo(px0, Yu(0)); g.lineTo(px1, Yu(0)); g.stroke();
-  g.strokeStyle = COL.cyan; g.lineWidth = 1.6; g.beginPath();
-  pts.forEach(([t, v], i) => (i ? g.lineTo(X(t), Yu(v)) : g.moveTo(X(t), Yu(v)))); g.stroke();
-  const r = d.risk, thr = r.thresholds;
-  const Yl = (v) => l1 - clamp(v, 0, 1) * (l1 - l0);
-  [['monitor', 'Monitor', COL.cyan], ['alert', 'Alert', COL.amber], ['act', 'Act', COL.coral]].forEach(([k, lab, col]) => {
-    g.save(); g.setLineDash([7, 6]); g.strokeStyle = col; g.globalAlpha = 0.65; g.beginPath(); g.moveTo(px0, Yl(thr[k])); g.lineTo(px1, Yl(thr[k])); g.stroke(); g.restore();
-    text(`${lab} ${thr[k]}`, px1 + 12, Yl(thr[k]) + 6, { size: 17, weight: 600, color: col, font: MONO });
-  });
-  g.strokeStyle = COL.text; g.lineWidth = 2.6; g.beginPath();
-  let st = false;
-  for (let i = 0; i < r.t.length; i++) {
-    const t = r.t[i]; if (t > Math.min(cursor, tb)) break;
-    const tn = Math.min(i + 1 < r.t.length ? r.t[i + 1] : tb, cursor, tb), ts = Math.max(t, ta);
-    if (tn < ta) continue;
-    if (!st) { g.moveTo(X(ts), Yl(r.risk[i])); st = true; } else g.lineTo(X(ts), Yl(r.risk[i]));
-    g.lineTo(X(tn), Yl(r.risk[i]));
+  for (let t = 0; t <= nb * bw + 1e-9; t += 0.1) {
+    text(t.toFixed(1), X(t), py1 + 20, { size: 14, color: COL.muted, align: 'center', font: MONO });
   }
-  g.stroke();
-  // onset mark and cue on the same clock
-  const onset = d.truth.onset_mark, cue = r.cue_s;
-  const vline = (t, col, dashed, label, side) => {
-    if (t === null || cursor < t) return;
-    g.save(); g.strokeStyle = col; g.lineWidth = 2.5; if (dashed) g.setLineDash([8, 6]);
-    g.beginPath(); g.moveTo(X(t), u0 - 8); g.lineTo(X(t), l1); g.stroke(); g.restore();
-    text(label, X(t) + (side > 0 ? 10 : -10), u0 + 26, { size: 20, weight: 700, color: col, align: side > 0 ? 'left' : 'right' });
-  };
-  vline(cue, COL.coral, false, `CUE ${fmt(cue, 's1')}`, -1);
-  vline(onset, COL.white, true, `ONSET MARK ${fmt(onset, 's2')}`, 1);
-  const L = d.robot.launcher;
-  if (L && L.trigger_s !== null) {
-    const v2 = (t, col, dashed, label, side) => {
-      if (t === null || cursor < t) return;
-      g.save(); g.strokeStyle = col; g.lineWidth = 2.5; if (dashed) g.setLineDash([8, 6]);
-      g.beginPath(); g.moveTo(X(t), u0 - 8); g.lineTo(X(t), l1); g.stroke(); g.restore();
-      text(label, X(t) + (side > 0 ? 10 : -10), u0 + 56, { size: 20, weight: 700, color: col, align: side > 0 ? 'left' : 'right' });
-    };
-    v2(L.trigger_s, COL.amber, false, `FAST TRIGGER ${fmt(L.trigger_s, 's2')}`, -1);
-    v2(d.truth.impact_mark, COL.white, true, `IMPACT MARK ${fmt(d.truth.impact_mark, 's2')}`, 1);
-    if (cursor >= d.truth.impact_mark) {
-      const k = clamp((cursor - d.truth.impact_mark) / 1.0, 0, 1);
-      const yb = y + 610;
-      g.save(); g.globalAlpha = ease(k); g.strokeStyle = COL.amber; g.lineWidth = 2;
-      g.beginPath(); g.moveTo(X(L.trigger_s), yb - 10); g.lineTo(X(L.trigger_s), yb); g.lineTo(X(d.truth.impact_mark), yb); g.lineTo(X(d.truth.impact_mark), yb - 10); g.stroke();
-      text(`budget ${fmt(L.budget_s, 's2')}`, (X(L.trigger_s) + X(d.truth.impact_mark)) / 2, yb + 28, { size: 22, weight: 700, color: COL.amber, align: 'center' });
-      g.restore();
-    }
+  text('seconds before impact', (px0 + px1) / 2, py1 + 38, { size: 14, color: COL.muted, align: 'center' });
+  text(`${cmax}`, px0 - 8, py0 + 10, { size: 13, color: COL.muted, align: 'right', font: MONO });
+  text('0', px0 - 8, py1, { size: 13, color: COL.muted, align: 'right', font: MONO });
+  if (k > 0.6) {
+    const a = ease((k - 0.6) / 0.3);
+    g.save(); g.globalAlpha *= a; g.strokeStyle = COL.amber; g.lineWidth = 2.5; g.setLineDash([6, 5]);
+    g.beginPath(); g.moveTo(X(L.median), py0 - 4); g.lineTo(X(L.median), py1); g.stroke(); g.restore();
+    text(`median ${fmt(L.median, 'ms')}`, X(L.median) + 10, py0 + 18, { size: 18, weight: 700, color: COL.amber, alpha: a });
   }
-  if (cue !== null && onset !== null && cursor >= Math.max(cue, onset)) {
-    const k = clamp((cursor - Math.max(cue, onset)) / 1.0, 0, 1);
-    const yb = y + 610;
-    g.save(); g.globalAlpha = ease(k);
-    g.strokeStyle = COL.text; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(X(cue), yb - 10); g.lineTo(X(cue), yb); g.lineTo(X(onset), yb); g.lineTo(X(onset), yb - 10); g.stroke();
-    const lab = `lead ${fmt(r.lead_s, 's2')}`;
-    text(lab, (X(cue) + X(onset)) / 2, yb + 28, { size: 22, weight: 700, color: COL.text, align: 'center' });
-    const cls = fmt(r.timing, 'upper');
-    const cw = measure(cls, 40, 800) + 48;
-    rr(x + w - cw - 40, y + 590, cw, 56, 12); g.fillStyle = 'rgba(56,214,255,0.12)'; g.fill(); g.strokeStyle = COL.cyan; g.lineWidth = 2; g.stroke();
-    text(cls, x + w - cw / 2 - 40, y + 632, { size: 40, weight: 800, color: COL.cyan, align: 'center' });
-    text('classification (from the data):', x + w - cw - 56, y + 626, { size: 18, color: COL.muted, align: 'right' });
-    g.restore();
-  }
-  text('Rule: only a cue before the onset mark counts as early warning; a cue after it counts as detection.', x + 32, y + 96, { size: 19, color: COL.muted });
-  g.fillStyle = COL.cyan; g.fillRect(X(clamp(cursor, ta, tb)) - 1, u0 - 8, 2, l1 - u0 + 8);
 }
 
-function drawCaption(T, hasRibbon) {
+function plotDirection(p, k) {
+  const D = ctx.k.dir;
+  const { x, y, w, h } = p;
+  panel(x, y, w, h, { fill: 'rgba(10,18,34,0.86)' });
+  header(x, y, w, 'FALL DIRECTION AT THE TRIGGER MOMENT', ['RECORDED']);
+  text(`forward / backward / lateral · ${D.model.n} trigger moments · ${D.model.n_participants} SisFall test participants · participant-bootstrap 95% CI`, x + 22, y + 62, { size: 16, color: COL.muted });
+  const rows = [
+    { lab: `v5 adopted model ${D.adopted} (${D.averageOf} average)`, v: D.model.accuracy, ci: D.model.accuracy_ci95_participant_bootstrap, col: COL.cyan },
+    { lab: `v4 direction model (${D.reference})`, v: D.ref.accuracy, ci: D.ref.accuracy_ci95_participant_bootstrap, col: '#7fb4d9' },
+    { lab: 'v3 direction model (A3)', v: D.v3.accuracy, ci: D.v3.accuracy_ci95_participant_bootstrap, col: '#5f86ad' },
+  ];
+  if (D.baselinesEqual) rows.push({ lab: 'most common direction (= activity-only baseline)', v: D.majority, ci: null, col: COL.muted });
+  else rows.push({ lab: 'most common direction', v: D.majority, ci: null, col: COL.muted }, { lab: 'activity-only baseline', v: D.activity, ci: null, col: COL.muted });
+  const lx = x + 22, bx0 = x + 22, bx1 = x + w - 110;
+  const X = (v) => bx0 + v * (bx1 - bx0);
+  let yy = y + 96;
+  g.strokeStyle = 'rgba(120,190,255,0.12)'; g.lineWidth = 1;
+  for (const gv of [0.25, 0.5, 0.75, 1]) { g.beginPath(); g.moveTo(X(gv), yy - 6); g.lineTo(X(gv), yy + rows.length * 58 - 14); g.stroke(); }
+  rows.forEach((r, i) => {
+    const kk = ease(clamp(k * 1.6 - i * 0.18, 0, 1));
+    text(r.lab, lx, yy + 14, { size: 18, weight: 600, color: COL.text });
+    rr(bx0, yy + 22, (X(r.v) - bx0) * kk, 18, 5); g.fillStyle = r.col; g.fill();
+    if (r.ci && kk > 0.95) {
+      g.strokeStyle = COL.white; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(X(r.ci[0]), yy + 31); g.lineTo(X(r.ci[1]), yy + 31);
+      g.moveTo(X(r.ci[0]), yy + 24); g.lineTo(X(r.ci[0]), yy + 38); g.moveTo(X(r.ci[1]), yy + 24); g.lineTo(X(r.ci[1]), yy + 38); g.stroke();
+    }
+    text(fmt(r.v, 'p1'), x + w - 22, yy + 38, { size: 22, weight: 700, color: r.col === COL.muted ? COL.muted : COL.white, align: 'right', font: MONO, alpha: kk });
+    yy += 58;
+  });
+  // paired differences (forest plot)
+  const fy = yy + 18;
+  text('paired difference, same trigger moments (percentage points)', lx, fy, { size: 17, weight: 700, color: COL.muted });
+  const diffs = [[`${D.adopted} − ${D.reference} (vs v4 model)`, D.vsRef], [`${D.adopted} − A3 (vs v3 model)`, D.vsV3]];
+  const lo = Math.min(-0.02, ...diffs.map(([, d]) => d.lo)), hi = Math.max(0.05, ...diffs.map(([, d]) => d.hi));
+  const fx0 = x + 300, fx1 = x + w - 250;
+  const F = (v) => fx0 + (v - lo) / (hi - lo) * (fx1 - fx0);
+  g.strokeStyle = 'rgba(238,244,251,0.5)'; g.lineWidth = 1.5; g.setLineDash([4, 4]);
+  g.beginPath(); g.moveTo(F(0), fy + 12); g.lineTo(F(0), fy + 102); g.stroke(); g.setLineDash([]);
+  text('0', F(0), fy + 118, { size: 13, color: COL.muted, align: 'center', font: MONO });
+  diffs.forEach(([lab, d], i) => {
+    const yy2 = fy + 38 + i * 44;
+    const kk = ease(clamp(k * 1.6 - 0.8 - i * 0.2, 0, 1));
+    const col = d.excludesZero ? COL.cyan : COL.muted;
+    text(lab, lx, yy2 + 6, { size: 17, weight: 600, color: COL.text });
+    g.save(); g.globalAlpha *= kk;
+    g.strokeStyle = col; g.lineWidth = 3; g.beginPath(); g.moveTo(F(d.lo), yy2); g.lineTo(F(d.hi), yy2); g.stroke();
+    g.fillStyle = col; g.beginPath(); g.arc(F(d.difference), yy2, 7, 0, Math.PI * 2); g.fill();
+    text(`${fmt(d.difference, 'sp1')} [${fmt(d.lo, 'sp1')}, ${fmt(d.hi, 'sp1')}]`, fx1 + 18, yy2 - 2, { size: 17, weight: 700, color: COL.white, font: MONO });
+    text(d.excludesZero ? 'interval excludes 0' : 'includes 0: not significant', fx1 + 18, yy2 + 18, { size: 15, weight: 600, color: col });
+    g.restore();
+  });
+}
+
+function plotUpfall(p, k) {
+  const U = ctx.k.up;
+  const { x, y, w, h } = p;
+  panel(x, y, w, h, { fill: 'rgba(10,18,34,0.86)' });
+  header(x, y, w, 'UP-FALL \u00b7 WAIST vs WAIST + CAMERA \u00b7 v4', ['RECORDED']);
+  const rows = [['waist IMU', U.waist, '#7fb4d9'], ['waist IMU + camera', U.both, COL.cyan]];
+  const px0 = x + 70, px1 = x + w - 30, py0 = y + 140, py1 = y + h - 150;
+  axesBox(px0, py0, px1, py1);
+  const Y = (v) => py1 - v * (py1 - py0);
+  for (const gv of [0.25, 0.5, 0.75, 1]) {
+    g.strokeStyle = 'rgba(120,190,255,0.10)'; g.beginPath(); g.moveTo(px0, Y(gv)); g.lineTo(px1, Y(gv)); g.stroke();
+    text(`${Math.round(gv * 100)}%`, px0 - 8, Y(gv) + 5, { size: 13, color: COL.muted, align: 'right', font: MONO });
+  }
+  text(`fall trials that raised an Alert (of ${U.waist.n_falls}), Wilson 95% CI`, x + 22, y + 62, { size: 16, color: COL.muted });
+  text(`${ctx.upfall.n_participants} participants, each scored by a model that never saw them`, x + 22, y + 84, { size: 16, color: COL.muted });
+  text(ctx.v4up.note, x + 22, y + 106, { size: 16, color: COL.muted });
+  const slotW = (px1 - px0) / rows.length;
+  rows.forEach(([lab, r, col], i) => {
+    const kk = ease(clamp(k * 1.5 - i * 0.25, 0, 1));
+    const cx = px0 + slotW * (i + 0.5), bw2 = slotW * 0.42;
+    const top = py1 - (py1 - Y(r.sensitivity_fall)) * kk;
+    rr(cx - bw2 / 2, top, bw2, py1 - top, 6); g.fillStyle = col; g.fill();
+    if (kk > 0.95) {
+      const [a, b] = r.sensitivity_fall_ci95;
+      g.strokeStyle = COL.white; g.lineWidth = 2; g.beginPath();
+      g.moveTo(cx, Y(a)); g.lineTo(cx, Y(b)); g.moveTo(cx - 10, Y(a)); g.lineTo(cx + 10, Y(a)); g.moveTo(cx - 10, Y(b)); g.lineTo(cx + 10, Y(b)); g.stroke();
+      text(fmt(r.sensitivity_fall, 'p1'), cx, Y(b) - 12, { size: 24, weight: 700, color: COL.white, align: 'center', font: MONO });
+    }
+    text(lab, cx, py1 + 26, { size: 19, weight: 700, color: COL.text, align: 'center' });
+    text(`window AUROC ${fmt(r.auroc_window, 'n3')}`, cx, py1 + 52, { size: 17, color: COL.cyan, align: 'center', font: MONO, alpha: kk });
+    text(`${fmt(r.false_prompts_per_hour, 'n2')} false prompts/h [${fmt(r.false_prompts_per_hour_ci95[0], 'n2')}, ${fmt(r.false_prompts_per_hour_ci95[1], 'n2')}]`, cx, py1 + 76, { size: 15, color: COL.muted, align: 'center', font: MONO, alpha: kk });
+  });
+  text('side by side only: no paired test of the difference is reported', x + 22, y + h - 22, { size: 15, color: COL.muted });
+}
+
+function plotCoverage(p, k) {
+  const r3 = ctx.r3, S = r3.sources;
+  const { x, y, w, h } = p;
+  panel(x, y, w, h, { fill: 'rgba(10,18,34,0.86)' });
+  header(x, y, w, 'LAUNCH COVERAGE C(t) · share of test falls a launch would reach in time', ['RECORDED', 'PLACEHOLDER'], { size: 17 });
+  const curves = [['v2', S.v2, 'rgba(95,134,173,0.6)'], ['v3', S.v3, 'rgba(127,180,217,0.75)'], ['v4', S.v4, COL.cyan]];
+  const tmax = Math.max(...S.v4.curve.map((c) => c.mechanism_s));
+  const px0 = x + 70, px1 = x + w - 30, py0 = y + 80, py1 = y + h - 70;
+  axesBox(px0, py0, px1, py1);
+  const X = (t) => px0 + t / tmax * (px1 - px0);
+  const Y = (v) => py1 - v * (py1 - py0);
+  for (const gv of [0.25, 0.5, 0.75, 1]) {
+    g.strokeStyle = 'rgba(120,190,255,0.10)'; g.beginPath(); g.moveTo(px0, Y(gv)); g.lineTo(px1, Y(gv)); g.stroke();
+    text(`${Math.round(gv * 100)}%`, px0 - 8, Y(gv) + 5, { size: 13, color: COL.muted, align: 'right', font: MONO });
+  }
+  for (let t = 0; t <= tmax + 1e-9; t += 0.1) text(t.toFixed(1), X(t), py1 + 20, { size: 13, color: COL.muted, align: 'center', font: MONO });
+  text('mechanism time after the trigger, t (s)', (px0 + px1) / 2, py1 + 40, { size: 14, color: COL.muted, align: 'center' });
+  const tcut = k * tmax * 1.05;
+  curves.forEach(([lab, s, col], ci) => {
+    g.strokeStyle = col; g.lineWidth = ci === 2 ? 3 : 1.8; g.beginPath();
+    let started = false;
+    for (const c of s.curve) {
+      if (c.mechanism_s > tcut) break;
+      if (!started) { g.moveTo(X(c.mechanism_s), Y(c.share_of_falls)); started = true; } else g.lineTo(X(c.mechanism_s), Y(c.share_of_falls));
+    }
+    g.stroke();
+    text(`${lab} trigger`, px1 - 8, py0 + 18 + ci * 20, { size: 14, weight: 600, color: col, align: 'right' });
+  });
+  const tot = r3.rev21.total_s, share = S.v4.rev21_share_of_falls_in_time;
+  if (tcut >= tot) {
+    const a = ease(clamp((tcut - tot) / 0.08, 0, 1));
+    g.save(); g.globalAlpha *= a;
+    g.strokeStyle = COL.coral; g.lineWidth = 2; g.setLineDash([6, 5]);
+    g.beginPath(); g.moveTo(X(tot), py0); g.lineTo(X(tot), py1); g.stroke(); g.setLineDash([]);
+    g.fillStyle = COL.coral; g.beginPath(); g.arc(X(tot), Y(share), 7, 0, Math.PI * 2); g.fill();
+    text(`rev 2.1 latch + deploy = ${fmt(tot, 's2')} (PLACEHOLDER)`, X(tot) - 12, py0 + 64, { size: 16, weight: 700, color: COL.coral, align: 'right' });
+    text(`C = ${fmt(share, 'pct')}  (${S.v4.rev21_falls_in_time} of ${S.v4.n_falls})`, X(tot) - 12, py0 + 94, { size: 18, weight: 700, color: COL.coral, align: 'right' });
+    g.restore();
+  }
+}
+
+function drawRules(rl, alpha) {
+  if (alpha <= 0.01) return;
+  const { x, y, w } = rl;
+  const items = rl.items.map((it) => ({ head: R(it.head), lines: wrap(R(it.text), w - 60, 18, 500), badge: it.badge }));
+  const h = 70 + items.reduce((s, it) => s + 36 + it.lines.length * 23, 0);
+  g.save(); g.globalAlpha = alpha;
+  panel(x, y, w, h, { fill: 'rgba(10,18,34,0.88)' });
+  header(x, y, w, R(rl.title), rl.badges || ['DESIGN']);
+  let yy = y + 78;
+  for (const it of items) {
+    g.fillStyle = COL.cyan; g.beginPath(); g.arc(x + 30, yy - 7, 5, 0, Math.PI * 2); g.fill();
+    text(it.head, x + 46, yy, { size: 22, weight: 700, color: COL.white });
+    if (it.badge) badge(it.badge, x + w - 18, yy - 20, { size: 13, align: 'right' });
+    yy += 26;
+    for (const l of it.lines) { text(l, x + 46, yy, { size: 18, color: COL.muted }); yy += 23; }
+    yy += 10;
+  }
+  g.restore();
+}
+
+const PLOTS = { leadHist: plotLeadHist, direction: plotDirection, upfall: plotUpfall, coverage: plotCoverage };
+
+// ---------------------------------------------------------------- captions and cards
+function drawBrand(main, sub, a) {
+  g.save(); g.globalAlpha = a;
+  const y0 = 470;
+  g.fillStyle = COL.cyan; g.fillRect(W / 2 - 50, y0 - 120, 100, 4);
+  text(main, W / 2, y0, { size: 132, weight: 700, align: 'center', color: COL.white });
+  wrap(sub, 1400, 40, 500).forEach((l, i) => text(l, W / 2, y0 + 86 + i * 54, { size: 40, weight: 500, align: 'center', color: COL.cyan }));
+  g.restore();
+}
+
+function drawCaption(T, bottom) {
   const c = captions.find((k) => T >= k.start && T < k.end);
   if (!c) return;
   const a = clamp(Math.min((T - c.start) / 0.25, (c.end - T) / 0.25), 0, 1);
   const style = c.style || 'lower';
-  g.save(); g.globalAlpha = a;
-  if (style === 'title') {
-    const lines = wrap(c.resolved, 1400, 64, 700);
-    const lh = 80, y0 = 520 - (lines.length * lh) / 2;
-    g.fillStyle = COL.cyan; g.fillRect(W / 2 - 40, y0 - 50, 80, 3);
-    lines.forEach((l, i) => text(l, W / 2, y0 + i * lh + 56, { size: 64, weight: 700, align: 'center', color: COL.white }));
-  } else if (style === 'stat') {
+  if (style === 'brand') {
     const [main, ...rest] = c.resolved.split('\n');
-    const lines = wrap(main, 1400, 62, 700);
-    const lh = 78, y0 = 480 - (lines.length * lh) / 2;
-    g.fillStyle = COL.amber; g.fillRect(W / 2 - 40, y0 - 50, 80, 3);
-    lines.forEach((l, i) => text(l, W / 2, y0 + i * lh + 56, { size: 62, weight: 700, align: 'center', color: COL.white }));
-    rest.forEach((l, i) => text(l, W / 2, y0 + lines.length * lh + 70 + i * 40, { size: 30, align: 'center', color: COL.muted }));
-  } else if (style === 'credits' || style === 'close') {
-    let yy = 200;
-    if (style === 'close') {
-      const [tag, ...rest] = c.resolved.split('\n');
-      text(tag, W / 2, 230, { size: 60, weight: 700, align: 'center', color: COL.white });
-      yy = 330;
-      wrap(rest.join(' '), 1500, 28, 600).forEach((l) => { text(l, W / 2, yy, { size: 28, weight: 600, align: 'center', color: COL.cyan }); yy += 40; });
-    } else {
-      wrap(c.resolved, 1500, 34, 700).forEach((l) => { text(l, W / 2, yy, { size: 34, weight: 700, align: 'center', color: COL.white }); yy += 46; });
-    }
-    yy += 26;
-    const items = [{ name: sources.stat.source, citation: sources.stat.url }, ...sources.datasets];
-    const sz = style === 'close' ? 19 : 22;
-    for (const it of items) {
-      text(it.name, 240, yy, { size: sz + 2, weight: 700, color: COL.text });
-      yy += sz + 8;
-      for (const l of wrap(it.citation, 1440, sz, 400)) { text(l, 240, yy, { size: sz, color: COL.muted }); yy += sz + 6; }
-      yy += 12;
+    drawBrand(main, rest.join(' '), a);
+    return;
+  }
+  g.save(); g.globalAlpha = a;
+  if (style === 'close') {
+    const [tag, line, ...rest] = c.resolved.split('\n');
+    g.fillStyle = COL.cyan; g.fillRect(W / 2 - 50, 150, 100, 4);
+    text(tag, W / 2, 268, { size: 112, weight: 700, align: 'center', color: COL.white });
+    let yy = 340;
+    wrap(line, 1600, 30, 600).forEach((l) => { text(l, W / 2, yy, { size: 30, weight: 600, align: 'center', color: COL.cyan }); yy += 42; });
+    if (rest.length) { yy += 6; wrap(rest.join(' '), 1600, 24, 500).forEach((l) => { text(l, W / 2, yy, { size: 24, align: 'center', color: COL.text }); yy += 34; }); }
+    yy += 30;
+    text('DATASETS', 240, yy, { size: 18, weight: 700, color: COL.muted }); yy += 30;
+    for (const it of sources.datasets) {
+      text(it.name, 240, yy, { size: 21, weight: 700, color: COL.text });
+      yy += 26;
+      for (const l of wrap(it.citation, 1440, 18, 400)) { text(l, 240, yy, { size: 18, color: COL.muted }); yy += 23; }
+      yy += 10;
     }
   } else {
-    const size = 42;
-    const lines = wrap(c.resolved, 1500, size, 600);
-    const lh = 54, bh = lines.length * lh + 30;
+    const size = 40;
+    const lines = wrap(c.resolved, 1480, size, 600);
+    const lh = 52, bh = lines.length * lh + 28;
     const bw = Math.max(...lines.map((l) => measure(l, size, 600))) + 64;
-    const by = (hasRibbon ? 878 : 1010) - bh;
-    rr(W / 2 - bw / 2, by, bw, bh, 14); g.fillStyle = 'rgba(5,10,20,0.84)'; g.fill();
-    lines.forEach((l, i) => text(l, W / 2, by + 52 + i * lh, { size, weight: 600, align: 'center', color: COL.white }));
+    const by = bottom - bh;
+    rr(W / 2 - bw / 2, by, bw, bh, 14); g.fillStyle = 'rgba(5,10,20,0.86)'; g.fill();
+    lines.forEach((l, i) => text(l, W / 2, by + 50 + i * lh, { size, weight: 600, align: 'center', color: COL.white }));
   }
   g.restore();
+}
+
+// math layer items for scene s at scene time u; fadeMul follows the canvas scene fade
+function mathSpec(s, u, fadeMul) {
+  return (s.math || []).map((it) => {
+    const o = { ...it };
+    delete o.at; delete o.until;
+    o.u = appear(u, it.at ?? 0, it.until ?? null, 0.7, 0.5) * fadeMul;
+    if (it.type === 'column') {
+      o.scroll = Array.isArray(it.scroll) ? pw(it.scroll, u, 0) : (it.scroll ?? 0);
+      o.highlight = Array.isArray(it.highlight) ? stepKey(it.highlight, u, null) : (it.highlight ?? null);
+    } else {
+      o.highlight = Array.isArray(it.highlight) ? stepKey(it.highlight, u, null) : (it.highlight ?? null);
+    }
+    return o;
+  });
 }
 
 // ---------------------------------------------------------------- frame
@@ -573,56 +817,66 @@ function drawFrame(i) {
   const speed = slope(s.sim, u);
   const [va, vb, bl] = camAt(s, u);
   api.setViewBlend(va, vb, bl).setXray(pw(s.xray, u, 0)).setExplode(pw(s.explode, u, 0)).setOrbit(pw(s.orbit, u, 0)).setTime(simT);
-  if (s.inset && u >= s.inset.at) api.setInset({ x: s.inset.x, y: s.inset.y, w: s.inset.w, h: s.inset.h }); else api.setInset(false);
+  api.setInset(false);
   api.render();
   const st = api.getState();
   const anchors = api.getAnchors();
 
   g.clearRect(0, 0, W, H);
-  // vignette + dim
   const vg = g.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.95);
   vg.addColorStop(0, 'rgba(5,9,18,0)'); vg.addColorStop(1, 'rgba(5,9,18,0.55)');
   g.fillStyle = vg; g.fillRect(0, 0, W, H);
   const dim = pw(s.dim, u, 0);
   if (dim > 0) { g.fillStyle = `rgba(7,12,22,${dim})`; g.fillRect(0, 0, W, H); }
 
-  if (s.kind === 'sensing' || s.kind === 'scenario') drawStrips(d, s.scenario, simT, pw(s.strips, u, 0));
-  if (s.kind === 'sensing') drawCallouts(s.callouts, anchors, u, 1372);
-  if (s.kind === 'scenario') {
-    const rng = [s.sim[0][1], s.sim[s.sim.length - 1][1]];
-    drawRibbon(d, simT, rng, s.markers || []);
-    drawLevelChip(st, 80, 168);
-    if (s.prompt) drawPrompt(st, anchors, u, s.promptPos);
-    if (s.launchPanel !== undefined) drawLaunchPanel(d, u, s.launchPanel);
-  }
-  if (s.kind === 'timeline') drawTimeline(d, simT, s.range);
-  if (s.kind === 'safety') {
-    drawCallouts(s.callouts, anchors, u);
-    drawCaregiver(u, s.caregiver, d);
-    if (s.inset && u >= s.inset.at) {
-      const r = s.inset;
-      g.strokeStyle = COL.amber; g.lineWidth = 2; g.setLineDash([10, 6]); g.strokeRect(r.x - 3, r.y - 3, r.w + 6, r.h + 6); g.setLineDash([]);
-    }
-  }
-  drawCaption(T, s.kind === 'scenario');
+  // events on the scenario clock -> scene time (the mapping is monotone)
+  const tr = d.robot.trigger || {};
+  const uTrig = invSim(s.sim, num(tr.trigger_s));
+  const uDet = invSim(s.sim, num(d.robot.fall_detected_s));
 
-  // fade through dark between scenes (pills stay on top: SIMULATED is always visible)
+  if (s.strips) drawStrips(d, s.scenario, simT, pw(s.strips, u, 0) * (s.triggerPanel && uTrig !== null ? 1 - ease(clamp((u - uTrig + 0.45) / 0.35, 0, 1)) : 1));
+  if (s.carts) drawCartPanel(st, simT, pw(s.carts, u, 0), d);
+  if (s.ribbon) drawRibbon(d, simT, s.ribbon.range || [s.sim[0][1], s.sim[s.sim.length - 1][1]], s.ribbon.markers || [], st);
+  if (s.levelChip) drawLevelChip(st, 80, 170);
+  // the caregiver card takes the prompt's place once the fall is detected
+  if (s.prompt) drawPrompt(st, anchors, s.prompt, s.caregiver && uDet !== null ? 1 - appear(u, uDet - 0.3, null, 0.3) : 1);
+  if (s.triggerPanel && uTrig !== null) drawTriggerPanel(d, st, simT, appear(u, uTrig - 0.1, s.triggerPanel.until ?? null, 0.35));
+  if (s.caregiver && uDet !== null) drawCaregiver(d, simT, appear(u, uDet + (s.caregiver.delay || 0)), s.caregiver.pos);
+  drawCallouts(s.callouts, anchors, u);
+  for (const p of s.plots || []) {
+    const a = appear(u, p.at ?? 0, p.until ?? null);
+    if (a <= 0.01) continue;
+    g.save(); g.globalAlpha = a; PLOTS[p.type](p, clamp((u - (p.at ?? 0)) / (p.grow ?? 2.5), 0, 1)); g.restore();
+  }
+  for (const t of s.tiles || []) drawTile(t, appear(u, t.at ?? 0, t.until ?? null));
+  if (s.rules) drawRules(s.rules, appear(u, s.rules.at ?? 0, s.rules.until ?? null));
+  drawCaption(T, s.captionBottom || (s.ribbon ? 842 : 1010));
+
   const fin = s.start === 0 ? clamp(1 - u / 0.6, 0, 1) : clamp(1 - u / 0.35, 0, 1);
   const fout = s.end >= cut.duration ? clamp(1 - (s.end - T) / 0.8, 0, 1) : clamp(1 - (s.end - T) / 0.35, 0, 1);
   const fade = Math.max(fin, fout);
   if (fade > 0) { g.fillStyle = `rgba(6,10,18,${fade})`; g.fillRect(0, 0, W, H); }
-  drawTopBar(s, st, simT, speed, d);
+  drawTopBar(s, st, simT, speed);
 
-  // grain: static and subtle (per-frame noise would bloat the encode)
   g.save(); g.globalAlpha = 0.03; g.globalCompositeOperation = 'overlay';
-  g.fillStyle = grainTiles[0]; g.fillRect(0, 0, W, H);
+  g.fillStyle = grain; g.fillRect(0, 0, W, H);
   g.restore();
+
+  layer.render(mathSpec(s, u, 1 - fade));
+}
+
+// every scene tiles [0, duration) exactly (a gap would silently show the last scene)
+{
+  const sc = cut.scenes;
+  if (sc[0].start !== 0 || sc[sc.length - 1].end !== cut.duration) throw new Error('storyboard: scenes must cover 0..duration');
+  for (let k = 1; k < sc.length; k++) if (sc[k].start !== sc[k - 1].end) throw new Error(`storyboard: gap or overlap before scene ${sc[k].id}`);
 }
 
 window.videoInfo = { fps: FPS, frames: Math.round(cut.duration * FPS), cut: CUT };
 window.renderFrame = async (i) => {
   drawFrame(i); // synchronous; the screenshot that follows captures it (preserveDrawingBuffer)
 };
+await layer.ready();
 await document.fonts.ready;
 window.videoReady = true;
 

@@ -2,12 +2,26 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>SIMULATED walkthrough video (1920x1080)</title>
+<title>Steady Step video (1920x1080)</title>
 <link rel="icon" href="data:,">
 <style>
+  /* Barlow Semi Condensed (SIL OFL 1.1, vendor/fonts/OFL-LICENSE.txt), vendored so that every machine
+     (the Windows PC and the Linux render VM) lays text out with the same metrics. */
+  @font-face { font-family: 'SS Sans'; font-style: normal; font-weight: 400; font-display: block;
+    src: url('vendor/fonts/barlow-semi-condensed-latin-400-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'SS Sans'; font-style: normal; font-weight: 500; font-display: block;
+    src: url('vendor/fonts/barlow-semi-condensed-latin-500-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'SS Sans'; font-style: normal; font-weight: 600; font-display: block;
+    src: url('vendor/fonts/barlow-semi-condensed-latin-600-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'SS Sans'; font-style: normal; font-weight: 700; font-display: block;
+    src: url('vendor/fonts/barlow-semi-condensed-latin-700-normal.woff2') format('woff2'); }
   html, body { margin: 0; background: #0b1220; overflow: hidden; }
-  #stage { position: relative; width: 1920px; height: 1080px; }
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
   #stage canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+  /* The math layer (math-panels.js) injects its own font stacks; use the vendored face for its
+     card text too (KaTeX keeps its own fonts: only the layer, titles, badges and sources change). */
+  #stage .mp-layer { font-family: 'SS Sans', 'Segoe UI', sans-serif; }
+  #stage .mp-src { font-family: 'SS Sans', 'Segoe UI', sans-serif; letter-spacing: 0.01em; }
 </style>
 </head>
 <body>

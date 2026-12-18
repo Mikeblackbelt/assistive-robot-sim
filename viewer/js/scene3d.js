@@ -608,7 +608,7 @@ function seamCanvas() {
   return c;
 }
 
-function textSprite(text, { size = 0.12, color = '#9fc4e4', font = '500 64px Bahnschrift, "Segoe UI", sans-serif' } = {}) {
+function textSprite(text, { size = 0.12, color = '#9fc4e4', font = '500 64px "SS Sans", Bahnschrift, "Segoe UI", sans-serif' } = {}) {
   const c = document.createElement('canvas');
   const g = c.getContext('2d');
   g.font = font;
@@ -787,7 +787,7 @@ function drawDisplay(canvas, st, colorHex) {
   const col = '#' + colorHex.toString(16).padStart(6, '0');
   g.fillStyle = col; g.fillRect(0, 0, W, 14);
   g.textBaseline = 'top';
-  g.fillStyle = '#7f93ad'; g.font = '600 26px Bahnschrift, "Segoe UI", sans-serif';
+  g.fillStyle = '#7f93ad'; g.font = '600 26px "SS Sans", Bahnschrift, "Segoe UI", sans-serif';
   g.fillText('SIMULATED', 24, 30);
   g.fillStyle = col; g.textAlign = 'right';
   g.fillText(st.assistMode ? 'ASSIST MODE: ON' : 'ASSIST MODE: OFF', W - 24, 30);
@@ -796,26 +796,26 @@ function drawDisplay(canvas, st, colorHex) {
   const cm = st.design === 'rev3' && st.staging ? stagingMessage(st) : null;
   const cushionText = cm && cm.display;
   if (st.prompt) {
-    g.fillStyle = '#ffffff'; g.font = '600 50px Bahnschrift, "Segoe UI", sans-serif';
+    g.fillStyle = '#ffffff'; g.font = '600 50px "SS Sans", Bahnschrift, "Segoe UI", sans-serif';
     const lines = wrapText(g, st.prompt, W - 60);
     lines.forEach((l, i) => g.fillText(l, 30, 92 + i * 60));
     if (cushionText && lines.length <= 3) {
-      g.fillStyle = cm.col; g.font = '600 26px Bahnschrift, "Segoe UI", sans-serif';
+      g.fillStyle = cm.col; g.font = '600 26px "SS Sans", Bahnschrift, "Segoe UI", sans-serif';
       g.fillText(cushionText, 30, H - 122);
     }
   } else if (cushionText) {
-    g.fillStyle = cm.col === '#9fb2c8' ? '#d9e6f5' : cm.col; g.font = '600 46px Bahnschrift, "Segoe UI", sans-serif';
+    g.fillStyle = cm.col === '#9fb2c8' ? '#d9e6f5' : cm.col; g.font = '600 46px "SS Sans", Bahnschrift, "Segoe UI", sans-serif';
     g.fillText(cushionText, 30, 104);
-    g.fillStyle = '#6f84a0'; g.font = '400 30px Bahnschrift, "Segoe UI", sans-serif';
+    g.fillStyle = '#6f84a0'; g.font = '400 30px "SS Sans", Bahnschrift, "Segoe UI", sans-serif';
     g.fillText(st.level >= 1 ? 'Base parked · monitoring closely' : 'Base parked', 30, 172);
   } else {
-    g.fillStyle = '#d9e6f5'; g.font = '500 44px Bahnschrift, "Segoe UI", sans-serif';
+    g.fillStyle = '#d9e6f5'; g.font = '500 44px "SS Sans", Bahnschrift, "Segoe UI", sans-serif';
     g.fillText(st.level >= 1 ? 'Monitoring closely' : 'Standing by', 30, 110);
-    g.fillStyle = '#6f84a0'; g.font = '400 30px Bahnschrift, "Segoe UI", sans-serif';
+    g.fillStyle = '#6f84a0'; g.font = '400 30px "SS Sans", Bahnschrift, "Segoe UI", sans-serif';
     g.fillText('Base parked', 30, 172);
   }
   // privacy controls, always on the robot's own screen
-  g.font = '600 26px Bahnschrift, "Segoe UI", sans-serif';
+  g.font = '600 26px "SS Sans", Bahnschrift, "Segoe UI", sans-serif';
   const btn = (x, w, label, fill) => {
     g.fillStyle = fill; g.strokeStyle = '#38d6ff'; g.lineWidth = 2;
     g.beginPath(); g.roundRect(x, H - 82, w, 56, 12); g.fill(); g.stroke();
@@ -1375,9 +1375,9 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true, des
     const lg = lc.getContext('2d');
     lg.fillStyle = 'rgba(8,14,26,0.88)'; lg.fillRect(0, 0, 1024, 176);
     lg.fillStyle = '#ffb547'; lg.fillRect(0, 0, 10, 176);
-    lg.fillStyle = '#ffffff'; lg.font = '700 52px Bahnschrift, "Segoe UI", sans-serif'; lg.textBaseline = 'top';
+    lg.fillStyle = '#ffffff'; lg.font = '700 52px "SS Sans", Bahnschrift, "Segoe UI", sans-serif'; lg.textBaseline = 'top';
     lg.fillText('FUTURE — not in the first demo', 34, 22);
-    lg.fillStyle = '#c4d3e6'; lg.font = '500 40px Bahnschrift, "Segoe UI", sans-serif';
+    lg.fillStyle = '#c4d3e6'; lg.font = '500 40px "SS Sans", Bahnschrift, "Segoe UI", sans-serif';
     lg.fillText('tested separately with a weighted dummy', 34, 96);
     const lt = new THREE.CanvasTexture(lc); lt.colorSpace = THREE.SRGBColorSpace;
     disposables.push(lt);
@@ -1419,7 +1419,7 @@ export async function createRobotScene(canvas, { pixelRatio = 1, hud = true, des
     hudState.key = key;
     const g = hudCanvas.getContext('2d');
     g.clearRect(0, 0, hudCanvas.width, hudCanvas.height);
-    g.font = '700 44px Bahnschrift, "Segoe UI", sans-serif';
+    g.font = '700 44px "SS Sans", Bahnschrift, "Segoe UI", sans-serif';
     g.textBaseline = 'middle';
     let x = 8, y = 14;
     const pill = (text, fg, bg, border) => {

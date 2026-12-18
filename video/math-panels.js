@@ -43,7 +43,7 @@ const COL = {   // same palette as video.js
   cyan: '#38d6ff', amber: '#ffb547', coral: '#ff8a6e', text: '#eef4fb', muted: '#8fa4bf',
   panel: 'rgba(12,22,40,0.66)', panelEdge: 'rgba(120,190,255,0.22)', white: '#ffffff',
 };
-const FONT = 'Bahnschrift, "Segoe UI", system-ui, sans-serif';
+const FONT = '"SS Sans", Bahnschrift, "Segoe UI", system-ui, sans-serif';
 const BADGE = {
   SIMULATED: { fg: COL.white, edge: 'rgba(255,255,255,0.7)' },
   RECORDED: { fg: COL.cyan, edge: 'rgba(56,214,255,0.75)' },
@@ -155,7 +155,7 @@ const STYLE = `
 .mp-plain{font-size:0.62em;color:${COL.text};opacity:0.85;margin-top:6px;line-height:1.3}
 .mp-ph{font-size:0.52em;color:${COL.coral};margin-top:4px}
 .mp-src{font-size:0.5em;color:${COL.muted};margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  font-family:Consolas,"Cascadia Mono",monospace}
+  font-family:"SS Sans",Consolas,"Cascadia Mono",monospace}
 .mp-col{overflow:hidden;background:rgba(8,15,28,0.42);border:1.5px solid ${COL.panelEdge};border-radius:16px;
   -webkit-mask-image:linear-gradient(transparent 0,#000 70px,#000 calc(100% - 70px),transparent 100%);
   mask-image:linear-gradient(transparent 0,#000 70px,#000 calc(100% - 70px),transparent 100%)}
@@ -213,11 +213,16 @@ export async function createMathLayer(container, { manifest, resolve, allowTBD =
       + `<div class="mp-src">${esc(p.source)}</div></div>`;
   }
   // shrink display math that is wider than its card (a pure function of content and width)
+  // (iterated in px: KaTeX output does not shrink exactly in proportion, so one pass can leave it too wide)
   function fit(root) {
     for (const el of root.querySelectorAll('.mp-math, .mp-plug')) {
       el.style.fontSize = '';
-      const avail = el.clientWidth, need = el.scrollWidth;
-      if (avail > 0 && need > avail) el.style.fontSize = (avail / need * 100).toFixed(2) + '%';
+      for (let k = 0; k < 8; k++) {
+        const avail = el.clientWidth, need = el.scrollWidth;
+        if (!(avail > 0 && need > avail + 0.5)) break;
+        const cur = parseFloat(getComputedStyle(el).fontSize);
+        el.style.fontSize = (cur * (avail / need) * 0.97).toFixed(2) + 'px';
+      }
     }
   }
 

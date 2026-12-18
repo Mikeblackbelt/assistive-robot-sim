@@ -1,10 +1,14 @@
 // Shared by video.js (browser) and make_srt.mjs (node), so burned-in captions and .srt files
 // are produced by the same code from the same data. Caption text never contains typed data
-// values: it uses placeholders {path|format} resolved against the simulation JSON files.
+// values: it uses placeholders {path|format} resolved against the data files.
 //
-//   {unsteady.risk.cue_s|s1}        -> "10.0 s"
-//   {ordinary.cam.names.length}     -> "25"
-//   {unsteady.risk.timing|upper}    -> "BEFORE"
+//   {fall.robot.trigger.trigger_s|s2}                  -> "12.11 s"
+//   {v4.preimpact.test.pre_impact_fraction|pct}        -> "92%"
+//   {k.dir.vsRef.difference|sp1}                       -> "+2.3"   (percentage points)
+//   {v4.preimpact.test.lead_s.median|ms}               -> "335 ms"
+//
+// Formats: sN (N decimals + " s"), nN (N decimals), pct (whole percent), pN (percent, N decimals),
+// spN (signed percentage points, N decimals), ms (seconds -> whole milliseconds), upper, lower.
 
 export function getPath(ctx, p) {
   let v = ctx;
@@ -17,9 +21,16 @@ export function getPath(ctx, p) {
 
 export function fmt(v, f) {
   if (v === null || v === undefined) return null;
+  if (typeof v === 'number' && !Number.isFinite(v)) return null;
+  if (typeof v === 'object') return null;   // never print [object Object]
   if (!f) return typeof v === 'number' ? String(+v.toFixed(3)) : String(v);
-  const m = /^([sn])(\d)$/.exec(f);
+  let m = /^([sn])(\d)$/.exec(f);
   if (m) return Number(v).toFixed(+m[2]) + (m[1] === 's' ? ' s' : '');
+  m = /^p(\d)$/.exec(f);
+  if (m) return (100 * v).toFixed(+m[1]) + '%';
+  m = /^sp(\d)$/.exec(f);
+  if (m) { const x = 100 * v; return (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(+m[1]); }
+  if (f === 'ms') return Math.round(1000 * v) + ' ms';
   if (f === 'upper') return String(v).toUpperCase();
   if (f === 'lower') return String(v).toLowerCase();
   if (f === 'pct') return Math.round(100 * v) + '%';
@@ -34,31 +45,79 @@ export function resolve(text, ctx) {
   });
 }
 
-export function buildCtx({ ordinary, unsteady, fall, sources, features = null, results = null }) {
+const orList = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} or ${a[a.length - 1]}`);
+
+// The result files are exposed under the math manifest's own root names (v4, v4up, v5, r3) as the
+// full parsed JSON, so loadMathContext (video/math-panels.js) re-uses them. Lookups the placeholder
+// syntax cannot spell (keys with '-', ',' or spaces) and a few differences of two data values are
+// derived under `k` from the data; nothing here is a typed result.
+export function buildCtx({ ordinary, unsteady, fall, sources, features = null, v4 = null, v4up = null, v5 = null, upfall = null, r3 = null }) {
   const sims = [ordinary, unsteady, fall];
-  const L = fall.robot.launcher, ft = L.config.fast_trigger;
-  const Lu = unsteady.robot.launcher;
-  const gbm = results && (results.ablation || []).find((r) => r.id === 'waist_gbm');
+  const num = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
+  const tr = fall.robot.trigger || {};
+  const S = fall.robot.staging || {};
+  const ev = S.events || {};
+  const k = {
+    trig: {
+      s: num(tr.trigger_s), side: tr.side || null, impact: num(fall.truth.impact_mark), onset: num(fall.truth.onset_mark),
+      headStart: num(tr.trigger_s) !== null && num(fall.truth.impact_mark) !== null ? fall.truth.impact_mark - tr.trigger_s : null,
+      detected: num(fall.robot.fall_detected_s), cue: num(fall.risk.cue_s), fallSide: fall.truth.fall_side || null,
+    },
+    stage: {
+      start: num(ev.start_s), staged: num(ev.staged_s), rise: num(fall.truth.rise_start),
+      before: num(ev.staged_s) !== null && num(fall.truth.rise_start) !== null ? fall.truth.rise_start - ev.staged_s : null,
+      seatConfirm: S.rules ? num(S.rules.seat_confirm_s) : null,
+      awayM: S.rules ? num(S.rules.away_m) : null, awayS: S.rules ? num(S.rules.away_s) : null,
+      pathClear: S.rules ? S.rules.path_clear : null,
+      speed: S.design && S.design.cart ? num(S.design.cart.speed_mps) : null,
+      stops: S.design && S.design.cart ? S.design.cart.stops : null,
+      drive: S.design && S.design.cart ? S.design.cart.drive : null,
+      unfold: S.design && S.design.cushion ? S.design.cushion.unfold : null,
+      fill: S.design && S.design.cushion ? S.design.cushion.fill : null,
+    },
+    caregiver: {
+      fields: (fall.robot.caregiver_message && fall.robot.caregiver_message.fields || []).join(' and '),
+      excluded: orList(fall.robot.caregiver_message && fall.robot.caregiver_message.excluded || []),
+    },
+  };
+  if (v5 && v5.selection && v5.test) {
+    const ad = v5.selection.adopted, ref = v5.selection.reference;
+    const pd = v5.test.paired_difference_at_v4_trigger || {};
+    const sig = (p) => {
+      if (!p || !p.ci95_participant_bootstrap) return null;
+      const [lo, hi] = p.ci95_participant_bootstrap;
+      const excl = lo > 0 || hi < 0;
+      return { difference: p.difference, lo, hi, excludesZero: excl,
+        verdict: excl ? '95% interval excludes zero' : '95% interval includes zero: not significant' };
+    };
+    const at = (id) => (v5.test.by_candidate[id] || {}).trig4 || null;
+    const base = (v5.test.baselines || {}).trig4 || {};
+    k.dir = {
+      adopted: ad, reference: ref, model: at(ad), ref: at(ref), v3: at('A3'),
+      vsRef: sig(pd[`${ad}-${ref}`]), vsV3: sig(pd[`${ad}-A3`]),
+      majority: num(base.majority), activity: num(base.activity_only),
+      baselinesEqual: num(base.majority) !== null && base.majority === base.activity_only,
+      averageOf: ((v5.candidates[ad] || {}).average_of || []).join(' + '),
+      oof: (v5.selection.out_of_fold || {})[ad] || null,
+    };
+    // the averaged members: the network is the one with a parameter count, the other is the trees
+    const mem = ((v5.candidates[ad] || {}).average_of || []).map((id) => ({ id, ...(v5.candidates[id] || {}) }));
+    k.dir.cnn = mem.find((m) => typeof m.parameters === 'number') || null;
+    k.dir.tree = mem.find((m) => typeof m.parameters !== 'number') || null;
+    const pc = (x) => Math.round(100 * x) + '%';
+    k.dir.baselineText = k.dir.majority === null ? null : k.dir.baselinesEqual
+      ? `${pc(k.dir.majority)}, the same as the activity-only baseline`
+      : `${pc(k.dir.majority)}; activity-only baseline: ${pc(k.dir.activity)}`;
+  }
+  if (v4up && v4up.alert_rows) {
+    k.up = { waist: v4up.alert_rows.waist_v4 || null, both: v4up.alert_rows.waist_camera_v4 || null };
+  }
   return {
-    ordinary, unsteady, fall, sources,
+    ordinary, unsteady, fall, sources, v4, v4up, v5, upfall, r3, k,
     rates: ordinary.rates_hz,
     datasets: sources.datasets.map((d) => d.name).join('; '),
     baseSpeedMax: Math.max(...sims.flatMap((s) => s.robot.base_speed_mps)).toFixed(1),
-    caregiverMax: Math.max(...[ordinary, unsteady].flatMap((s) => s.risk.caregiver)),
     window_s: features ? features.window_s : null,
-    launch: {
-      thr: ft.roll_rate_dps, hold: ft.hold_s, cam: ft.camera_side_lean_deg,
-      armed: L.armed_s, armedSide: L.armed_side.find(Boolean) || null, trigger: L.trigger_s, impact: fall.truth.impact_mark, inPlace: L.in_place_s,
-      budget: L.budget_s, deploy: L.deploy_s, latch: L.latch_delay_s, side: L.side, fallSide: fall.truth.fall_side,
-      gap: L.margin_s === null ? null : Math.abs(L.margin_s),
-      relation: L.margin_s === null ? null : (L.margin_s < 0 ? 'after' : 'before'),
-      caregiver: fall.robot.fall_detected_s,
-    },
-    unsteadyLaunch: {
-      armedSide: Lu.armed_side.find(Boolean) || null,
-      outcome: Lu.trigger_s === null ? 'the fast trigger never fires and nothing is launched' : `the fast trigger fires at ${Lu.trigger_s.toFixed(2)} s`,
-    },
-    real: gbm && gbm.cue_minus_impact_marker_s ? gbm.cue_minus_impact_marker_s : null,
   };
 }
 
