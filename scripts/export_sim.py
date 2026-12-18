@@ -126,6 +126,14 @@ def scenario(name):
     stg.update(seated_since_s=SEATED_SINCE_S, seated_since_note="SIMULATED assumption: seated this long before the clip starts",
                design={k: DESIGN3[k] for k in ("robot", "cart", "cushion", "chair_box") if k in DESIGN3},
                design_source="config/design_r3.json (DESIGN targets: speed, sizes, unfold time)")
+    variants = {}
+    if name == "fall":  # what-if runs for the interactive page (same rules, different inputs)
+        for key, kw, note in (("assist_off", dict(assist_on=False), "assist mode off: the carts never leave the docks"),
+                              ("lane_blocked", dict(obstacles=[(-6.0, -4.0, "right", (1.6, -0.75))]),
+                               "an object in the right lane from -6 s to -4 s: the right cart waits, then continues")):
+            v = run_staging(sim, **kw)
+            v.update(note=note, seated_since_s=SEATED_SINCE_S)
+            variants[key] = v
     trg = run_launcher(sim, rk, lvl, assist, zone_clear=True)  # trigger timing and side only
     cue = R.first_cue(rk["t"], lvl)
     timing, lead = R.classify_timing(cue, sim["truth"]["onset_mark"])
@@ -152,7 +160,7 @@ def scenario(name):
         robot=dict(assist_mode=assist.tolist(), base_speed_mps=[0.0] * len(rk["t"]), arm="folded (not used in the first demo)",
                    prompt="Would you like me to call someone?" if cue is not None else None,
                    launcher=lau, launcher_note="revision 2.1 (earlier design), kept for comparison only; revision 3 releases no hardware at fall time",
-                   staging=stg,
+                   staging=stg, staging_variants=variants,
                    trigger=dict(trigger_s=trg["trigger_s"], side=trg["side"],
                                 rule="pre-impact trigger (the revision 2.1 fast-trigger rule); in revision 3 it gives the spoken cue and logs the predicted side, and releases no hardware"),
                    fall_detected_s=fall_det,
