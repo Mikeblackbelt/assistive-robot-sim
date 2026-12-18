@@ -207,6 +207,25 @@ def test_v4_helpers():
     assert r["lead_s"]["median"] == 0.2 and abs(r["lead_at_least"]["0.2"] - 1 / 3) < 1e-12
 
 
+def test_v5_helpers():
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
+    import train_v5 as V5
+    import train_v5_cnn as CN
+    te = np.array([1.0, 1.1, 1.2])
+    assert V5.nearest(te, np.array([7, 8, 9]), 1.13, 0.051) == 8 and V5.nearest(te, np.array([7, 8, 9]), 1.5, 0.051) == -1
+    yb = np.array([0, 0, 2, 1, 1, 1])
+    gb = np.array(["walk", "walk", "walk", "seat", "seat", "seat"])
+    assert V5.activity_baseline(yb, gb, np.array(["seat", "walk", "jog"])).tolist() == [1, 0, 1]
+    ok_a, ok_b = np.array([1, 1, 0, 1.0]), np.array([1, 0, 0, 1.0])
+    lo, hi = V5.paired_boot(ok_a, ok_b, np.array(["p", "p", "q", "q"]), 200, 0)
+    assert 0 <= lo <= 0.25 <= hi <= 0.5 + 1e-12
+    assert V5.group_of("F09", {"getting_up": ["F08", "F09"]}) == "getting_up"
+    acc = np.arange(30, dtype=float).reshape(10, 3)
+    gyr = -acc
+    w = CN.raw_window(acc, gyr, 6, 8, 2)                          # starts 2 samples before the recording: edge-padded
+    assert w.shape == (6, 4) and w[0, 0] == 0.0 and w[0, 3] == 13.5 and w[3, 3] == -13.5
+
+
 if __name__ == "__main__":
     fails = 0
     for name, fn in list(globals().items()):
