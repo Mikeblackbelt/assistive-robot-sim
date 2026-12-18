@@ -305,6 +305,30 @@ def main():
     m.put("CnnKB", get(v5, "candidates", "C", "model_kb_float32"), "num", 0)
     m.put("CnnParams", get(v5, "candidates", "C", "parameters"), "int")
 
+    # alternatives under study (config/design_alternatives.json, scripts/alternatives_physics.py): best case, not tested
+    al = load("docs/design/alternatives.json")
+    m.put("AltCeiling", get(al, "ceiling_share"), "pct", 0)
+    pj = get(al, "projectile") or {}
+    m.put("ProjDist", get(pj, "distance_m"), "num", 1)
+    m.put("ProjMass", get(pj, "mass_kg"), "num", 1)
+    for share, nm in (("0.5", "Half"), ("0.75", "ThreeQ")):
+        nd = get(pj, "needed", share)
+        m.put(f"Proj{nm}Flight", get(nd, "max_flight_s"), "num", 2)
+        m.put(f"Proj{nm}Kmh", (get(nd, "v0_drag") or 0) * 3.6 if nd else None, "num", 0)
+        m.put(f"Proj{nm}KE", get(nd, "ke_launch_j"), "num", 0)
+    rows = {round(r["flight_s"], 2): r for r in (get(pj, "rows") or [])}
+    r20 = rows.get(0.2)
+    m.put("ProjTwoShare", get(r20, "share_in_time"), "pct", 0)
+    m.put("ProjTwoKmh", get(r20, "drag", "v0") * 3.6 if r20 else None, "num", 0)
+    m.put("ProjTwoKE", get(r20, "drag", "ke_launch_j"), "num", 0)
+    ab = {round(r["inflation_s"], 2): r for r in (get(al, "airbag", "rows") or [])}
+    for t_, nm in ((0.08, "Fast"), (0.2, "Slow")):
+        r = ab.get(t_)
+        m.put(f"Air{nm}S", t_ if r else None, "num", 2)
+        m.put(f"Air{nm}Belt", get(r, "share_on_belt"), "pct", 0)
+        m.put(f"Air{nm}Robot", get(r, "share_via_robot"), "pct", 0)
+    m.put("AirBleMs", (get(al, "airbag", "ble_latency_s") or 0) * 1000 if al else None, "num", 0)
+
     # design
     t = load("docs/design/r3_timing.json")
     src = get(t, "sources", "v4") or get(t, "sources", "v3") or get(t, "sources", "v2")

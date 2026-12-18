@@ -220,6 +220,28 @@ the cushion; trip check; carts stopping for obstacles and with the interlocks of
 lateral falls (team recordings) against the cushion footprint. The simulator, the viewer's 3D scene and the
 videos show revision~3 (staging, SIMULATED; dimensions and timing, \DESIGN).
 
+\section{Alternatives under study (not tested)}
+Two alternatives to the staged carts are part of the proposal (\texttt{config/design\_alternatives.json});
+neither has been built. \texttt{alternatives\_physics.py} combines the RECORDED head starts with
+SIMULATED physics and PLACEHOLDER inputs (\texttt{docs/design/alternatives.json}).
+\begin{center}\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Approach (best case) & Falls protected in time & Cost of reaching them \\ \midrule
+Staged cushion carts & \AltCeiling & nothing moves at fall time \\
+\two{Hip airbag, trigger on the belt}{(\AirFastS{}\,s / \AirSlowS{}\,s inflation)} & \AirFastBelt{} / \AirSlowBelt & inflation time (placeholder) \\
+\two{Hip airbag, trigger via the robot}{(+\AirBleMs{}\,ms Bluetooth)} & \AirFastRobot{} / \AirSlowRobot & radio in the trigger path \\
+Projectile, flight 0.20\,s & \ProjTwoShare & \ProjTwoKmh{}\,km/h, \ProjTwoKE{}\,J at launch \\
+Projectile, half of the falls & 50\% & \ProjHalfKmh{}\,km/h, \ProjHalfKE{}\,J \\
+Projectile, three quarters & 75\% & \ProjThreeQKmh{}\,km/h, \ProjThreeQKE{}\,J \\ \bottomrule
+\end{tabular}
+\end{center}
+Projectile: \ProjDist{}\,m from the robot's front corner to the simulated pelvis landing point, \ProjMass{}\,kg
+folded cushion, quadratic air drag, perfect aim, flat landing, latch and settle times from the config (all
+PLACEHOLDER). The airbag belt carries the waist sensor and decides locally; Bluetooth carries arming, the event
+log and status, never video or EEG. Both will be tested on the bench before any decision; the projectile is
+never fired toward a person.
+
 \section{Limitations}
 Staged falls by young adults onto mats are not real falls of older adults. The impact marker is automatic.
 UP-Fall's camera signal is one value per camera. Left versus right is unlabelled. The SisFall test participants

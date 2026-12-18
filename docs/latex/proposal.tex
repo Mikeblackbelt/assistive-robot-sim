@@ -23,12 +23,23 @@ second is the wrong job for the hardware. Staging the cushions while the person 
 that race entirely: nothing moves at fall time. Unlike a robotic support arm, the system will not attempt
 to catch or hold a person; it places a protective surface where a sideways fall would land.
 
+Staged cushions are our primary design, and we will test them against two alternatives. A
+\textbf{wearable hip airbag belt} carries the waist sensor, runs the fall trigger itself and inflates over
+both hips; it connects to the robot over Bluetooth so the two work as one system. A \textbf{projectile
+launch}, in which the robot fires a folded cushion toward the predicted landing zone, is the most direct
+form of reactive protection; we have so far examined it only as a best-case physics simulation, and we
+intend to test it on the bench.
+
 Can a waist motion sensor, together with a camera, detect a developing fall and its direction before
 impact, with few false prompts during ordinary activity? Can cushions staged beside the chair cover the
-landing points of sideways falls during chair rises without becoming a trip hazard? We expect that a
+landing points of sideways falls during chair rises without becoming a trip hazard? How do staged
+cushions, a wearable airbag and a launched cushion compare in the share of falls each could protect in
+time, and at what cost in false activations and safety? We expect that a
 dedicated pre-impact trigger will warn before impact in most falls, that signed motion features will
 identify the fall direction well above chance at the moment the trigger fires, and that staged cushions
-will cover the lateral landing zone in a large majority of staged chair-rise falls.
+will cover the lateral landing zone in a large majority of staged chair-rise falls, that an airbag belt
+triggered on the body will protect most sideways falls in time, and that a launched cushion will need
+launch speeds that are hard to make safe near a person.
 
 \section*{Prototype and materials}
 The prototype will use a parked robot base with disabled drive motors, a belt-mounted accelerometer and
@@ -51,6 +62,17 @@ direction. A detected fall will send a short caregiver message.
 Hardware interlocks connected to the emergency stop and assist-mode switch will cut cart motor power when
 the system is disabled. The carts will stop on contact through a bump strip and whenever the camera sees a
 person in their path. All processing will occur locally.
+
+\textbf{Wearable hip airbag (second approach).} A belt will carry the same 200\,Hz accelerometer and
+gyroscope, a small processor running the pre-impact trigger, and two folded airbags that inflate over the
+hips. The belt decides on its own, so no radio link sits between detecting a fall and inflating. It
+connects to the robot over Bluetooth Low Energy: the robot arms and disarms it with the assist-mode switch,
+and the belt reports each trigger, the predicted side and its battery and cartridge status, so the robot
+can give the spoken cue and send the caregiver message. The link never carries video or EEG.
+
+\textbf{Projectile launcher (bench study).} A launcher at the robot's front corner will fire a folded
+cushion toward the predicted landing zone. It has not been built or tested; our best-case physics
+simulation (Preliminary findings) sets the targets for its bench tests.
 
 \begin{sidewaysfigure}
 \centering
@@ -91,6 +113,17 @@ released from a fixed drop rig onto bare flooring and onto the staged cushion, a
 impact acceleration. We will check step-over height and edge visibility, and verify that the carts stop for
 obstacles, for a mannequin placed in their path, and when the emergency stop or assist mode is off. For
 comparison, we will also time the earlier spring-sled launcher on the bench.
+
+\paragraph{Test the airbag belt.} On the bench we will measure the time from the trigger to a fully
+inflated bag with a high-speed camera, and drop a weighted dummy wearing the belt to compare peak hip
+acceleration with and without the bag. Replaying the everyday-activity recordings through the belt's
+trigger will count false inflations per hour. We will also confirm that the belt still protects when the
+robot is out of Bluetooth range.
+
+\paragraph{Bench-test a projectile launcher.} On an empty floor we will measure the time from trigger to
+landing, the landing position and orientation on a marked grid, and the impact energy delivered to a
+weighted dummy standing in the landing zone, which measures the hazard to a person. The launcher will
+refuse to fire when its flight path is not clear, and it will never be fired toward a person.
 
 \paragraph{Replay the complete system.} We will run recordings of ordinary chair rises, staged losses of
 balance, and interrupted camera tracking through the parked robot. The complete pipeline will stage the
@@ -138,6 +171,19 @@ provisional latch and deployment time of \RevTwoTotal{}\,s, a cushion launched a
 arrived in time for only \RevTwoInTime{} of \RevTwoInTimeN{} held-out falls. This result led us to stage the
 cushions in advance, a design that does not depend on a race against the fall at all.
 
+\paragraph{Comparing the three approaches (simulation).} Because staged cushions are in place before the
+rise, they protect every fall the trigger catches before impact, \AltCeiling{} of the held-out falls. For
+the airbag belt, combining our recorded head starts with candidate inflation times gives \AirFastBelt{} of
+falls protected in time for a \AirFastS{}\,s inflation and \AirSlowBelt{} for \AirSlowS{}\,s; routing the
+trigger through the robot would add about \AirBleMs{}\,ms of Bluetooth latency and lower these to
+\AirFastRobot{} and \AirSlowRobot{}, which is why the belt will decide on its own. For a projectile launch
+over the \ProjDist{}\,m from the robot to the landing zone, our best-case physics simulation (with air drag,
+a \ProjMass{}\,kg folded cushion, perfect aim and a flat landing) shows that reaching half of the falls
+requires a flight of at most \ProjHalfFlight{}\,s and a launch speed of about \ProjHalfKmh{}\,km/h
+(\ProjHalfKE{}\,J), and reaching three quarters requires about \ProjThreeQKmh{}\,km/h (\ProjThreeQKE{}\,J).
+These are simulations with placeholder inputs, not measurements. The projectile launcher has not been
+tested yet; our bench tests will establish whether any version can be made safe.
+
 \section*{Analysis and design decision}
 Our primary engineering measure will be the fraction of staged lateral falls during chair rises whose
 landing point lies on a staged cushion. For each rise we will also record whether staging finished before
@@ -153,8 +199,11 @@ We will retain the staged-cushion design if the cushions cover the landing point
 percentage of held-out lateral chair-rise falls, staging finishes before seat-off in every replayed rise,
 and the carts never move with a person in their path or with assist mode off. The numerical success
 thresholds will be established before test-set evaluation, not selected after examining the results. The
-bench timing of the spring-sled launcher will tell us whether a faster reactive mechanism is worth
-revisiting. If a condition is not met, we will document the limitation and fall back to the cue-only
+airbag belt will be retained as a second approach if its measured inflation time and false-inflation rate
+meet thresholds fixed in advance and it still protects with the robot out of range. The projectile launcher
+will be carried forward only if the bench tests show an impact energy at the landing zone below a
+predefined safety limit while reaching a predefined share of falls in time; otherwise we will document it
+as unsuitable near people. If a condition is not met, we will document the limitation and fall back to the cue-only
 design. Even a successful result would establish feasibility under controlled conditions, not injury
 prevention during real-world falls.
 
@@ -168,15 +217,17 @@ switch will cut cart power independently of the software, the carts will stop on
 will hold them whenever a person is in their path. The design introduces its own potential hazards, mainly
 a staged cushion becoming a trip obstacle and a cart moving near a seated person. We will test step-over
 height, edge visibility and path-stop behavior, record every staging event, and investigate failures before
-continuing. Any future use around older adults would require additional safety evaluation, applicable
-ethics review, and informed consent.
+continuing. The airbag belt adds the risk of an unwanted inflation, which we will count in replay and bench
+tests before anyone wears it; its Bluetooth link will be paired to one robot and carry only event data. The
+projectile launcher will only ever be fired on an empty floor at a dummy. Any future use around older
+adults would require additional safety evaluation, applicable ethics review, and informed consent.
 
 All inference and replay processing will remain on the onboard computer. Raw video will not be transmitted,
 and a caregiver notification, if activated, will contain only the event time and a request to check on the
 person.
 
 The student team will divide responsibility among sensor integration, event labeling, model development,
-cart construction, and experimental analysis. The adult sponsor will review the carts and drop-rig setup
+cart construction, airbag-belt integration, launcher bench tests, and experimental analysis. The adult sponsor will review the carts and drop-rig setup
 before bench testing. We will maintain a design log documenting threshold adjustments, mechanical
 modifications, validation results, and unexpected cart movements.
 
