@@ -364,6 +364,23 @@ def main():
     m.put("SuInTime", get(su, "in_time_agreement"), "pct", 1)
     m.put("SuBatchUs", get(su, "batch_us_per_situation"), "num", 0)
 
+    # machine-learning pipeline details (for the proposal's method description)
+    fn = get(v3, "feature_names") or []
+    sig = [n for n in fn if n.startswith(("g0_", "g1_", "dg_", "rot_", "rot25_", "wpk_", "a10_"))]
+    m.put("NFeatSigned", len(sig) if fn else None, "int")
+    m.put("NFeatBase", (len(fn) - len(sig)) if fn else None, "int")
+    m.put("NFeatAll", len(fn) if fn else None, "int")
+    m.put("PreFourRounds", get(v4, "preimpact", "choice", "best_round"), "int")
+    m.put("DirFourRounds", get(v4, "direction", "choice", "best_round"), "int")
+    m.put("NDirFallsTrain", get(v4, "direction", "n_falls_train"), "int")
+    m.put("NDirFallsTest", get(v4, "direction", "n_falls_test"), "int")
+    bB = get(v5, "candidates", (get(v5, "candidates", "D", "average_of") or [None, None])[1])
+    m.put("DirTreeRounds", get(bB, "best_round"), "int")
+    m.put("CnnEpoch", get(v5, "candidates", "C", "best_epoch"), "int")
+    m.put("CnnTrainWin", get(v5, "candidates", "C", "n_train_windows_non_test"), "int")
+    v2r = load("viewer/data/real/v2/results_v2.json")
+    m.put("NNonTest", len(get(v2r, "non_test_participants") or []) or None, "int")
+
     # design
     t = load("docs/design/r3_timing.json")
     src = get(t, "sources", "v4") or get(t, "sources", "v3") or get(t, "sources", "v2")

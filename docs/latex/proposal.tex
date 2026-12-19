@@ -99,14 +99,69 @@ process recordings chronologically using only information available at that mome
 timing of warnings and the number of false prompts during ordinary activity. Thresholds will be selected on
 validation participants and locked before final testing.
 
-\paragraph{Develop the fast trigger and direction predictor.} The spoken cue cannot wait for the slower
-warning system, so a separate pre-impact trigger will run on one-second windows of waist motion ten times
-per second, using signed rotation and tilt along each sensor axis and how they changed over the preceding
-second. A direction classifier will estimate whether the person is falling forward, backward or sideways at
-the moment the trigger fires. Public datasets will support the initial three-way classification; supervised
-team recordings of staged falls onto mats will provide left-versus-right labels and more chair-rise falls.
-We will compare direction predictions with a baseline that always selects the most common direction, and
-with a baseline that guesses from the activity the person was doing before the fall.
+\paragraph{Machine-learning pipeline.} All models run on the robot's onboard computer (and, for the airbag
+belt, on the belt), see only the past, and are trained and tuned on participants separate from those they
+are tested on.
+
+\emph{Features.} Every 0.1\,s the waist accelerometer $\mathbf a_n$ and gyroscope $\boldsymbol\omega_n$
+(200\,Hz) are summarized over the last one-second window of $N$ samples by \NFeatAll{} features:
+\NFeatBase{} orientation-free ones (acceleration-magnitude statistics, jerk, free-fall fraction, rotation
+rate, tilt change and lean, sway, step timing, vertical velocity, tilt rate and how long it is held) and \NFeatSigned{} signed ones along each sensor axis that
+say which way the trunk is moving,
+\[
+\hat{\mathbf g}_0 = \frac{\sum_{n<k_{20}} \mathbf a_n}{\big\lVert \sum_{n<k_{20}} \mathbf a_n \big\rVert},\qquad
+\Delta\hat{\mathbf g} = \hat{\mathbf g}_1 - \hat{\mathbf g}_0,\qquad
+\boldsymbol\theta = \frac{1}{f_s}\sum_{n=1}^{N} \boldsymbol\omega_n ,
+\]
+with the gravity direction at the start and end of the window, its change, the integrated rotation over the
+window and its last quarter second, the signed peak rotation rate and the recent mean acceleration. A
+``context'' copy adds how each feature changed since the window that ended one second earlier,
+$\mathbf x_t - \mathbf x_{t-1\,\mathrm s}$, so the models see the build-up of a fall and not only its present.
+The depth camera will add the same kind of summary of trunk and hip keypoints.
+
+\emph{Pre-impact trigger.} A gradient-boosted tree ensemble scores each window,
+$F_m(\mathbf x) = F_{m-1}(\mathbf x) + \nu\,h_m(\mathbf x)$, where each new tree $h_m$ is fitted to the
+gradient of the log loss and each leaf takes the Newton step $-\nu\,G/(H+\lambda)$. Windows ending in the
+last half second before impact are the positive class and ordinary activity the negative class, with
+balanced class weights. The number of boosting rounds is chosen by participant-grouped cross-validation
+(\PreFourRounds{} rounds for the current model). The trigger fires when the score stays above a
+threshold $\vartheta$ for two consecutive windows, $s(t) \ge \vartheta \wedge s(t-0.1\,\mathrm s) \ge
+\vartheta$, and $\vartheta$ is set out of fold on the training participants for a target number of false
+triggers per hour before the test participants are ever scored.
+
+\emph{Direction predictor.} When the trigger fires, a second model names the direction: forward, backward
+or sideways. It averages the class probabilities of two different learners trained on the windows where a
+trigger actually fires (the last 0.6\,s before impact): gradient-boosted trees on the same features
+(\DirTreeRounds{} rounds) and a small one-dimensional convolutional network that reads the raw signal
+itself. The network takes the last 2\,s of the six waist channels at 50\,Hz, applies three convolution
+layers (32, 64 and 64 filters, with batch normalization and ReLU, two of them strided), global average
+pooling, dropout and a three-way output,
+\[
+\mathbf p = \operatorname{softmax}\!\big(W\,\overline{\mathbf h}^{(3)} + \mathbf b\big),\qquad
+\mathcal L = -\sum_i w_{y_i} \log p_{y_i}(\mathbf x_i),
+\]
+with \CnnParams{} weights, class-balanced weights $w_c$, the AdamW optimizer and the number of epochs chosen
+by cross-validation (\CnnEpoch{}). The final prediction is $\tfrac12(\mathbf p_\text{trees} + \mathbf
+p_\text{network})$. The combination was chosen by a rule fixed in advance: the lowest out-of-fold log loss
+at real trigger moments (\DirFiveOOFN{} of them, from \NDirFallsTrain{} training falls), adopted only if
+it also beat the previous model's accuracy by at least two percentage points. We will compare its
+predictions with a baseline that always selects the most common direction and with one that guesses from
+the activity the person was doing before the fall; supervised team recordings of staged falls onto mats
+will add left-versus-right labels and more chair-rise falls.
+
+\emph{Training and validation.} Recordings are split by participant: \NNonTest{} SisFall participants for
+training and tuning (five participant-grouped folds) and \NTestParticipants{} held out for the final test, so
+no person ever appears on both sides. Every model version is registered in a configuration file before it is
+fitted, every choice (features, rounds, thresholds, the ensemble) is made out of fold on the training
+participants, and the held-out participants are scored once per version. Detection rates are reported with
+Wilson intervals, false-trigger rates with exact Poisson intervals, and model comparisons with a bootstrap
+over participants, because falls from the same person are not independent. UP-Fall and UMAFall are
+evaluated leaving one participant out at a time.
+
+\emph{Projectile launch controller.} For the launcher alternative, a physics optimizer finds the best launch
+angle and speed for each situation, and gradient-boosted regressors learn that mapping from the target
+distance, launch height and remaining head start, so the robot can choose a launch in microseconds
+(Preliminary findings).
 
 \paragraph{Build and test the cushion carts.} With no people present, we will measure staging time and the
 final cushion position on a marked floor grid. A weighted dummy equipped with an accelerometer will be
