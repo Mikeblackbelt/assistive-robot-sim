@@ -23,6 +23,9 @@ export const DATA_FILES = {
   v5: 'viewer/data/real/v5/results_v5.json',
   upfall: 'viewer/data/real/upfall/results_upfall.json',
   r3: 'docs/design/r3_timing.json',
+  alt: 'docs/design/alternatives.json',
+  altcfg: 'config/design_alternatives.json',
+  popt: 'docs/design/projectile_opt.json',
 };
 
 export function loadCtx() {

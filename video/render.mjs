@@ -54,9 +54,11 @@ function findBrowser() {
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json',
   '.css': 'text/css', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.png': 'image/png', '.svg': 'image/svg+xml', '.md': 'text/plain' };
 
-// tiny static server: only the project's viewer/ and video/ folders, plus two files from docs/
-// (the formula manifest and the design timing that the math panels read)
-const DOCS_ALLOWED = ['/docs/video_math.json', '/docs/design/r3_timing.json'];
+// tiny static server: only the project's viewer/ and video/ folders, plus an allow-list of single files
+// from docs/ and config/ (the formula manifest, the design timing, the two proposals' results and their
+// config, which the captions, the overlays and the math panels read)
+const DOCS_ALLOWED = ['/docs/video_math.json', '/docs/design/r3_timing.json', '/docs/design/alternatives.json',
+  '/docs/design/projectile_opt.json', '/config/design_alternatives.json'];
 function serve() {
   return new Promise((resolve) => {
     const srv = http.createServer((req, res) => {

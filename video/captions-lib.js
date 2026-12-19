@@ -8,7 +8,8 @@
 //   {v4.preimpact.test.lead_s.median|ms}               -> "335 ms"
 //
 // Formats: sN (N decimals + " s"), nN (N decimals), pct (whole percent), pN (percent, N decimals),
-// spN (signed percentage points, N decimals), ms (seconds -> whole milliseconds), upper, lower.
+// spN (signed percentage points, N decimals), ms (seconds -> whole milliseconds), upper, lower,
+// dN (degrees, N decimals, with a true minus sign: -4.5 -> "−4.5°").
 
 export function getPath(ctx, p) {
   let v = ctx;
@@ -30,6 +31,8 @@ export function fmt(v, f) {
   if (m) return (100 * v).toFixed(+m[1]) + '%';
   m = /^sp(\d)$/.exec(f);
   if (m) { const x = 100 * v; return (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(+m[1]); }
+  m = /^d(\d)$/.exec(f);
+  if (m) { const t = Number(v).toFixed(+m[1]); return (Number(t) < 0 ? '−' + t.slice(1) : t) + '°'; }
   if (f === 'ms') return Math.round(1000 * v) + ' ms';
   if (f === 'upper') return String(v).toUpperCase();
   if (f === 'lower') return String(v).toLowerCase();
@@ -51,7 +54,8 @@ const orList = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')}
 // full parsed JSON, so loadMathContext (video/math-panels.js) re-uses them. Lookups the placeholder
 // syntax cannot spell (keys with '-', ',' or spaces) and a few differences of two data values are
 // derived under `k` from the data; nothing here is a typed result.
-export function buildCtx({ ordinary, unsteady, fall, sources, features = null, v4 = null, v4up = null, v5 = null, upfall = null, r3 = null }) {
+export function buildCtx({ ordinary, unsteady, fall, sources, features = null, v4 = null, v4up = null, v5 = null, upfall = null, r3 = null,
+  alt = null, altcfg = null, popt = null }) {
   const sims = [ordinary, unsteady, fall];
   const num = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
   const tr = fall.robot.trigger || {};
@@ -112,8 +116,48 @@ export function buildCtx({ ordinary, unsteady, fall, sources, features = null, v
   if (v4up && v4up.alert_rows) {
     k.up = { waist: v4up.alert_rows.waist_v4 || null, both: v4up.alert_rows.waist_camera_v4 || null };
   }
+  // The two PROPOSED protections (docs/design/alternatives.json, config/design_alternatives.json,
+  // docs/design/projectile_opt.json). The settings shown for the simulated fall are the config's own
+  // choices, picked the same way as viewer/js/live/protection.js defaultSettings: the middle of the
+  // PLACEHOLDER inflation sweep and the value a third of the way into the flight-time grid. video.js passes
+  // them to protectionPlan and stops if the plan is not in time.
+  if (alt && altcfg) {
+    const pick = (a, at) => { const v = (a || []).filter((x) => num(x) !== null).sort((x, y) => x - y); return v.length ? v[Math.floor((v.length - 1) * at)] : null; };
+    const near = (rows, key, v) => (rows || []).find((r) => v !== null && Math.abs(r[key] - v) < 1e-9) || null;
+    const AB = altcfg.airbag || {}, PB = altcfg.projectile || {};
+    const BT = AB.bluetooth || {};
+    const inflation = pick(AB.inflation_s_sweep, 1 / 2);
+    const flight = pick(PB.flight_time_grid_s, 1 / 3);
+    const brow = near(alt.airbag && alt.airbag.rows, 'inflation_s', inflation);
+    const prow = near(alt.projectile && alt.projectile.rows, 'flight_s', flight);
+    const trig = k.trig.s, imp = k.trig.impact;
+    const full = trig !== null && inflation !== null ? trig + inflation : null;
+    const lat = num(PB.latch_s), stl = num(PB.settle_s);
+    const settled = trig !== null && flight !== null && lat !== null && stl !== null ? trig + lat + flight + stl : null;
+    k.bag = {
+      inflation, full, margin: full !== null && imp !== null ? imp - full : null,
+      ble: num(BT.latency_s), link: BT.link || null,
+      carries: BT.carries || [], never: orList(BT.never_carries || []), neverList: BT.never_carries || [],
+      onBelt: brow ? brow.share_on_belt : null, viaRobot: brow ? brow.share_via_robot : null,
+      nFalls: num(alt.n_falls), ceiling: num(alt.ceiling_share),
+    };
+    k.proj = {
+      flight, latch: lat, settle: stl, settled, margin: settled !== null && imp !== null ? imp - settled : null,
+      launch: trig !== null && lat !== null ? trig + lat : null,
+      share: prow ? prow.share_in_time : null, row: prow,
+      dist: alt.projectile ? num(alt.projectile.distance_m) : null,
+    };
+    if (popt && popt.optimal) {
+      const th = popt.optimal.theta;
+      k.proj.opt = popt.optimal;
+      k.proj.optDown = Math.abs(th);
+      k.proj.optDir = th < 0 ? 'below' : 'above';
+      k.proj.optKmh = popt.optimal.v0 * 3.6;
+      k.proj.sur = popt.surrogate || null;
+    }
+  }
   return {
-    ordinary, unsteady, fall, sources, v4, v4up, v5, upfall, r3, k,
+    ordinary, unsteady, fall, sources, v4, v4up, v5, upfall, r3, alt, altcfg, popt, k,
     rates: ordinary.rates_hz,
     datasets: sources.datasets.map((d) => d.name).join('; '),
     baseSpeedMax: Math.max(...sims.flatMap((s) => s.robot.base_speed_mps)).toFixed(1),

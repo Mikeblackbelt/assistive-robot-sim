@@ -5,8 +5,11 @@
 // read at load time; captions come from captions.json through captions-lib.js (placeholders).
 // Labels: the 3D scene and its streams are SIMULATED; result panels are RECORDED; design numbers
 // are DESIGN; unmeasured mechanism values are PLACEHOLDER. Each panel carries its own badge.
+// The two PROPOSED protections (hip airbag belt, projectile launch; not built or tested, bench tests
+// planned) are shown with the plans of viewer/js/live/protection.js, as on the website.
 import { createRobotScene, stagingMessage } from '../viewer/js/scene3d.js';
-import { resolve, buildCtx, fmt } from './captions-lib.js';
+import { protectionPlan } from '../viewer/js/live/protection.js';
+import { resolve, buildCtx, fmt, getPath } from './captions-lib.js';
 import { loadMathContext, createMathLayer } from './math-panels.js';
 
 const W = 1920, H = 1080;
@@ -42,6 +45,7 @@ const DATA_FILES = {
   v4: '../viewer/data/real/v4/results_v4.json', v4up: '../viewer/data/real/v4/results_v4_upfall.json',
   v5: '../viewer/data/real/v5/results_v5.json', upfall: '../viewer/data/real/upfall/results_upfall.json',
   r3: '../docs/design/r3_timing.json',
+  alt: '../docs/design/alternatives.json', altcfg: '../config/design_alternatives.json', popt: '../docs/design/projectile_opt.json',
 };
 const getJSON = async (u) => {
   const r = await fetch(u, { cache: 'no-store' });
@@ -57,6 +61,16 @@ const cut = board.cuts[CUT];
 const FPS = board.fps;
 const captions = caps[CUT].map((c) => ({ ...c, resolved: resolve(c.text, ctx) }));
 const R = (s) => resolve(s, ctx);
+
+// protection plans for the simulated fall (the proposals), with the settings buildCtx picked from the config;
+// the videos say they arrive in time, so stop here if they do not
+const PROT = {};
+for (const mode of ['airbag', 'projectile']) {
+  const settings = { inflationS: ctx.k.bag && ctx.k.bag.inflation, viaRobot: false, flightS: ctx.k.proj && ctx.k.proj.flight };
+  const p = protectionPlan({ mode, d: fall, alt: roots.altcfg, timing: roots.r3, settings });
+  if (p.status !== 'ok' || p.inTime !== true) throw new Error(`video: the ${mode} plan is not in time for the simulated fall (${p.status}, margin ${p.marginS})`);
+  PROT[mode] = p;
+}
 
 const glCanvas = document.getElementById('gl');
 const ov = document.getElementById('ov');
@@ -262,9 +276,10 @@ function drawStrips(d, name, simT, alpha) {
 function drawTopBar(s, st, simT, speed) {
   let x = 80;
   x += pill(x, 40, s.pill ? R(s.pill) : 'SIMULATED') + 14;
-  if (st) pill(x, 40, st.assistMode ? 'ASSIST MODE: ON' : 'ASSIST MODE: OFF', { fg: COL.cyan, border: 'rgba(56,214,255,0.85)' });
+  if (st) x += pill(x, 40, st.assistMode ? 'ASSIST MODE: ON' : 'ASSIST MODE: OFF', { fg: COL.cyan, border: 'rgba(56,214,255,0.85)' }) + 14;
+  if (s.protection) pill(x, 40, 'PROPOSED · bench tests planned', { fg: COL.amber, border: 'rgba(255,181,71,0.85)' });
   if (st) {
-    const m = stagingMessage(st);
+    const m = s.protection ? protMessage(PROT[s.protection], st, simT) : stagingMessage(st);
     let y2x = 80;
     y2x += pill(80, 104, m.hud, { fg: m.col, border: m.col, size: 21 }) + 12;
     if (!st.hipsVisible) pill(y2x, 104, 'Camera: hips not visible', { fg: COL.text, border: 'rgba(238,244,251,0.6)', size: 21 });
@@ -277,6 +292,115 @@ function drawTopBar(s, st, simT, speed) {
     text(label, W - 80 - w / 2, 72, { size: 24, weight: 600, align: 'center', font: MONO, color: COL.text });
   }
 }
+
+// ---------------------------------------------------------------- proposals (SIMULATED, PLACEHOLDER inputs)
+// status line for the proposal scenes (the same states as scene3d.js protectionMessage)
+function protMessage(plan, st, t) {
+  if (!st.assistMode) return { hud: plan.mode === 'airbag' ? 'AIRBAG BELT (proposed): disarmed, assist mode off' : 'PROJECTILE (proposed): disarmed, assist mode off', col: '#9fb2c8' };
+  if (plan.mode === 'airbag') {
+    const B = plan.airbag;
+    if (t < B.startS) return { hud: 'AIRBAG BELT (proposed): armed', col: COL.cyan };
+    if (t < B.fullS) return { hud: 'AIRBAG BELT (proposed): inflating', col: COL.amber };
+    return { hud: 'AIRBAG BELT (proposed): inflated', col: COL.cyan };
+  }
+  const P = plan.projectile;
+  if (t < P.launchS) return { hud: 'PROJECTILE (proposed): loaded', col: '#9fb2c8' };
+  if (t < P.landS) return { hud: 'PROJECTILE (proposed): cushion in flight', col: COL.coral };
+  if (t < P.settledS) return { hud: 'PROJECTILE (proposed): cushion landed, settling', col: COL.amber };
+  return { hud: 'PROJECTILE (proposed): cushion in place', col: COL.cyan };
+}
+
+// a live event line on the scenario clock: span [a, b] filled up to t, labelled markers (alternating above and
+// below; their times are in the card's rows), a cursor at t
+function eventLine(x, y, w, t0, t1, span, marks, t) {
+  const X = (v) => x + clamp((v - t0) / (t1 - t0), 0, 1) * w;
+  g.strokeStyle = 'rgba(120,190,255,0.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y); g.stroke();
+  if (span && t > span[0]) {
+    rr(X(span[0]), y - 6, Math.max(2, X(Math.min(t, span[1])) - X(span[0])), 12, 6); g.fillStyle = span[2]; g.fill();
+  }
+  marks.forEach(([v, lab, col], i) => {
+    const on = t >= v - 1e-9;
+    g.fillStyle = on ? col : 'rgba(143,164,191,0.5)'; g.beginPath(); g.arc(X(v), y, 6, 0, Math.PI * 2); g.fill();
+    text(lab, X(v), i % 2 === 0 ? y - 16 : y + 30, { size: 15, weight: 700, color: on ? col : COL.muted, align: 'center' });
+  });
+  if (t >= t0 && t <= t1) { g.fillStyle = COL.white; g.fillRect(X(t) - 1.5, y - 14, 3, 28); }
+}
+
+function cardRow(x, w, yy, lab, val, col = COL.text) {
+  text(lab, x + 24, yy, { size: 20, color: COL.muted });
+  text(val, x + w - 24, yy, { size: 22, weight: 700, color: col, align: 'right', font: MONO });
+}
+
+function drawAirbagCard(spec, simT, alpha) {
+  if (alpha <= 0.01) return;
+  const plan = PROT.airbag, B = plan.airbag, K = ctx.k.bag, imp = plan.impactS;
+  const { x = 1290, y = 170, w = 550 } = spec;
+  const h = 700;
+  g.save(); g.globalAlpha = alpha;
+  panel(x, y, w, h, { fill: 'rgba(10,18,34,0.9)', edge: 'rgba(255,181,71,0.55)' });
+  header(x, y, w, 'HIP AIRBAG BELT · PROPOSED', ['SIMULATED', 'PLACEHOLDER'], { color: COL.amber });
+  let yy = y + 68;
+  for (const l of wrap(`Decides ${ctx.altcfg.airbag.trigger_location}`, w - 48, 18, 600)) { text(l, x + 24, yy, { size: 18, weight: 600, color: COL.text }); yy += 23; }
+  yy += 14;
+  cardRow(x, w, yy, 'trigger fires (belt)', `t = ${fmt(B.startS, 'n2')} s`, COL.amber); yy += 31;
+  cardRow(x, w, yy, 'inflation setting (PLACEHOLDER)', fmt(B.inflationS, 's2'), COL.coral); yy += 31;
+  cardRow(x, w, yy, 'bags full', simT >= B.fullS ? `t = ${fmt(B.fullS, 'n2')} s` : '…', COL.cyan); yy += 31;
+  cardRow(x, w, yy, 'impact mark', simT >= imp ? `t = ${fmt(imp, 'n2')} s` : '…'); yy += 31;
+  cardRow(x, w, yy, 'full before impact by', simT >= imp ? fmt(plan.marginS, 'ms') : '…', COL.cyan); yy += 20;
+  const u = B.fullS > B.startS ? clamp((simT - B.startS) / (B.fullS - B.startS), 0, 1) : 0;
+  yy += 26; bar(x + 24, yy, w - 48, 10, u, COL.amber, 'inflation', `${Math.round(100 * u)}%`);
+  yy += 54;
+  eventLine(x + 50, yy, w - 100, B.startS - 0.03, imp + 0.03, [B.startS, B.fullS, 'rgba(255,181,71,0.75)'],
+    [[B.startS, 'trigger', COL.amber], [B.fullS, 'bags full', COL.cyan], [imp, 'impact', COL.white]], simT);
+  yy += 46;
+  g.strokeStyle = 'rgba(120,190,255,0.16)'; g.beginPath(); g.moveTo(x + 20, yy); g.lineTo(x + w - 20, yy); g.stroke();
+  yy += 28;
+  text(`${(K.link || 'Bluetooth').toUpperCase()}`, x + 24, yy, { size: 17, weight: 700, color: COL.muted }); yy += 26;
+  for (const c of K.carries) {
+    const ls = wrap(c, w - 66, 16, 500);
+    g.fillStyle = COL.cyan; g.beginPath(); g.arc(x + 32, yy - 5, 3.5, 0, Math.PI * 2); g.fill();
+    for (const l of ls) { text(l, x + 44, yy, { size: 16, color: COL.text }); yy += 20; }
+    yy += 2;
+  }
+  yy += 6;
+  text(`never carries: ${K.neverList.join(', ')}`, x + 24, yy, { size: 19, weight: 700, color: COL.cyan }); yy += 18;
+  g.strokeStyle = 'rgba(120,190,255,0.16)'; g.beginPath(); g.moveTo(x + 20, yy + 10); g.lineTo(x + w - 20, yy + 10); g.stroke();
+  yy += 36;
+  text(`IN TIME · ${K.nFalls} RECORDED FALLS (held-out, v4)`, x + 24, yy, { size: 17, weight: 700, color: COL.muted });
+  badge('RECORDED', x + w - 18, yy - 18, { size: 13, align: 'right' });
+  yy += 36;
+  bar(x + 24, yy, w - 48, 12, K.onBelt, COL.cyan, `decides on the belt · inflation ${fmt(K.inflation, 's2')}`, fmt(K.onBelt, 'pct'));
+  yy += 46;
+  bar(x + 24, yy, w - 48, 12, K.viaRobot, 'rgba(143,164,191,0.7)', `if the robot sent the command (+${fmt(K.ble, 'ms')} Bluetooth)`, fmt(K.viaRobot, 'pct'));
+  g.restore();
+}
+
+function drawProjCard(spec, simT, alpha) {
+  if (alpha <= 0.01) return;
+  const plan = PROT.projectile, P = plan.projectile, imp = plan.impactS;
+  const { x = 1290, y = 170, w = 550 } = spec;
+  const h = 500;
+  g.save(); g.globalAlpha = alpha;
+  panel(x, y, w, h, { fill: 'rgba(10,18,34,0.9)', edge: 'rgba(255,181,71,0.55)' });
+  header(x, y, w, 'PROJECTILE LAUNCH · PROPOSED', ['SIMULATED', 'PLACEHOLDER'], { color: COL.amber });
+  let yy = y + 70;
+  for (const l of wrap('Aimed at the empty floor where the hips will land, never at a person. Bench tests planned.', w - 48, 18, 600)) { text(l, x + 24, yy, { size: 18, weight: 600, color: COL.text }); yy += 23; }
+  yy += 18;
+  const ph = simT < P.launchS ? ['LOADED', '#9fb2c8'] : simT < P.landS ? ['IN FLIGHT', COL.coral] : simT < P.settledS ? ['LANDED · SETTLING', COL.amber] : ['IN PLACE', COL.cyan];
+  cardRow(x, w, yy, 'cushion', ph[0], ph[1]); yy += 34;
+  cardRow(x, w, yy, 'launch (trigger + latch)', `t = ${fmt(P.launchS, 'n2')} s`, COL.amber); yy += 34;
+  cardRow(x, w, yy, 'flight setting (PLACEHOLDER)', fmt(P.flightS, 's2'), COL.coral); yy += 34;
+  cardRow(x, w, yy, 'launch angle · speed', `${fmt(P.angleDeg, 'd1')} · ${fmt(P.v0, 'n1')} m/s`); yy += 34;
+  cardRow(x, w, yy, 'flat in place', simT >= P.settledS ? `t = ${fmt(P.settledS, 'n2')} s` : '…', COL.cyan); yy += 34;
+  cardRow(x, w, yy, 'impact mark', simT >= imp ? `t = ${fmt(imp, 'n2')} s` : '…'); yy += 34;
+  cardRow(x, w, yy, 'in place before impact by', simT >= imp ? fmt(plan.marginS, 'ms') : '…', COL.cyan); yy += 60;
+  eventLine(x + 50, yy, w - 100, plan.triggerS - 0.02, imp + 0.03, [P.launchS, P.landS, 'rgba(255,138,110,0.75)'],
+    [[plan.triggerS, 'trigger', COL.amber], [P.landS, 'lands', COL.coral], [P.settledS, 'flat', COL.cyan], [imp, 'impact', COL.white]], simT);
+  yy += 56;
+  for (const l of wrap('Fast setting for this simulated fall. The optimised angle (next) trades some speed to keep the landing energy within the PLACEHOLDER limit.', w - 48, 16, 500)) { text(l, x + 24, yy, { size: 16, color: COL.muted }); yy += 21; }
+  g.restore();
+}
+const PROP_CARDS = { airbag: drawAirbagCard, projectile: drawProjCard };
 
 // ---------------------------------------------------------------- risk ribbon (SIMULATED rule)
 function drawRibbon(d, simT, range, markers, st) {
@@ -488,9 +612,10 @@ function lockIcon(x, y, col) {
   rr(x, y + 8, 22, 18, 3); g.fill(); g.restore();
 }
 
-function drawCallouts(list, anchors, u) {
+function drawCallouts(list, anchors, u, s) {
   for (const c of list || []) {
-    const k = appear(u, c.at, c.until);
+    const sim = (p) => (p ? invSim(s.sim, num(getPath(ctx, p))) : null);
+    const k = appear(u, c.atSim ? sim(c.atSim) ?? c.at : c.at, c.untilSim ? sim(c.untilSim) ?? c.until : c.until);
     if (k <= 0) continue;
     const a = anchors[c.anchor];
     if (!a) continue;
@@ -792,7 +917,7 @@ function mathSpec(s, u, fadeMul) {
 }
 
 // ---------------------------------------------------------------- frame
-let loaded = null;
+let loaded = null, protNow = 'carts';
 function sceneAt(T) {
   const sc = cut.scenes;
   for (const s of sc) if (T >= s.start && T < s.end) return s;
@@ -813,6 +938,9 @@ function drawFrame(i) {
   const u = T - s.start;
   const d = DATA[s.scenario];
   if (loaded !== d) { api.load(d); loaded = d; }
+  // protection shown in this scene: the staged carts (default) or one of the proposals (scene state, so set per scene)
+  const prot = s.protection || 'carts';
+  if (prot !== protNow) { api.setProtection(prot === 'carts' ? null : PROT[prot]); protNow = prot; }
   const simT = pw(s.sim, u);
   const speed = slope(s.sim, u);
   const [va, vb, bl] = camAt(s, u);
@@ -842,7 +970,8 @@ function drawFrame(i) {
   if (s.prompt) drawPrompt(st, anchors, s.prompt, s.caregiver && uDet !== null ? 1 - appear(u, uDet - 0.3, null, 0.3) : 1);
   if (s.triggerPanel && uTrig !== null) drawTriggerPanel(d, st, simT, appear(u, uTrig - 0.1, s.triggerPanel.until ?? null, 0.35));
   if (s.caregiver && uDet !== null) drawCaregiver(d, simT, appear(u, uDet + (s.caregiver.delay || 0)), s.caregiver.pos);
-  drawCallouts(s.callouts, anchors, u);
+  drawCallouts(s.callouts, anchors, u, s);
+  if (s.propCard && s.protection) PROP_CARDS[s.protection](s.propCard, simT, appear(u, s.propCard.at ?? 0, s.propCard.until ?? null));
   for (const p of s.plots || []) {
     const a = appear(u, p.at ?? 0, p.until ?? null);
     if (a <= 0.01) continue;
@@ -852,8 +981,9 @@ function drawFrame(i) {
   if (s.rules) drawRules(s.rules, appear(u, s.rules.at ?? 0, s.rules.until ?? null));
   drawCaption(T, s.captionBottom || (s.ribbon ? 842 : 1010));
 
-  const fin = s.start === 0 ? clamp(1 - u / 0.6, 0, 1) : clamp(1 - u / 0.35, 0, 1);
-  const fout = s.end >= cut.duration ? clamp(1 - (s.end - T) / 0.8, 0, 1) : clamp(1 - (s.end - T) / 0.35, 0, 1);
+  // joinPrev / joinNext: a hard cut between two scenes (no dip to dark, e.g. under one caption)
+  const fin = s.joinPrev ? 0 : s.start === 0 ? clamp(1 - u / 0.6, 0, 1) : clamp(1 - u / 0.35, 0, 1);
+  const fout = s.joinNext ? 0 : s.end >= cut.duration ? clamp(1 - (s.end - T) / 0.8, 0, 1) : clamp(1 - (s.end - T) / 0.35, 0, 1);
   const fade = Math.max(fin, fout);
   if (fade > 0) { g.fillStyle = `rgba(6,10,18,${fade})`; g.fillRect(0, 0, W, H); }
   drawTopBar(s, st, simT, speed);

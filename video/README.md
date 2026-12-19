@@ -11,15 +11,28 @@ charts) and an HTML math layer (`math-panels.js`, KaTeX, formulas from `../docs/
 - `captions.json`: captions per cut. Data values are placeholders such as `{k.trig.s|s2}` or
   `{v4.preimpact.test.pre_impact_fraction|pct}`, filled by `captions-lib.js`, which both the burned-in
   captions and the `.srt` writer use, so they cannot differ. The context holds the simulation files, the
-  recorded results (`v4`, `v4up`, `v5`, `upfall`) and the design timing (`r3`), plus lookups derived from
-  them under `k` (see `buildCtx`). No number is typed in the captions or the storyboard.
+  recorded results (`v4`, `v4up`, `v5`, `upfall`), the design timing (`r3`) and the two proposals
+  (`alt` = `docs/design/alternatives.json`, `altcfg` = `config/design_alternatives.json`,
+  `popt` = `docs/design/projectile_opt.json`), plus lookups derived from them under `k` (see `buildCtx`;
+  `k.bag` and `k.proj` hold the proposal settings and timings for the simulated fall). No number is typed in
+  the captions or the storyboard.
+- Proposals: both cuts also show the two PROPOSED protections (not built or tested; bench tests planned),
+  after the staged carts, which stay the primary design. A scene with `"protection": "airbag"` or
+  `"projectile"` replays the simulated fall with that plan from `viewer/js/live/protection.js` (the website's
+  code), a PROPOSED chip in the top bar and a live overlay card (`propCard`). The settings are the config's
+  own PLACEHOLDER choices (middle of the inflation sweep, a fast flight time from the grid), picked in
+  `buildCtx`; `video.js` stops if either plan does not arrive before the simulated impact. The projectile
+  replay uses that fast setting for this simulated fall; the optimised launch angle (within the PLACEHOLDER
+  limits) and the learned controller come from `docs/design/projectile_opt.json` and are labelled as such.
+  The cushion is aimed at the empty floor where the hips will land, never at a person.
 - Labels: the 3D scene, its streams and the trigger / caregiver panels are SIMULATED; result tiles, charts
   and model formulas are RECORDED (public datasets); cart speed, staging time and interlocks are DESIGN;
   the revision 2.1 latch and deployment times are PLACEHOLDER. Each panel carries its own badge.
 - Fonts: Barlow Semi Condensed (SIL OFL, `vendor/fonts/`) under the family name `SS Sans`, loaded before
   the scene is created so that Windows and Linux lay text out the same way. KaTeX is vendored in `vendor/katex/`.
-- `render.mjs`: starts a small local static server (`viewer/`, `video/`, `docs/video_math.json` and
-  `docs/design/r3_timing.json` only), opens the page in headless Chrome or Edge through `puppeteer-core`,
+- `render.mjs`: starts a small local static server (`viewer/`, `video/` and an allow-list of single files:
+  `docs/video_math.json`, `docs/design/r3_timing.json`, `docs/design/alternatives.json`,
+  `docs/design/projectile_opt.json`, `config/design_alternatives.json`), opens the page in headless Chrome or Edge through `puppeteer-core`,
   screenshots every frame and pipes the JPEGs into ffmpeg (libx264, yuv420p, 30 fps, `+faststart`).
   `render_chunked.mjs` renders in chunks of 300 frames, each in a fresh browser, and joins them.
 

@@ -7,7 +7,10 @@
   "v4": "viewer/data/real/v4/results_v4.json",
   "v4up": "viewer/data/real/v4/results_v4_upfall.json",
   "v5": "viewer/data/real/v5/results_v5.json",
-  "r3": "docs/design/r3_timing.json"
+  "r3": "docs/design/r3_timing.json",
+  "alt": "docs/design/alternatives.json",
+  "altcfg": "config/design_alternatives.json",
+  "popt": "docs/design/projectile_opt.json"
  },
  "aliases": {
   "_about": "Lookups for keys the placeholder syntax cannot spell (keys containing '-', '+' or '.'). Each alias is a list of raw keys; a key may itself contain {path} placeholders. No value is computed.",
@@ -33,7 +36,8 @@
  "labels": {
   "SIMULATED": "the simulator's own rules and physics (src/arsim), by construction",
   "RECORDED": "models fitted and scored on recorded public datasets (SisFall, UP-Fall)",
-  "DESIGN": "design targets of revision 3, not measured"
+  "DESIGN": "design targets of revision 3, not measured",
+  "PLACEHOLDER": "chosen, not measured (config); shown as an extra badge with a note on the panels that use such values"
  },
  "panels": [
   {
@@ -665,6 +669,97 @@
    "literals": [],
    "plain": "The share of all test falls whose recorded head start is at least the time the revision 2.1 launcher needs; it falls quickly as the mechanism gets slower, which motivated staging the cushions in advance.",
    "placeholders": "latch delay and deployment time are PLACEHOLDERS (config/launcher.json)"
+  },
+  {
+   "id": "projectile_drag",
+   "title": "Cushion flight with air drag (proposal)",
+   "label": "SIMULATED",
+   "source": "scripts/projectile_opt.py · table; scripts/alternatives_physics.py · fly",
+   "latex": "\\begin{aligned}\n\\dot{\\mathbf x}&=\\mathbf v,\\qquad \\dot{\\mathbf v}=-g\\,\\hat{\\mathbf z}-\\hlA{k\\,|\\mathbf v|\\,\\mathbf v},\\qquad k=\\frac{\\rho\\,C_d\\,A}{2m}\\\\\n\\mathbf x(0)&=(0,\\ h_0),\\quad \\mathbf v(0)=v_0\\,(\\cos\\theta,\\ \\sin\\theta)\\ \\Rightarrow\\ \\hlB{R(\\theta,v_0),\\ T(\\theta,v_0)}\\ \\text{at } z=0\\quad(\\text{RK4},\\ \\Delta t=10^{-3}\\,\\mathrm{s})\n\\end{aligned}",
+   "plugged": "k=\\frac{⟦rho⟧\\cdot ⟦cd⟧\\cdot ⟦A⟧}{2\\cdot ⟦m⟧}=⟦k⟧\\,\\mathrm{m^{-1}},\\quad h_0=⟦h0⟧\\,\\mathrm{m},\\quad d=⟦d⟧\\,\\mathrm{m},\\quad g=9.81\\,\\mathrm{m/s^2}",
+   "values": {
+    "rho": "{altcfg.projectile.air_density_kgm3|n1}",
+    "cd": "{altcfg.projectile.drag_cd|n1}",
+    "A": "{altcfg.projectile.frontal_area_m2|n2}",
+    "m": "{altcfg.projectile.mass_kg|n1}",
+    "k": "{popt.drag_k_per_m|n3}",
+    "h0": "{popt.launch_height_m|n2}",
+    "d": "{popt.target_distance_m|n2}"
+   },
+   "literals": [
+    {
+     "tex": "10^{-3}",
+     "file": "scripts/projectile_opt.py",
+     "regex": "def table\\(h0, k, thetas_deg, speeds, dt=1e-3"
+    },
+    {
+     "tex": "9.81",
+     "file": "scripts/projectile_opt.py",
+     "regex": "^G = 9\\.81$"
+    }
+   ],
+   "plain": "The folded cushion is a point mass with quadratic air drag; every launch angle and speed is integrated to the floor, which gives its range R and flight time T.",
+   "placeholders": "cushion mass, drag coefficient, frontal area and launch height (config/design_alternatives.json)"
+  },
+  {
+   "id": "launch_objective",
+   "title": "Optimal launch angle (proposal)",
+   "label": "SIMULATED",
+   "source": "scripts/projectile_opt.py · main (optimal) → docs/design/projectile_opt.json",
+   "latex": "\\begin{aligned}\n\\theta^\\star&=\\arg\\max_{\\theta}\\ \\hlA{C\\big(\\tau(\\theta)\\big)}\\;\\hlB{P_{\\mathrm{hit}}(\\theta)},\\qquad \\tau(\\theta)=t_{\\mathrm{latch}}+T(\\theta)+t_{\\mathrm{settle}}\\\\\n&\\text{s.t.}\\quad v_0\\le v_{\\max},\\quad z_{\\mathrm{apex}}\\le z_{\\max},\\quad \\tfrac12\\,m\\,v_{\\mathrm{land}}^2\\le E_{\\max}\n\\end{aligned}",
+   "plugged": "\\theta^\\star=⟦th⟧^\\circ,\\ v_0=⟦v0⟧\\,\\mathrm{m/s},\\ \\tau=⟦tau⟧\\,\\mathrm{s}\\ \\Rightarrow\\ C=⟦C⟧,\\ P_{\\mathrm{hit}}=⟦P⟧\\qquad(v_{\\max}=⟦vmax⟧\\,\\mathrm{m/s},\\ z_{\\max}=⟦zmax⟧\\,\\mathrm{m},\\ E_{\\max}=⟦emax⟧\\,\\mathrm{J})",
+   "values": {
+    "th": "{popt.optimal.theta|n1}",
+    "v0": "{popt.optimal.v0|n1}",
+    "tau": "{popt.optimal.total_s|n3}",
+    "C": "{popt.optimal.coverage|n3}",
+    "P": "{popt.optimal.p_hit|n3}",
+    "vmax": "{popt.limits.max_launch_speed_mps|n0}",
+    "zmax": "{popt.limits.max_apex_m|n1}",
+    "emax": "{popt.limits.max_landing_energy_j|n0}"
+   },
+   "literals": [],
+   "plain": "Every angle that reaches the landing point is scored by the share of recorded falls it would reach in time, C (RECORDED head starts, v4 trigger), times its chance of landing on target; the best angle inside the safety limits wins.",
+   "placeholders": "launch limits, latch and settle times (config/design_alternatives.json); C uses RECORDED head starts"
+  },
+  {
+   "id": "p_hit",
+   "title": "Hit probability of a launch (proposal)",
+   "label": "SIMULATED",
+   "source": "scripts/projectile_opt.py · per_angle",
+   "latex": "\\begin{aligned}\nP_{\\mathrm{hit}}&=\\mathrm{erf}\\!\\Big(\\frac{a}{\\sqrt2\\,\\hlA{\\sigma_\\parallel}}\\Big)\\,\\mathrm{erf}\\!\\Big(\\frac{c}{\\sqrt2\\,\\hlB{\\sigma_\\perp}}\\Big)\\\\\n\\sigma_\\parallel&=\\sqrt{\\Big(\\frac{\\partial R}{\\partial\\theta}\\,\\sigma_\\theta\\Big)^{2}+\\Big(\\frac{\\partial R}{\\partial v_0}\\,\\sigma_v\\,v_0\\Big)^{2}},\\qquad \\sigma_\\perp=d\\,\\sigma_\\psi\n\\end{aligned}",
+   "plugged": "a=⟦a⟧,\\ c=⟦c⟧\\,\\mathrm{m},\\ \\sigma_\\theta=⟦sth⟧^\\circ,\\ \\sigma_\\psi=⟦saz⟧^\\circ,\\ \\sigma_v=⟦sv⟧\\ \\Rightarrow\\ \\sigma_\\parallel=⟦sa⟧,\\ \\sigma_\\perp=⟦sc⟧\\,\\mathrm{m},\\ P_{\\mathrm{hit}}(\\theta^\\star)=⟦P⟧",
+   "values": {
+    "a": "{popt.limits.landing_tolerance_m.0|n2}",
+    "c": "{popt.limits.landing_tolerance_m.1|n2}",
+    "sth": "{popt.limits.angle_error_deg|n1}",
+    "saz": "{popt.limits.azimuth_error_deg|n1}",
+    "sv": "{popt.limits.speed_error_frac|n2}",
+    "sa": "{popt.optimal.sigma_along|n3}",
+    "sc": "{popt.optimal.sigma_across|n3}",
+    "P": "{popt.optimal.p_hit|n3}"
+   },
+   "literals": [],
+   "plain": "Small launcher errors in angle, direction and speed spread the landing point; the cushion still catches the fall if the landing stays within half its open size along and across the launch line.",
+   "placeholders": "launcher angle, direction and speed errors (config/design_alternatives.json); a, c = half the open cushion size"
+  },
+  {
+   "id": "launch_surrogate",
+   "title": "Learned launch controller (proposal)",
+   "label": "SIMULATED",
+   "source": "scripts/projectile_opt.py · main (surrogate) → docs/design/projectile_opt.json",
+   "latex": "\\begin{aligned}\n(\\hat\\theta,\\ \\hat v_0)&=\\hlA{f_{\\mathrm{GBM}}(d,\\ h_0,\\ \\ell)},\\qquad \\widehat{\\text{in time}}=g_{\\mathrm{GBM}}(d,\\ h_0,\\ \\ell)\\\\\n\\text{trained on }\\ \\theta(d,h_0,\\ell)&=\\hlB{\\arg\\max_{\\theta:\\ \\tau(\\theta)\\le\\ell}\\ P_{\\mathrm{hit}}(\\theta)}\\quad(\\text{else the fastest angle})\n\\end{aligned}",
+   "plugged": "n_{\\mathrm{train}}=⟦ntr⟧,\\ n_{\\mathrm{test}}=⟦nte⟧:\\ \\ \\overline{|\\hat\\theta-\\theta|}=⟦mae⟧^\\circ,\\ \\ \\text{median miss}=⟦miss⟧\\,\\mathrm{m},\\ \\ \\text{in-time agreement}=⟦ag⟧,\\ \\ ⟦us⟧\\,\\mu\\mathrm{s}\\ \\text{per situation}",
+   "values": {
+    "ntr": "{popt.surrogate.n_train}",
+    "nte": "{popt.surrogate.n_test}",
+    "mae": "{popt.surrogate.angle_mae_deg|n2}",
+    "miss": "{popt.surrogate.miss_median_m|n3}",
+    "ag": "{popt.surrogate.in_time_agreement|n3}",
+    "us": "{popt.surrogate.batch_us_per_situation|n0}"
+   },
+   "literals": [],
+   "plain": "Gradient-boosted trees learn the optimiser's answer for any landing distance d, launch height h0 and remaining head start ℓ, so the robot adapts the angle to each fall in microseconds; scored by flying their angles through the same physics."
   }
  ]
 }

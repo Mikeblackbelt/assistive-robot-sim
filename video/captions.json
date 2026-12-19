@@ -74,66 +74,86 @@
   },
   {
    "start": 74.4,
-   "end": 79.6,
+   "end": 78.4,
    "text": "The models are fitted on recorded public data, {v4.dataset}, with whole participants held out for the final test."
   },
   {
-   "start": 79.8,
-   "end": 85.4,
-   "text": "Gradient-boosted trees add one small tree per class per round, each leaf a regularised Newton step: {k.dir.tree.best_round} rounds for the adopted trees."
+   "start": 78.6,
+   "end": 82.4,
+   "text": "Gradient-boosted trees ({k.dir.tree.best_round} rounds) read the features; a 1D convolutional network ({k.dir.cnn.parameters} weights) reads the last {k.dir.cnn.window_s|s0} of raw motion."
   },
   {
-   "start": 85.6,
-   "end": 90.6,
-   "text": "A 1D convolutional network reads the last {k.dir.cnn.window_s|s0} of raw motion: {k.dir.cnn.parameters} weights, trained with balanced cross-entropy and AdamW."
+   "start": 82.6,
+   "end": 85.6,
+   "text": "Model {k.dir.adopted} averages the two, adopted by a rule fixed in advance: the lowest out-of-fold log loss, {k.dir.oof.log_loss|n3}."
   },
   {
-   "start": 90.8,
-   "end": 95.6,
-   "text": "Model {k.dir.adopted} averages the two. A rule fixed in advance adopted it for the lowest out-of-fold log loss, {k.dir.oof.log_loss|n3}."
-  },
-  {
-   "start": 96.4,
-   "end": 100.6,
+   "start": 86.4,
+   "end": 90.2,
    "text": "RECORDED: on held-out SisFall falls, the pre-impact trigger fired before impact in {v4.preimpact.test.pre_impact_fraction|pct} of {v4.preimpact.test.n_falls}."
   },
   {
-   "start": 100.8,
-   "end": 104.6,
+   "start": 90.4,
+   "end": 93.6,
    "text": "Median head start: {v4.preimpact.test.lead_s.median|ms}, at {v4.preimpact.test.false_triggers_per_hour|n2} false triggers per hour of everyday activity."
   },
   {
-   "start": 105.4,
-   "end": 109.6,
+   "start": 94.4,
+   "end": 98.2,
    "text": "When the trigger fires, the v5 model names the fall direction correctly {k.dir.model.accuracy|pct} of the time. Always guessing the most common direction: {k.dir.baselineText}."
   },
   {
-   "start": 109.8,
-   "end": 113.6,
+   "start": 98.4,
+   "end": 101.6,
    "text": "That is {k.dir.vsRef.difference|sp1} points better than our v4 model, a gain confirmed by a participant-level bootstrap."
   },
   {
-   "start": 114.4,
-   "end": 118.0,
+   "start": 102.4,
+   "end": 105.6,
    "text": "On UP-Fall, one participant left out at a time: the waist alone raised an Alert in {k.up.waist.sensitivity_fall|pct} of fall trials, waist plus camera in {k.up.both.sensitivity_fall|pct}."
   },
   {
-   "start": 118.2,
-   "end": 121.6,
+   "start": 105.8,
+   "end": 108.6,
    "text": "Window AUROC: {k.up.waist.auroc_window|n3} for the waist, {k.up.both.auroc_window|n3} with the camera."
   },
   {
-   "start": 122.4,
-   "end": 128.6,
-   "text": "Why stage the cushions in advance? A sideways fall is fast: in the simulated fall, impact comes {k.trig.headStart|ms} after the trigger."
+   "start": 109.4,
+   "end": 112.6,
+   "text": "Why have protection in place early? A sideways fall is fast: in the simulated fall, impact comes {k.trig.headStart|ms} after the trigger."
   },
   {
-   "start": 129.4,
-   "end": 135.6,
-   "text": "Staged cushions win that race before it starts: they are already beside the chair, so nothing has to beat a sideways fall to the floor."
+   "start": 112.8,
+   "end": 115.6,
+   "text": "Staged carts win that race before it starts. Steady Step proposes two more ways to be ready in time."
   },
   {
-   "start": 136.4,
+   "start": 116.4,
+   "end": 120.4,
+   "text": "Second approach, proposed: a hip airbag belt. The belt runs the trigger itself and inflates bags over both hips, with no radio link in between."
+  },
+  {
+   "start": 120.6,
+   "end": 124.6,
+   "text": "Set to {k.bag.inflation|s2}, the bags are full {k.bag.margin|ms} before impact. On recorded head starts, the belt is in time for {k.bag.onBelt|pct} of falls."
+  },
+  {
+   "start": 125.4,
+   "end": 129.4,
+   "text": "Third approach, proposed with bench tests planned: the robot launches a folded cushion onto the empty floor where the hips will land, never at a person."
+  },
+  {
+   "start": 129.6,
+   "end": 131.5,
+   "text": "In this simulated fall, a {k.proj.flight|s2} flight puts the cushion flat {k.proj.margin|ms} before impact."
+  },
+  {
+   "start": 131.7,
+   "end": 136.6,
+   "text": "Optimised launch: {k.proj.optDown|n1}° {k.proj.optDir} horizontal at {popt.optimal.v0|n1} m/s, in time for {popt.optimal.coverage|pct} of recorded falls with a {popt.optimal.p_hit|p1} hit chance. A learned controller adapts it to each fall."
+  },
+  {
+   "start": 137.4,
    "end": 141.6,
    "text": "DESIGN interlocks: with assist mode off the carts never move, and a blocked lane makes a cart wait. The base stays parked."
   },
@@ -141,7 +161,7 @@
    "start": 142.4,
    "end": 149.8,
    "style": "close",
-   "text": "Steady Step\nSIMULATED scene · RECORDED results from public datasets · DESIGN targets, not measured"
+   "text": "Steady Step\nSIMULATED scene · RECORDED results from public datasets · DESIGN targets, not measured\nThree ways to have protection in place: staged cushion carts (the primary design), plus a hip airbag belt and a cushion launch, both proposed with bench tests planned."
   }
  ],
  "60": [
@@ -153,64 +173,64 @@
   },
   {
    "start": 4.3,
-   "end": 8.6,
+   "end": 8.0,
    "text": "While the person is still seated, two cushion carts drive out along the side lanes ({k.stage.speed} m/s, DESIGN)."
   },
   {
-   "start": 8.8,
-   "end": 12.7,
+   "start": 8.2,
+   "end": 11.7,
    "text": "Low-pressure cushions unfold beside the chair: {r3.rev3.staging_s|s1} in all, before the rise."
   },
   {
-   "start": 13.3,
-   "end": 17.4,
+   "start": 12.3,
+   "end": 16.4,
    "text": "The person rises, sways, and at t = {fall.risk.cue_s|s1} the robot asks: “{fall.robot.prompt}”"
   },
   {
-   "start": 17.6,
-   "end": 21.8,
+   "start": 16.6,
+   "end": 20.6,
    "text": "The body keeps rotating to the {k.trig.fallSide}: a fall has begun."
   },
   {
-   "start": 22.0,
-   "end": 25.4,
+   "start": 20.8,
+   "end": 24.0,
    "text": "Pre-impact trigger at t = {k.trig.s|s2}: a spoken cue, predicted side {k.trig.side|upper} logged."
   },
   {
-   "start": 25.6,
-   "end": 28.9,
+   "start": 24.2,
+   "end": 27.8,
    "text": "Impact {k.trig.headStart|ms} later, on the staged cushion. Nothing moves at fall time."
   },
   {
-   "start": 29.2,
-   "end": 31.7,
+   "start": 28.0,
+   "end": 29.7,
    "text": "A caregiver is sent only the {k.caregiver.fields}. Never {k.caregiver.excluded}."
   },
   {
-   "start": 32.3,
-   "end": 36.8,
-   "text": "Trees, a 1D network, and their average, chosen in advance by out-of-fold log loss on recorded data."
+   "start": 30.3,
+   "end": 35.7,
+   "text": "Trees, a 1D network and their average, chosen in advance on recorded data and checked on people the models never saw."
   },
   {
-   "start": 37.0,
-   "end": 41.7,
-   "text": "Every result is checked on people the models never saw: whole participants are held out."
-  },
-  {
-   "start": 42.3,
-   "end": 47.8,
+   "start": 36.3,
+   "end": 40.8,
    "text": "RECORDED: the trigger fired before impact in {v4.preimpact.test.pre_impact_fraction|pct} of held-out SisFall falls, a median {v4.preimpact.test.lead_s.median|ms} ahead."
   },
   {
-   "start": 48.0,
-   "end": 53.7,
+   "start": 41.0,
+   "end": 45.7,
    "text": "At the trigger, the v5 model names the fall direction correctly {k.dir.model.accuracy|pct} of the time, against {k.dir.majority|pct} for the most common direction."
+  },
+  {
+   "start": 46.3,
+   "end": 53.7,
+   "text": "Also proposed, bench tests planned: a hip airbag belt, in time for {k.bag.onBelt|pct} of recorded falls, and a launched cushion at an optimised angle: {popt.optimal.coverage|pct} in time, {popt.optimal.p_hit|p1} hit chance."
   },
   {
    "start": 54.3,
    "end": 59.9,
    "style": "close",
-   "text": "Steady Step\nSIMULATED scene · RECORDED results from public datasets · DESIGN targets, not measured"
+   "text": "Steady Step\nSIMULATED scene · RECORDED results from public datasets · DESIGN targets, not measured\nThree ways to have protection in place: staged cushion carts (the primary design), plus a hip airbag belt and a cushion launch, both proposed with bench tests planned."
   }
  ]
 }

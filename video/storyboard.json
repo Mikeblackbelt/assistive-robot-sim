@@ -6,6 +6,7 @@
     "'cam' keyframes are [sceneTime, view, transitionSeconds]; views are the scene3d views (wide, closeup, xray, explode, safety, launcher, staging). 'orbit', 'dim', 'xray', 'explode' are keyframes [t, value].",
     "Overlay pieces: 'strips' (SIMULATED sensor streams, alpha keyframes), 'carts' (SIMULATED cart telemetry, alpha keyframes), 'ribbon' {range, markers: cue, onset, trigger, impact, detected}, 'levelChip', 'prompt' [x, y] (the Alert prompt from the data), 'triggerPanel' (appears when the scenario clock reaches robot.trigger.trigger_s), 'caregiver' {pos} (appears at robot.fall_detected_s), 'callouts', 'plots' (RECORDED charts: leadHist, direction, upfall, coverage), 'tiles' (big numbers, each with its badges), 'rules' (DESIGN rule list).",
     "'math' items go to the KaTeX layer (video/math-panels.js): cards {type: card, id, x, y, w, scale, at, until, highlight: [[t, 'A' | 'B' | null], ...], plugged, plain, maxH} and columns {type: column, ids, x, y, w, h, scale, loop, scroll: [[t, passes], ...], highlight: [[t, {id, term}], ...]}. They are drawn above the canvas, so they must stay out of the top-left pills (y < 160), the clock panel and the caption band.",
+    "'protection': 'airbag' | 'projectile' shows that PROPOSED protection (viewer/js/live/protection.js plan for the simulated fall, settings from config/design_alternatives.json via captions-lib buildCtx) in the 3D scene, a PROPOSED chip in the top bar and its status line; 'propCard' {x, y, w, at, until} draws its live overlay card. Other scenes show the staged carts. 'joinPrev' / 'joinNext' make a hard cut (no dip to dark) between two scenes. Callouts may use 'atSim' / 'untilSim' (a data path to a scenario time) instead of 'at' / 'until'.",
     "Every value on screen is read from the data files at render time; nothing here is a result."
   ],
   "cuts": {
@@ -52,23 +53,22 @@
             { "type": "card", "id": "risk_rule", "x": 80, "y": 236, "w": 660, "scale": 0.8, "at": 0.8, "until": 9.0, "maxH": 330, "highlight": [[0.8, null], [3.0, "A"]] }
           ] },
 
-        { "id": "models", "kind": "math", "start": 74, "end": 96, "scenario": "fall",
-          "sim": [[0, 12.0], [22, 12.3]], "cam": [[0, "staging"]], "orbit": [[0, -24], [22, 24]], "dim": [[0, 0.8]],
+        { "id": "models", "kind": "math", "start": 74, "end": 86, "scenario": "fall",
+          "sim": [[0, 12.0], [12, 12.3]], "cam": [[0, "staging"]], "orbit": [[0, -24], [12, 10]], "dim": [[0, 0.8]],
           "pill": "SIMULATED · background scene",
           "math": [
-            { "type": "card", "id": "gbm_additive", "x": 80, "y": 170, "w": 600, "scale": 0.84, "at": 0.4, "until": 11.0, "highlight": [[0.4, null], [2.5, "A"]] },
-            { "type": "card", "id": "newton_leaf", "x": 80, "y": 470, "w": 600, "scale": 0.84, "at": 2.2, "until": 11.0, "highlight": [[2.2, null], [4.5, "A"], [7.5, "B"]] },
-            { "type": "card", "id": "cnn_forward", "x": 700, "y": 170, "w": 600, "scale": 0.76, "at": 5.0, "until": 11.0, "highlight": [[5.0, null], [7.0, "A"]] },
-            { "type": "card", "id": "weighted_ce", "x": 80, "y": 170, "w": 600, "scale": 0.84, "at": 11.2, "highlight": [[11.2, null], [13.0, "A"]] },
-            { "type": "card", "id": "adamw", "x": 80, "y": 470, "w": 600, "scale": 0.84, "at": 12.6, "highlight": [[12.6, null], [15.0, "A"]] },
-            { "type": "card", "id": "ensemble_selection", "x": 700, "y": 170, "w": 600, "scale": 0.76, "at": 15.6, "highlight": [[15.6, null], [17.5, "A"]] },
-            { "type": "card", "id": "context_diff", "x": 700, "y": 450, "w": 600, "scale": 0.76, "at": 17.0, "highlight": [[17.0, null], [18.5, "A"]] },
-            { "type": "column", "ids": ["fall_ode", "fall_energy", "risk_rule", "ema_levels", "imu_features", "context_diff", "gbm_additive", "newton_leaf", "cnn_forward", "weighted_ce", "adamw", "ensemble_selection", "trigger_hold", "wilson", "garwood", "cluster_bootstrap", "auroc", "staging_time", "launch_coverage"], "x": 1320, "y": 110, "w": 520, "h": 740, "scale": 0.52, "loop": true, "at": 0.8,
-              "scroll": [[0, 0], [22, 0.85]], "highlight": [[0, null]] }
+            { "type": "card", "id": "gbm_additive", "x": 80, "y": 170, "w": 600, "scale": 0.84, "at": 0.4, "until": 6.2, "highlight": [[0.4, null], [1.8, "A"]] },
+            { "type": "card", "id": "newton_leaf", "x": 80, "y": 470, "w": 600, "scale": 0.84, "at": 1.4, "until": 6.2, "highlight": [[1.4, null], [3.0, "A"], [4.6, "B"]] },
+            { "type": "card", "id": "cnn_forward", "x": 700, "y": 170, "w": 600, "scale": 0.76, "at": 2.8, "until": 6.2, "highlight": [[2.8, null], [4.2, "A"]] },
+            { "type": "card", "id": "weighted_ce", "x": 80, "y": 170, "w": 600, "scale": 0.84, "at": 6.4, "highlight": [[6.4, null], [7.6, "A"]] },
+            { "type": "card", "id": "adamw", "x": 80, "y": 470, "w": 600, "scale": 0.84, "at": 7.2, "highlight": [[7.2, null], [8.6, "A"]] },
+            { "type": "card", "id": "ensemble_selection", "x": 700, "y": 170, "w": 600, "scale": 0.76, "at": 8.4, "highlight": [[8.4, null], [9.8, "A"]] },
+            { "type": "column", "ids": ["fall_ode", "fall_energy", "risk_rule", "ema_levels", "imu_features", "context_diff", "gbm_additive", "newton_leaf", "cnn_forward", "weighted_ce", "adamw", "ensemble_selection", "trigger_hold", "wilson", "garwood", "cluster_bootstrap", "auroc", "staging_time", "launch_coverage", "projectile_drag", "launch_objective", "p_hit", "launch_surrogate"], "x": 1320, "y": 110, "w": 520, "h": 740, "scale": 0.52, "loop": true, "at": 0.8,
+              "scroll": [[0, 0], [12, 0.6]], "highlight": [[0, null]] }
           ] },
 
-        { "id": "result_trigger", "kind": "results", "start": 96, "end": 105, "scenario": "fall",
-          "sim": [[0, 4.0], [9, 4.4]], "cam": [[0, "staging"]], "orbit": [[0, 20], [9, 28]], "dim": [[0, 0.82]],
+        { "id": "result_trigger", "kind": "results", "start": 86, "end": 94, "scenario": "fall",
+          "sim": [[0, 4.0], [8, 4.4]], "cam": [[0, "staging"]], "orbit": [[0, 20], [8, 27]], "dim": [[0, 0.82]],
           "pill": "SIMULATED · background scene",
           "tiles": [
             { "x": 80, "y": 170, "w": 540, "h": 270, "at": 0.3, "kicker": "PRE-IMPACT TRIGGER · v4 · SisFall", "value": "{v4.preimpact.test.pre_impact_fraction|pct}",
@@ -82,11 +82,11 @@
           "math": [
             { "type": "card", "id": "trigger_hold", "x": 1300, "y": 170, "w": 540, "scale": 0.7, "at": 1.0, "highlight": [[1.0, null], [2.5, "A"]] },
             { "type": "card", "id": "wilson", "x": 1300, "y": 426, "w": 540, "scale": 0.7, "at": 2.0, "highlight": [[2.0, null], [3.5, "A"]] },
-            { "type": "card", "id": "garwood", "x": 1300, "y": 642, "w": 540, "scale": 0.7, "at": 3.0, "highlight": [[3.0, null], [5.5, "A"]] }
+            { "type": "card", "id": "garwood", "x": 1300, "y": 642, "w": 540, "scale": 0.7, "at": 3.0, "highlight": [[3.0, null], [5.0, "A"]] }
           ] },
 
-        { "id": "result_direction", "kind": "results", "start": 105, "end": 114, "scenario": "fall",
-          "sim": [[0, 4.4], [9, 4.8]], "cam": [[0, "staging"]], "orbit": [[0, 28], [9, 34]], "dim": [[0, 0.82]],
+        { "id": "result_direction", "kind": "results", "start": 94, "end": 102, "scenario": "fall",
+          "sim": [[0, 4.4], [8, 4.8]], "cam": [[0, "staging"]], "orbit": [[0, 27], [8, 33]], "dim": [[0, 0.82]],
           "pill": "SIMULATED · background scene",
           "plots": [ { "type": "direction", "x": 80, "y": 170, "w": 1000, "h": 490, "at": 0.3, "grow": 3.5 } ],
           "tiles": [
@@ -98,8 +98,8 @@
             { "type": "card", "id": "cluster_bootstrap", "x": 1110, "y": 440, "w": 730, "scale": 0.74, "at": 2.0, "highlight": [[2.0, null], [4.0, "A"]] }
           ] },
 
-        { "id": "result_upfall", "kind": "results", "start": 114, "end": 122, "scenario": "fall",
-          "sim": [[0, 4.8], [8, 5.2]], "cam": [[0, "staging"]], "orbit": [[0, 34], [8, 40]], "dim": [[0, 0.82]],
+        { "id": "result_upfall", "kind": "results", "start": 102, "end": 109, "scenario": "fall",
+          "sim": [[0, 4.8], [7, 5.2]], "cam": [[0, "staging"]], "orbit": [[0, 33], [7, 40]], "dim": [[0, 0.82]],
           "pill": "SIMULATED · background scene",
           "plots": [ { "type": "upfall", "x": 80, "y": 170, "w": 820, "h": 640, "at": 0.3, "grow": 2.5 } ],
           "tiles": [
@@ -111,28 +111,48 @@
             { "type": "card", "id": "auroc", "x": 930, "y": 420, "w": 910, "scale": 0.86, "at": 1.6, "highlight": [[1.6, null], [3.4, "A"]] }
           ] },
 
-        { "id": "physics", "kind": "why", "start": 122, "end": 129, "scenario": "fall", "clock": true,
+        { "id": "physics", "kind": "why", "start": 109, "end": 116, "scenario": "fall", "clock": true,
           "sim": [[0, 11.9], [5, 12.4], [7, 12.6]], "cam": [[0, "closeup"]], "orbit": [[0, -14], [7, -4]], "dim": [[0, 0.42]],
           "tiles": [
             { "x": 1300, "y": 214, "w": 540, "h": 196, "at": 0.6, "badges": ["SIMULATED"], "kicker": "SIMULATED FALL · TRIGGER TO IMPACT", "value": "{k.trig.headStart|ms}", "color": "amber",
               "label": "rigid-body fall, by construction" }
           ],
           "math": [
-            { "type": "card", "id": "fall_ode", "x": 80, "y": 214, "w": 700, "scale": 0.86, "at": 0.3, "highlight": [[0.3, null], [2.0, "A"]] },
-            { "type": "card", "id": "fall_energy", "x": 80, "y": 520, "w": 700, "scale": 0.86, "at": 1.8, "highlight": [[1.8, null], [3.5, "A"], [5.2, "B"]] }
+            { "type": "card", "id": "fall_ode", "x": 80, "y": 214, "w": 700, "scale": 0.86, "at": 0.3, "highlight": [[0.3, null], [1.8, "A"]] },
+            { "type": "card", "id": "fall_energy", "x": 80, "y": 520, "w": 700, "scale": 0.86, "at": 1.8, "highlight": [[1.8, null], [3.4, "A"], [5.0, "B"]] }
           ] },
 
-        { "id": "coverage", "kind": "why", "start": 129, "end": 136, "scenario": "fall",
-          "sim": [[0, 4.0], [7, 4.4]], "cam": [[0, "staging"]], "orbit": [[0, -10], [7, 0]], "dim": [[0, 0.82]],
-          "pill": "SIMULATED · background scene",
-          "plots": [ { "type": "coverage", "x": 80, "y": 170, "w": 1000, "h": 600, "at": 0.3, "grow": 3.2 } ],
+        { "id": "airbag", "kind": "proposal", "start": 116, "end": 125, "scenario": "fall", "clock": true, "protection": "airbag",
+          "sim": [[0, 11.3], [2.2, 12.02], [6.2, 12.36], [9, 12.8]], "cam": [[0, "closeup"]], "orbit": [[0, -16], [9, -6]], "dim": [[0, 0.12]],
+          "propCard": { "x": 1290, "y": 150, "w": 550, "at": 0.4 },
+          "callouts": [
+            { "anchor": "hip", "at": 1.0, "until": 8.4, "pos": [560, 214], "title": "Hip airbags on the belt", "text": "inflate over both hips · no aiming", "badge": "SIMULATED" }
+          ] },
+
+        { "id": "projectile", "kind": "proposal", "start": 125, "end": 137, "scenario": "fall", "clock": true, "protection": "projectile",
+          "sim": [[0, 11.4], [2.0, 12.0], [6.0, 12.34], [7.5, 12.6], [12, 13.0]], "cam": [[0, "launcher"]], "orbit": [[0, -6], [12, 6]],
+          "dim": [[0, 0.12], [6.3, 0.12], [7.1, 0.84]],
+          "propCard": { "x": 1290, "y": 150, "w": 550, "at": 0.4, "until": 6.6 },
+          "callouts": [
+            { "anchor": "cushion", "atSim": "k.proj.launch", "until": 6.3, "pos": [80, 190], "title": "Launched cushion", "text": "flies folded, lands flat ahead of the hips", "badge": "SIMULATED" }
+          ],
+          "tiles": [
+            { "x": 1010, "y": 170, "w": 830, "h": 250, "at": 6.9, "badges": ["SIMULATED", "RECORDED", "PLACEHOLDER"], "kicker": "OPTIMAL LAUNCH ANGLE · within the PLACEHOLDER limits", "value": "{popt.optimal.theta|d1}", "color": "amber",
+              "label": "at {popt.optimal.v0|n1} m/s: in place in {popt.optimal.total_s|ms}, in time for {popt.optimal.coverage|pct} of recorded falls, hit chance {popt.optimal.p_hit|p1}",
+              "sub": "coverage on RECORDED head starts ({k.bag.nFalls} held-out SisFall falls, v4 trigger) · best-case physics" },
+            { "x": 1010, "y": 440, "w": 830, "h": 250, "at": 9.6, "badges": ["SIMULATED"], "kicker": "LEARNED LAUNCH CONTROLLER · adapts to each fall", "value": "{popt.surrogate.angle_mae_deg|d2}",
+              "label": "mean angle error on {popt.surrogate.n_test} held-out situations; median landing miss {popt.surrogate.miss_median_m|n3} m, {popt.surrogate.within_tolerance|pct} on the cushion",
+              "sub": "in time or not: {popt.surrogate.in_time_agreement|p1} agreement · {popt.surrogate.batch_us_per_situation|n0} µs per situation" }
+          ],
           "math": [
-            { "type": "card", "id": "launch_coverage", "x": 1110, "y": 170, "w": 730, "scale": 0.78, "at": 0.9, "highlight": [[0.9, null], [2.4, "A"]] },
-            { "type": "card", "id": "staging_time", "x": 1110, "y": 410, "w": 730, "scale": 0.78, "at": 3.2, "highlight": [[3.2, "A"], [5.0, "B"]] }
+            { "type": "card", "id": "projectile_drag", "x": 80, "y": 590, "w": 700, "scale": 0.7, "at": 0.8, "until": 6.4, "highlight": [[0.8, null], [3.4, "B"]] },
+            { "type": "card", "id": "launch_objective", "x": 80, "y": 170, "w": 900, "scale": 0.74, "at": 6.8, "highlight": [[6.8, null], [7.8, "A"], [8.8, "B"]] },
+            { "type": "card", "id": "p_hit", "x": 80, "y": 420, "w": 900, "scale": 0.74, "at": 7.4, "until": 9.5, "highlight": [[7.4, null], [8.4, "A"]] },
+            { "type": "card", "id": "launch_surrogate", "x": 80, "y": 420, "w": 900, "scale": 0.74, "at": 9.6, "highlight": [[9.6, null], [10.6, "A"]] }
           ] },
 
-        { "id": "interlocks", "kind": "safety", "start": 136, "end": 142, "scenario": "fall", "clock": true,
-          "sim": [[0, 3.0], [6, 4.4]], "cam": [[0, "wide"]], "orbit": [[0, -4], [6, 4]], "dim": [[0, 0.3]],
+        { "id": "interlocks", "kind": "safety", "start": 137, "end": 142, "scenario": "fall", "clock": true,
+          "sim": [[0, 3.0], [5, 4.4]], "cam": [[0, "wide"]], "orbit": [[0, -4], [5, 4]], "dim": [[0, 0.3]],
           "rules": { "x": 1180, "y": 214, "w": 660, "at": 0.3, "title": "SAFETY INTERLOCKS", "badges": ["DESIGN"], "items": [
             { "head": "Assist mode off: the carts never move", "text": "{k.stage.drive}" },
             { "head": "Lane blocked: the cart waits", "text": "it drives only with {k.stage.pathClear}" },
@@ -151,46 +171,61 @@
         { "id": "title", "kind": "title", "start": 0, "end": 4, "scenario": "fall",
           "sim": [[0, -11.6], [4, -11.0]], "cam": [[0, "wide"], [0.3, "staging", 3.5]], "orbit": [[0, -14], [4, -6]], "dim": [[0, 0.66]] },
 
-        { "id": "staging", "kind": "staging", "start": 4, "end": 13, "scenario": "fall", "clock": true,
-          "sim": [[0, -9.6], [5, -1.0], [9, 4.2]], "cam": [[0, "staging"]], "orbit": [[0, -6], [9, 6]],
+        { "id": "staging", "kind": "staging", "start": 4, "end": 12, "scenario": "fall", "clock": true,
+          "sim": [[0, -9.6], [4.5, -1.0], [8, 4.2]], "cam": [[0, "staging"]], "orbit": [[0, -6], [8, 6]],
           "carts": [[0, 0], [0.8, 1]],
           "math": [
-            { "type": "card", "id": "staging_time", "x": 80, "y": 214, "w": 640, "scale": 0.92, "at": 4.4, "highlight": [[4.4, "A"], [6.6, "B"]] }
+            { "type": "card", "id": "staging_time", "x": 80, "y": 214, "w": 640, "scale": 0.92, "at": 3.8, "highlight": [[3.8, "A"], [5.8, "B"]] }
           ] },
 
-        { "id": "fall", "kind": "fall", "start": 13, "end": 32, "scenario": "fall", "clock": true,
-          "sim": [[0, 8.4], [4, 10.6], [7, 11.9], [12, 12.4], [14, 13.2], [16.5, 14.6], [19, 15.4]],
-          "cam": [[0, "closeup"], [2.5, "launcher", 3]], "orbit": [[0, -8], [2.5, 0], [19, 6]],
+        { "id": "fall", "kind": "fall", "start": 12, "end": 30, "scenario": "fall", "clock": true,
+          "sim": [[0, 8.4], [4, 10.6], [7, 11.9], [12, 12.4], [14, 13.2], [16.5, 14.6], [18, 15.1]],
+          "cam": [[0, "closeup"], [2.5, "launcher", 3]], "orbit": [[0, -8], [2.5, 0], [18, 6]],
           "strips": [[0, 1]], "triggerPanel": {}, "caregiver": { "pos": [80, 432] },
           "ribbon": { "markers": ["cue", "trigger", "impact", "detected"] }, "levelChip": true, "prompt": [80, 590] },
 
-        { "id": "models", "kind": "math", "start": 32, "end": 42, "scenario": "fall",
-          "sim": [[0, 12.0], [10, 12.2]], "cam": [[0, "staging"]], "orbit": [[0, -20], [10, 4]], "dim": [[0, 0.8]],
+        { "id": "models", "kind": "math", "start": 30, "end": 36, "scenario": "fall",
+          "sim": [[0, 12.0], [6, 12.15]], "cam": [[0, "staging"]], "orbit": [[0, -20], [6, 0]], "dim": [[0, 0.8]],
           "pill": "SIMULATED · background scene",
           "math": [
-            { "type": "card", "id": "gbm_additive", "x": 80, "y": 170, "w": 600, "scale": 0.84, "at": 0.3, "highlight": [[0.3, null], [1.8, "A"]] },
-            { "type": "card", "id": "cnn_forward", "x": 700, "y": 170, "w": 600, "scale": 0.76, "at": 1.6, "highlight": [[1.6, null], [3.2, "A"]] },
-            { "type": "card", "id": "ensemble_selection", "x": 80, "y": 470, "w": 600, "scale": 0.76, "at": 4.4, "highlight": [[4.4, null], [6.0, "A"]] },
-            { "type": "card", "id": "cluster_bootstrap", "x": 700, "y": 530, "w": 600, "scale": 0.8, "at": 5.6, "highlight": [[5.6, null], [7.2, "A"]] },
-            { "type": "column", "ids": ["fall_ode", "fall_energy", "risk_rule", "ema_levels", "imu_features", "context_diff", "gbm_additive", "newton_leaf", "cnn_forward", "weighted_ce", "adamw", "ensemble_selection", "trigger_hold", "wilson", "garwood", "cluster_bootstrap", "auroc", "staging_time", "launch_coverage"], "x": 1320, "y": 110, "w": 520, "h": 740, "scale": 0.52, "loop": true, "at": 0.6,
-              "scroll": [[0, 0.1], [10, 0.6]], "highlight": [[0, null]] }
+            { "type": "card", "id": "gbm_additive", "x": 80, "y": 170, "w": 600, "scale": 0.84, "at": 0.3, "highlight": [[0.3, null], [1.6, "A"]] },
+            { "type": "card", "id": "cnn_forward", "x": 700, "y": 170, "w": 600, "scale": 0.76, "at": 1.2, "highlight": [[1.2, null], [2.6, "A"]] },
+            { "type": "card", "id": "ensemble_selection", "x": 80, "y": 470, "w": 600, "scale": 0.76, "at": 2.4, "highlight": [[2.4, null], [3.8, "A"]] },
+            { "type": "column", "ids": ["fall_ode", "fall_energy", "risk_rule", "ema_levels", "imu_features", "context_diff", "gbm_additive", "newton_leaf", "cnn_forward", "weighted_ce", "adamw", "ensemble_selection", "trigger_hold", "wilson", "garwood", "cluster_bootstrap", "auroc", "staging_time", "launch_coverage", "projectile_drag", "launch_objective", "p_hit", "launch_surrogate"], "x": 1320, "y": 110, "w": 520, "h": 740, "scale": 0.52, "loop": true, "at": 0.6,
+              "scroll": [[0, 0.1], [6, 0.4]], "highlight": [[0, null]] }
           ] },
 
-        { "id": "results", "kind": "results", "start": 42, "end": 54, "scenario": "fall",
-          "sim": [[0, 4.0], [12, 4.6]], "cam": [[0, "staging"]], "orbit": [[0, 20], [12, 32]], "dim": [[0, 0.82]],
+        { "id": "results", "kind": "results", "start": 36, "end": 46, "scenario": "fall",
+          "sim": [[0, 4.0], [10, 4.5]], "cam": [[0, "staging"]], "orbit": [[0, 20], [10, 30]], "dim": [[0, 0.82]],
           "pill": "SIMULATED · background scene",
           "tiles": [
             { "x": 80, "y": 170, "w": 600, "h": 270, "at": 0.3, "kicker": "PRE-IMPACT TRIGGER · v4 · SisFall", "value": "{v4.preimpact.test.pre_impact_fraction|pct}",
               "label": "of {v4.preimpact.test.n_falls} held-out falls: the trigger fired before impact, a median {v4.preimpact.test.lead_s.median|ms} ahead",
               "sub": "Wilson 95% CI {v4.preimpact.test.pre_impact_ci95.0|pct} to {v4.preimpact.test.pre_impact_ci95.1|pct}" },
-            { "x": 80, "y": 470, "w": 600, "h": 270, "at": 5.8, "kicker": "FALL DIRECTION · v5 adopted model", "value": "{k.dir.model.accuracy|pct}",
+            { "x": 80, "y": 470, "w": 600, "h": 270, "at": 5.0, "kicker": "FALL DIRECTION · v5 adopted model", "value": "{k.dir.model.accuracy|pct}",
               "label": "correct direction at the moment the trigger fires",
               "sub": "always guessing the most common direction: {k.dir.baselineText}" }
           ],
           "math": [
             { "type": "card", "id": "wilson", "x": 720, "y": 170, "w": 1120, "scale": 0.7, "at": 1.2, "highlight": [[1.2, null], [2.8, "A"]] },
-            { "type": "card", "id": "trigger_hold", "x": 720, "y": 450, "w": 1120, "scale": 0.74, "at": 2.4, "until": 5.8 },
-            { "type": "card", "id": "cluster_bootstrap", "x": 720, "y": 450, "w": 1120, "scale": 0.74, "at": 6.2, "highlight": [[6.2, null], [8.0, "A"]] }
+            { "type": "card", "id": "trigger_hold", "x": 720, "y": 450, "w": 1120, "scale": 0.74, "at": 2.4, "until": 5.0 },
+            { "type": "card", "id": "cluster_bootstrap", "x": 720, "y": 450, "w": 1120, "scale": 0.74, "at": 5.4, "highlight": [[5.4, null], [7.0, "A"]] }
+          ] },
+
+        { "id": "alt_airbag", "kind": "proposal", "start": 46, "end": 50, "scenario": "fall", "clock": true, "protection": "airbag", "joinNext": true,
+          "sim": [[0, 11.85], [3.4, 12.36], [4, 12.5]], "cam": [[0, "closeup"]], "orbit": [[0, -14], [4, -8]], "dim": [[0, 0.12]],
+          "tiles": [
+            { "x": 1290, "y": 170, "w": 550, "h": 280, "at": 0.3, "badges": ["RECORDED", "PLACEHOLDER"], "kicker": "HIP AIRBAG BELT · PROPOSED", "value": "{k.bag.onBelt|pct}", "color": "amber",
+              "label": "of recorded falls in time: the belt decides and inflates in {k.bag.inflation|s2}",
+              "sub": "Bluetooth to the robot: never {k.bag.never} · bench tests planned" }
+          ] },
+
+        { "id": "alt_projectile", "kind": "proposal", "start": 50, "end": 54, "scenario": "fall", "clock": true, "protection": "projectile", "joinPrev": true,
+          "sim": [[0, 11.95], [3.4, 12.36], [4, 12.5]], "cam": [[0, "launcher"]], "orbit": [[0, -4], [4, 2]], "dim": [[0, 0.12]],
+          "tiles": [
+            { "x": 1290, "y": 170, "w": 550, "h": 280, "at": 0.0, "badges": ["SIMULATED", "PLACEHOLDER"], "kicker": "PROJECTILE LAUNCH · PROPOSED", "value": "{popt.optimal.theta|d1}", "color": "amber",
+              "label": "optimised launch angle: {popt.optimal.coverage|pct} of recorded falls in time, hit chance {popt.optimal.p_hit|p1}",
+              "sub": "replay: the fast {k.proj.flight|s2} flight set for this simulated fall · never aimed at a person" }
           ] },
 
         { "id": "close", "kind": "close", "start": 54, "end": 60, "scenario": "fall",
